@@ -3,16 +3,7 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Current project version: 2.2.1** · [Download the latest published release](https://github.com/adityakm1405/wallflip-gallery/releases/latest)
-
-## What's new in 2.2.1
-
-- **Completely refreshed Settings UI:** redesigned as a modern, dark dashboard with a deep navy surface and purple/blue accents.
-- **Clearer navigation:** settings are grouped into sidebar categories, making sections easier to find.
-- **Improved layout and previews:** options are arranged into more spacious, organized sections with gallery-style previews instead of a congested list.
-- **Responsive presentation:** the redesigned layout adapts more cleanly to the settings window while retaining the existing settings behavior, controls and save logic.
-
-This release focuses on the Settings experience. It does not intentionally change the underlying wallpaper, transition, or performance logic.
+**Latest intended public release: [v2.2.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.2.0)**
 
 ## What's new in 2.2.0
 
