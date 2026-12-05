@@ -26,10 +26,7 @@ quick-cycle shortcut; timed auto-change always uses the Windows fade.
 
 How it works
 - One borderless page per monitor draws the animation (GPU: transform/opacity/clip-path).
-- **Draw animation → Behind icons and windows** (default): the window lives on the desktop layer, between Windows' own
-  wallpaper and the icons (Windows 11 24H2+ "raised desktop" and older layouts are both handled), so icons, windows and the
-  taskbar stay untouched. **On top of everything** is a fallback that hides icons/windows while it plays; use it if the
-  default shows no animation (`"transition_layer": "top"` in config.json).
+- Animations always use the desktop layer, between Windows' own wallpaper and the icons (Windows 11 24H2+ "raised desktop" and older layouts are both handled), so desktop icons, open windows and the taskbar stay untouched.
 - The real wallpaper is changed *underneath* the animation. The overlay then stays (invisibly) for `transition_hold_ms`
   (default 1800 ms from the change) so the old picture can never flash back; this never delays the next change.
 - Teardown: the animation window is detached with raw Win32 calls (the windowing library's own `hide()` would undo the
@@ -53,7 +50,7 @@ How it works
   (the old picture stays under the new copies until they have painted) while Windows' own wallpaper is set silently
   underneath -- Windows' fade or black frame, and putting the window on / taking it off the desktop, are never visible.
   Timed auto-changes become a 0.5 s fade. Plain changes (or a failed animation) take the layer down first. A change made
-  elsewhere is noticed within about 3 s. Switching the option off (or leaving the desktop layer) takes the window down.
+  elsewhere is noticed within about 3 s. The layer stays active automatically while WallFlip is running.
   Costs about 100 MB, and the window stays attached to Explorer's input -- check Alt+W keyboard navigation when trying it.
 - The permanent desktop layer and memory savers are managed automatically; Settings no longer exposes manual layer or diagnostic test controls.
 - Closing animation: the gallery closes by playing its opening backwards at the same felt speed: the opening is
