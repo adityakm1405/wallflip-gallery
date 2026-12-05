@@ -4,6 +4,11 @@ name: Build Windows
 # Run it from the Actions tab ("Run workflow"). Optionally give a release tag (for example v2.1.0): the files are then
 # also attached to that GitHub release, which must exist already.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src-tauri/src/config.rs"
+      - "src/settings/**"
   workflow_dispatch:
     inputs:
       release_tag:
