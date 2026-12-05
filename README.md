@@ -1,14 +1,28 @@
 # WallFlip Gallery
 
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
-Tauri v2 (Rust backend) + React/TypeScript overlay. Original implementation.
+Tauri v2 (Rust backend) + React/TypeScript overlay.
+
+**Current release: [v2.2.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.2.0)**
+
+## What's new in 2.2.0
+
+- **Lower transition memory overhead:** the permanent desktop layer reuses its already-visible wallpaper as the next animation's starting frame. When that layer can be reused, WallFlip skips creating and preloading a duplicate full-screen copy of the old wallpaper.
+- **Fewer temporary GPU surfaces:** the Tiles effect uses fewer independently composited pieces in memory-saver mode. Completed Web Animations are committed to element styles and then cancelled, and their temporary `will-change` promotion is cleared.
+- **One settled wallpaper layer:** after a low-memory transition, Blinds and Tiles pieces are collapsed into a single static wallpaper layer. Old image references and temporary surfaces are released.
+- **Gallery image cleanup:** gallery pictures are unloaded shortly after the gallery closes and reloaded when it opens again.
+- **Redesigned settings:** the settings window now uses clearer grouped panels and a more compact layout. The Draw animation selector, internal performance toggles, preview button and flicker-diagnostic buttons are no longer exposed.
+- **Fixed desktop placement:** wallpaper animations always run behind desktop icons and open windows. The desktop layer, seamless ending and memory savers are managed automatically.
+
+The optimizations reduce avoidable duplicate image loads and temporary compositor surfaces. Actual memory use still varies with wallpaper resolution, transition effect, Windows and the WebView2 graphics driver; no fixed percentage reduction is claimed.
 
 ## Download and install
 
-Download the latest Windows installer from the [GitHub Releases page](https://github.com/adityakm1405/wallflip-gallery/releases/latest). The release also includes a standalone Windows guide named **README-Windows.txt**.
+Download the latest Windows installer from the [GitHub Releases page](https://github.com/adityakm1405/wallflip-gallery/releases/latest). Each release includes the installer and a standalone `WallFlip-portable.exe`.
 
 The installer is built for 64-bit Windows 11 and uses a per-user installation, so it does not require a system-wide installation. Run the setup file and follow the installer prompts.
 
+## Controls
 
 | Hotkey (default) | Action |
 |---|---|
@@ -17,110 +31,93 @@ The installer is built for 64-bit Windows 11 and uses a per-user installation, s
 
 Gallery keys: ←/→ (or H/L), mouse wheel, PageUp/PageDown, Home/End to browse · **Enter** or click to apply ·
 **Tab** cycle style · **R** reload folder · **S** settings · **Esc** close.
+
 Styles: Carousel, Depth, Fan, Wall (or Random). Tray: left-click toggles gallery; menu has Next, Settings, Quit.
 
-## Change animations
-Settings → **Wallpaper transitions**: Circle reveal, Wipe, Diagonal, Diamond, Fade, Slide, Push, Zoom in, Burst, Blur,
-Blinds, Tiles, Flip, Random, or Windows fade (no overlay). Duration 0.2–3 s. Animations play for gallery picks and the
-quick-cycle shortcut; timed auto-change always uses the Windows fade.
+## Settings
 
-How it works
-- One borderless page per monitor draws the animation (GPU: transform/opacity/clip-path).
-- Animations always use the desktop layer, between Windows' own wallpaper and the icons (Windows 11 24H2+ "raised desktop" and older layouts are both handled), so desktop icons, open windows and the taskbar stay untouched.
-- The real wallpaper is changed *underneath* the animation. The overlay then stays (invisibly) for `transition_hold_ms`
-  (default 1800 ms from the change) so the old picture can never flash back; this never delays the next change.
-- Teardown: the animation window is detached with raw Win32 calls (the windowing library's own `hide()` would undo the
-  desktop attachment), Explorer's wallpaper layer is released if we created it, and the wallpaper is re-applied once so the
-  desktop repaints. Opening the gallery prepares the windows in the background and hands the keyboard focus back to the gallery.
-- Seamless ending (`transition_seamless`, enabled by default): the finished picture is re-applied while the animation
-  still covers the screen, given 450 ms to paint, and only then is the cover removed. Explorer's wallpaper layer is kept
-  instead of handed back (handing it back is what blanks the desktop).
-- No black flicker at the start: the animation window is attached fully transparent (its page is black until the first
-  paint) and is made visible only after both pictures have painted. Explorer's wallpaper layer is created once at
-  start-up (creating it blinks the desktop), not in the middle of the first animation.
-- New animation windows get their final size while still hidden, and the page reports "painted" only once its view covers
-  the whole screen. (A fresh window starts at 800x600; its view lagged behind the later resize and showed as a small dark
-  rectangle flashing at the top-left on the first animation after the windows were created.)
-- Where the black frames came from (screen recording, frame by frame): (1) putting the animation window on the desktop
-  blinks the desktop for 1-2 frames, so the gallery now stays up until that window is in place and painted, and only then
-  closes; (2) re-applying the *same* picture makes Windows reload it without a cross-fade (black for 1-2 frames), so the
-  seamless mode no longer re-applies it.
-- Permanent animation layer (`transition_persistent`, enabled by default): one animation window per monitor stays
-  attached to the desktop layer and always shows the current wallpaper. A change plays inside it
-  (the old picture stays under the new copies until they have painted) while Windows' own wallpaper is set silently
-  underneath -- Windows' fade or black frame, and putting the window on / taking it off the desktop, are never visible.
-  Timed auto-changes become a 0.5 s fade. Plain changes (or a failed animation) take the layer down first. A change made
-  elsewhere is noticed within about 3 s. The layer stays active automatically while WallFlip is running.
-  Costs about 100 MB, and the window stays attached to Explorer's input -- check Alt+W keyboard navigation when trying it.
-- The permanent desktop layer and memory savers are managed automatically; Settings no longer exposes manual layer or diagnostic test controls.
-- Closing animation: the gallery closes by playing its opening backwards at the same felt speed: the opening is
-  front-loaded (mostly done after ~0.2 s), so the closing is a short ease-in (~0.24 s: scene slides/scales back while the
-  backdrop fades), and the window is hidden after 260 ms. While it plays, clicks already go to the desktop.
-- Memory savers (enabled by default): (1) the permanent layer reuses its current image as the next transition's starting
-  frame, then collapses temporary animation pieces and keeps only the new picture after the animation; (2) the gallery
-  unloads its pictures 0.4 s after it closes and reloads them when it opens again.
-- Hotkey lock: Alt+W and Alt+Shift+W are ignored from the moment a change starts until it is completely finished
-  (animation over, picture applied, cover removed), at most 2 s.
-- Keyboard focus: while an animation lingers on the desktop layer, our input state is tied to Explorer's. Opening the
-  gallery therefore takes the animation down at once, and the gallery takes the foreground with the documented
-  thread-input attach (needed when only the desktop is showing and no app window has the focus).
-- Alt+W and the system menu: when the gallery is already the active window as Alt is released, Windows treats the lone
-  Alt as a menu-key tap and enters menu mode, in which arrows/wheel go to the window's system menu (Up shows
-  Minimize/Maximize/Close). The hotkey handler therefore sends an unassigned key (VK 0xE8) while Alt is still down, and
-  the gallery window's system menu is removed.
-- Speed: the animation windows are prepared when the gallery opens and kept for 2 minutes after the last change, so a
-  change starts at once. They are destroyed when idle (about 100 MB per monitor while alive).
-- A picture that cannot be read, or Windows reporting no current wallpaper (different pictures per monitor), falls back to
-  the plain Windows fade.
+The settings window groups the main options into:
 
-Wallpapers are applied through `IDesktopWallpaper` (native Windows cross-fade, Fill/Fit/Stretch/Tile/Center/Span);
+- **Wallpaper library:** wallpaper folder and subfolder scanning.
+- **Gallery appearance:** Carousel, Depth, Fan, Wall and Random.
+- **Wallpaper transitions:** 13 animated effects plus Windows fade, with a 0.2–3 s duration setting.
+- **Keyboard shortcuts:** configurable gallery and next-wallpaper shortcuts.
+- **Quick cycle & automation:** No-repeat, Shuffle or Sequential; picture position; timed auto-change.
+- **Startup:** optional launch with Windows.
+
+The desktop drawing mode and performance safeguards are intentionally automatic. There are no manual controls for switching the animation above desktop icons, disabling the permanent layer, disabling seamless ending, or disabling either memory saver. The diagnostic flicker tests and one-off transition preview were also removed from the settings UI.
+
+## How wallpaper transitions work
+
+- One borderless animation page per monitor draws the selected effect using GPU-composited transforms, opacity and clipping.
+- The animation window stays on the Windows desktop layer, between the wallpaper and desktop icons. Desktop icons, normal windows and the taskbar remain visible and interactive above it.
+- Windows' actual wallpaper is changed underneath the animation. The transition layer remains in place until the new wallpaper has finished applying, preventing the previous image from briefly returning.
+- The seamless ending keeps the desktop wallpaper layer available rather than handing it back during the transition, avoiding a black frame at the end.
+- The animation window is made visible only after the images have painted and the WebView covers the full screen. It is attached while transparent so its initial black page is not exposed.
+- The permanent animation layer stays attached while WallFlip runs. A wallpaper change plays inside that layer while Windows' own wallpaper is updated silently underneath. Changes made elsewhere are detected within a few seconds.
+- In low-memory mode, a single existing wallpaper layer is reused where possible, duplicate preload references are skipped, and temporary animation pieces are collapsed after the transition. Static wallpaper layers do not keep an unnecessary compositor promotion.
+- Gallery pictures are released about 0.4 seconds after the gallery closes. They are loaded again when the gallery next opens.
+- Timed auto-change uses the native Windows fade. If an image cannot be read, or Windows reports no single current wallpaper for the monitors, WallFlip falls back to the plain Windows fade.
+
+## Applying wallpapers
+
+Wallpapers are applied through `IDesktopWallpaper` (native Windows cross-fade, Fill/Fit/Stretch/Tile/Center/Span).
 `SystemParametersInfo` is used only if the COM object cannot be created.
-The gallery shows cached 960 px JPEG thumbnails, never full-size images, and only animates `transform`/`opacity` (GPU-composited).
 
-## Structure
+The gallery displays cached 960 px JPEG thumbnails rather than full-size source images.
+
+## Project structure
+
 ```
 package.json, vite.config.ts, index.html (overlay), settings.html
-src/lib/api.ts            typed Tauri command wrappers
-src/overlay/              gallery UI (Overlay, Card, Wall, layouts, css)
-src/settings/             settings window (folder, hotkey recorder, mode, fit, interval, autostart)
-src-tauri/Cargo.toml, tauri.conf.json, capabilities/, icons/
-src-tauri/src/main.rs     app state, tray, hotkeys, overlay window, thumb:// protocol, commands
+src/lib/api.ts              typed Tauri command wrappers
+src/overlay/                gallery UI (Overlay, Card, Wall, layouts, css)
+src/settings/               settings window and styles
+src/transition/             animation page (13 effects, Web Animations API)
+src-tauri/Cargo.toml         Rust package and dependencies
+src-tauri/src/main.rs       app state, tray, hotkeys, overlay window and commands
 src-tauri/src/wallpaper.rs  IDesktopWallpaper + SPI fallback
 src-tauri/src/playlist.rs   sequential / shuffle / no-repeat engine
 src-tauri/src/thumbs.rs     thumbnail generation + disk cache
-src-tauri/src/transition.rs  animation windows (kept warm), job flow
-src-tauri/src/desktop.rs     attach a window to the desktop layer (Windows)
-src/transition/             animation page (13 effects, Web Animations API)
+src-tauri/src/transition.rs animation windows and transition job flow
+src-tauri/src/desktop.rs    attach a window to the desktop layer (Windows)
 src-tauri/src/scan.rs, config.rs
 ```
 
-## Prerequisites (Windows 11)
+## Requirements (Windows 11)
+
 1. Rust (stable, MSVC): https://rustup.rs
-2. Visual Studio Build Tools with "Desktop development with C++"
+2. Visual Studio Build Tools with **Desktop development with C++**
 3. Node.js 20+ (WebView2 runtime is already part of Windows 11)
 
-## Build / run
+## Build locally
+
+```sh
+npm ci
+npm run tauri dev
+npm run tauri build
 ```
-npm install
-npm run tauri dev          # development
-npm run tauri build        # installer: src-tauri\target\release\bundle\nsis\*.exe
-```
-The portable exe is `src-tauri\target\release\wallflip.exe`.
+
+The installer is created in `src-tauri/target/release/bundle/nsis/`.
+The portable executable is `src-tauri/target/release/wallflip.exe`.
+
+## Versioning and releases
+
+Keep the following version fields identical for every application change:
+
+- `package.json` and the root package entry in `package-lock.json`
+- `src-tauri/Cargo.toml` and the `wallflip` package entry in `src-tauri/Cargo.lock`
+- `src-tauri/tauri.conf.json`
+
+Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. The Windows build workflow checks that all version fields match and rejects a source push unless the project version has increased from the previous commit. On a successful push to `main`, it builds the installer and portable executable, creates or updates the matching `vX.Y.Z` GitHub Release, and attaches both files. A manual Actions run can also be used to rebuild the current version.
 
 ## Data locations
+
 - Config: `%APPDATA%\com.wallflip.app\config.json`
 - Thumbnail cache: `%LOCALAPPDATA%\com.wallflip.app\thumbs` (pruned after 60 days)
 
-## Verification status (honest notes)
-- Compiled and tested on Linux against real Tauri 2: 19 Rust unit tests pass; frontend builds; end-to-end smoke test
-  (hotkey toggle, Esc, quick-cycle, IPC, thumbnail protocol) passed under Xvfb.
-- **Not compiled for Windows in the authoring environment.** The Windows-only code (`wallpaper.rs`) was checked against
-  the `windows` 0.62 crate sources for symbol/feature names only. If `cargo` reports an error there, send it over.
-- Animations: all 13 effects verified frame-by-frame in a browser harness (13 jobs in one persistent page), and the full flow (hotkey → windows → animation → idle cleanup) ran in the real app on Linux (top layer). The Windows-only parts are **untested**: `desktop.rs` (desktop-layer attach, written from published 24H2+ techniques and checked against the `windows` crate API), taskbar/DPI edges. If no animation appears, set `transition_layer` to `top` and report back.
-- Idle RAM of the hidden WebView2 was not measured.
+## Verification notes
 
-## Building on GitHub
-
-`.github/workflows/build-windows.yml` builds the installer on a Windows runner: Actions tab -> "Build Windows" -> Run
-workflow. The installer and `WallFlip-portable.exe` are attached to the run as the `WallFlip-windows` artifact. Give the
-"release_tag" input (an existing release, e.g. `v2.1.0`) to attach them to that release as well.
+- The Windows installer and portable executable are built on a GitHub Actions Windows runner. The release workflow validates the synchronized version metadata before compiling.
+- Rust unit tests, frontend type-check/build and the available overlay smoke tests have been used during development.
+- Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
