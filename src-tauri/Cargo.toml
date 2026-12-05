@@ -1,6 +1,6 @@
 [package]
 name = "wallflip"
-version = "2.2.0"
+version = "2.2.1"
 description = "Wallpaper gallery switcher: Alt+W opens an animated carousel of your wallpapers"
 edition = "2021"
 license = "MIT"
