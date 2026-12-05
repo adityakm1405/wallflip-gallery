@@ -168,6 +168,12 @@ impl Config {
         // Keep the desktop-attached layer as the only drawing mode. Normalize older configs
         // that still contain `top` so transitions always stay behind icons and windows.
         self.transition_layer = Layer::Desktop;
+        // These settings are intentionally automatic: they avoid Windows' visible wallpaper
+        // transition and keep the desktop animation layer and gallery memory usage bounded.
+        self.transition_seamless = true;
+        self.transition_persistent = true;
+        self.persistent_low_memory = true;
+        self.gallery_free_memory = true;
         self.extensions = self
             .extensions
             .iter()
@@ -225,6 +231,13 @@ mod tests {
         assert!(v["transition_persistent"].as_bool().unwrap());
         assert!(v["persistent_low_memory"].as_bool().unwrap());
         assert!(v["gallery_free_memory"].as_bool().unwrap());
+        let mut old_options = Config { transition_seamless: false, transition_persistent: false, persistent_low_memory: false, gallery_free_memory: false, transition_layer: Layer::Top, ..Config::default() };
+        old_options.normalize().unwrap();
+        assert_eq!(old_options.transition_layer, Layer::Desktop);
+        assert!(old_options.transition_seamless);
+        assert!(old_options.transition_persistent);
+        assert!(old_options.persistent_low_memory);
+        assert!(old_options.gallery_free_memory);
         assert_eq!(serde_json::to_value(Transition::Zoomout).unwrap(), "zoomout");
         assert_eq!(Transition::Flip.key(), "flip");
         assert_eq!(v["gallery_hotkey"], "Alt+W");
