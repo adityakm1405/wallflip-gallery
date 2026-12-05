@@ -286,7 +286,7 @@ export function Settings() {
             disabled={!cfg.transition_persistent || cfg.transition_layer !== "desktop"}
             onChange={(e) => set("persistent_low_memory", e.target.checked)}
           />
-          <span>Memory saver: permanent layer keeps only one picture loaded (saves roughly 65–100 MB)</span>
+          <span>Memory saver: reuse the current layer and keep only one picture loaded after each change</span>
         </label>
         <label className="row" style={{ marginTop: 10, gap: 8 }}>
           <input
