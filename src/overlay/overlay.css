@@ -5,10 +5,13 @@
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 42%, rgba(30, 30, 46, 0.8), rgba(9, 9, 15, 0.94) 85%);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  /* closing = the opening backwards, at the same *felt* speed: the opening is front-loaded (mostly done after
+     about 0.2 s), so the closing is a short ease-in of about 0.22 s, not the opening's full 0.55 s reversed */
+  transition: opacity 0.22s cubic-bezier(0.4, 0, 1, 1);
 }
 .stage.shown {
   opacity: 1;
+  transition: opacity 0.25s ease;
 }
 
 /* ---------- 3D scene (carousel / depth / fan) ---------- */
@@ -18,10 +21,11 @@
   perspective: 1900px;
   perspective-origin: 50% 44%;
   transform: translateY(18px) scale(0.965);
-  transition: transform 0.55s var(--ease-out);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1);
 }
 .stage.shown .scene {
   transform: none;
+  transition: transform 0.55s var(--ease-out);
 }
 .scene.fan {
   perspective: 2600px;
@@ -111,10 +115,11 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   transform: translateY(14px);
-  transition: transform 0.5s var(--ease-out);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1);
 }
 .stage.shown .wall {
   transform: none;
+  transition: transform 0.5s var(--ease-out);
 }
 .cell {
   position: relative;
@@ -234,6 +239,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition-delay: 0s;
+  }
   .card,
   .scene,
   .wall,

@@ -37,6 +37,10 @@ const READY_TIMEOUT: Duration = Duration::from_secs(6);
 /// How long a shown window may take to paint both pictures once before we start anyway.
 const PAINT_TIMEOUT: Duration = Duration::from_millis(1500);
 /// Windows stay alive this long after their last use, then are destroyed to free memory.
+/// Seamless ending: how long the cover stays after the picture is re-applied, so Explorer has painted it
+/// underneath before the cover goes away.
+const SETTLE: Duration = Duration::from_millis(450);
+/// Windows stay alive this long after their last use, then are destroyed to free memory.
 const IDLE: Duration = Duration::from_secs(120);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -65,6 +69,11 @@ pub struct Pool {
     generation: u64,
     /// picture to re-apply once the desktop layer is gone (Explorer may leave its layer blank)
     refresh: Option<(PathBuf, Fit)>,
+    /// permanent mode: the windows are attached to the desktop layer and visible, showing `shown`
+    attached: bool,
+    shown: Option<PathBuf>,
+    /// the wallpaper Windows reported right after our last change (to notice changes made elsewhere)
+    seen: Option<PathBuf>,
 }
 
 #[derive(Serialize)]
@@ -82,6 +91,11 @@ struct Job<'a> {
     mh: u32,
     ox: i32,
     oy: i32,
+    /// the size (physical px) the window must have before it may be shown
+    vw: u32,
+    vh: u32,
+    /// permanent mode: the old pictures stay on screen until the new ones have painted on top of them
+    persistent: bool,
 }
 
 pub fn hex(p: &Path) -> String {
@@ -228,6 +242,14 @@ fn ensure_pool(app: &AppHandle, rx: &mpsc::Receiver<Msg>, layer: Layer) -> Resul
             .visible(false)
             .build();
         wins.push(Win { label, mon: *mon, work: *work });
+        // A new window starts at the default size (800x600); its page would then be clipped to that until the
+        // browser view catches up with a later resize, which showed as a small dark rectangle flashing at the
+        // start of the animation. Give it its final size while it is still hidden.
+        if let Ok(win) = &built {
+            let area = if layer == Layer::Desktop { mon } else { work };
+            let _ = win.set_position(PhysicalPosition::new(area.x, area.y));
+            let _ = win.set_size(PhysicalSize::new(area.w, area.h));
+        }
         if let Err(e) = built {
             for w in &wins {
                 if let Some(win) = app.get_webview_window(&w.label) {
@@ -238,7 +260,7 @@ fn ensure_pool(app: &AppHandle, rx: &mpsc::Receiver<Msg>, layer: Layer) -> Resul
         }
     }
     let register = |wins: Vec<Win>| {
-        *st.anim.lock().unwrap() = Some(Pool { wins, layer, last_used: Instant::now(), busy: false, generation: 0, refresh: None });
+        *st.anim.lock().unwrap() = Some(Pool { wins, layer, last_used: Instant::now(), busy: false, generation: 0, refresh: None, attached: false, shown: None, seen: None });
     };
     register(wins.clone());
     if let Err(e) = wait_for(rx, wins.len(), READY_TIMEOUT, |m| matches!(m, Msg::Up)) {
@@ -261,7 +283,10 @@ fn raw_hwnd(_win: &WebviewWindow) -> Result<*mut std::ffi::c_void, String> {
 fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<(), String> {
     let win = app.get_webview_window(&w.label).ok_or("transition window vanished")?;
     match layer {
-        Layer::Desktop => desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32),
+        Layer::Desktop => {
+            let _ = win.set_size(PhysicalSize::new(w.mon.w, w.mon.h)); // no-op when already that size
+            desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32)
+        }
         Layer::Top => {
             win.set_position(PhysicalPosition::new(w.work.x, w.work.y)).map_err(|e| e.to_string())?;
             win.set_size(PhysicalSize::new(w.work.w, w.work.h)).map_err(|e| e.to_string())?;
@@ -291,7 +316,14 @@ fn hide_all(app: &AppHandle, wins: &[Win], layer: Layer) {
         }
         let _ = app.emit_to(w.label.as_str(), "transition-reset", ());
     }
-    if layer == Layer::Desktop {
+    // Seamless mode keeps Explorer's wallpaper layer: handing it back is what leaves a blank (black) desktop
+    // for a moment, and an unused layer is harmless (live-wallpaper programs leave it in place too).
+    let keep = {
+        let st = app.state::<AppState>();
+        let c = st.cfg.lock().unwrap();
+        c.transition_seamless || c.transition_persistent
+    };
+    if layer == Layer::Desktop && !keep {
         desktop::release_layer();
     }
 }
@@ -375,10 +407,10 @@ pub fn start_reaper(app: AppHandle) {
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(15));
         let st = app.state::<AppState>();
-        let expired = st.anim.lock().unwrap().as_ref().is_some_and(|p| !p.busy && p.last_used.elapsed() > IDLE);
+        let expired = st.anim.lock().unwrap().as_ref().is_some_and(|p| !p.busy && !p.attached && p.last_used.elapsed() > IDLE);
         if expired {
             let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let still = st.anim.lock().unwrap().as_ref().is_some_and(|p| !p.busy && p.last_used.elapsed() > IDLE);
+            let still = st.anim.lock().unwrap().as_ref().is_some_and(|p| !p.busy && !p.attached && p.last_used.elapsed() > IDLE);
             if still {
                 destroy_pool(&app);
             }
@@ -388,29 +420,162 @@ pub fn start_reaper(app: AppHandle) {
 
 /// Sets `path` as the wallpaper, animating from the current one when possible.
 /// Blocking (about `ms` long): call it from a worker thread, never the UI thread.
-pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32) -> Result<(), String> {
+///
+/// `close_gallery`: close the gallery overlay as soon as the animation is on screen (or right before a plain
+/// change), so the desktop work needed to start the animation happens underneath the gallery.
+pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, close_gallery: bool) -> Result<(), String> {
     let st = app.state::<AppState>();
     // one change at a time: a second hotkey press waits for the running animation
     let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
+    // hotkeys stay locked until this change is completely finished (see `ChangeGuard`)
+    let guard = crate::ChangeGuard::begin(app);
 
-    let kind = resolve(kind);
-    let (hold, layer) = {
+    let (hold, layer, persistent) = {
         let c = st.cfg.lock().unwrap();
-        (Duration::from_millis(u64::from(c.transition_hold_ms)), c.transition_layer)
+        (
+            Duration::from_millis(u64::from(c.transition_hold_ms)),
+            c.transition_layer,
+            c.transition_persistent && c.transition_layer == Layer::Desktop,
+        )
     };
+    let mut kind = resolve(kind);
+    let mut ms = ms;
+    if persistent && kind == Transition::Native {
+        // the permanent layer must show every change, including the timed ones: a short fade
+        kind = Transition::Fade;
+        ms = 500;
+    }
     if kind != Transition::Native {
-        if let Some(old) = current_picture(app).filter(|o| !same(o, path)) {
-            match play(app, &old, path, fit, kind, ms, hold, layer) {
-                Ok(result) => return result,
-                Err(_e) => {
-                    // could not animate: fall back to the plain change below
-                    #[cfg(debug_assertions)]
-                    eprintln!("wallflip: animation skipped: {_e}");
+        let old = if persistent { shown_picture(app) } else { None }.or_else(|| current_picture(app));
+        if let Some(old) = old {
+            if persistent && same(&old, path) {
+                if close_gallery {
+                    crate::hide_overlay_now(app);
+                }
+                return Ok(()); // already showing it
+            }
+            if !same(&old, path) {
+                match play(app, &old, path, fit, kind, ms, hold, layer, &guard, close_gallery, persistent, false) {
+                    Ok(result) => return result,
+                    Err(_e) => {
+                        if close_gallery {
+                            crate::hide_overlay_now(app);
+                        }
+                        // could not animate: fall back to the plain change below
+                        #[cfg(debug_assertions)]
+                        eprintln!("wallflip: animation skipped: {_e}");
+                    }
                 }
             }
         }
     }
+    if close_gallery {
+        crate::hide_overlay_now(app);
+    }
+    // a plain change must not leave a permanent cover showing the old picture
+    detach_locked(app);
     wallpaper::set(path, fit)
+}
+
+/// Flicker diagnostics (Settings > "Flicker test"): each test isolates one possible cause, so a phone video of
+/// each says which of them flickers.
+///  1 = only Windows changes the wallpaper (none of our windows exists)
+///  2 = only our animation runs (Windows' wallpaper is not touched)
+///  3 = our window sits still on the desktop while Windows changes the wallpaper underneath it
+pub fn diagnose(app: &AppHandle, which: u8, a: &Path, b: &Path, fit: Fit) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = crate::ChangeGuard::begin(app);
+    let pause = |ms: u64| std::thread::sleep(Duration::from_millis(ms));
+    let hold = Duration::from_millis(1800);
+    detach_locked(app);
+    match which {
+        1 => {
+            pause(1500);
+            wallpaper::set(b, fit)?;
+            pause(4000);
+            wallpaper::set(a, fit)?;
+            pause(2500);
+        }
+        2 => {
+            play(app, a, b, fit, Transition::Circle, 1200, hold, Layer::Desktop, &guard, false, true, true)?.ok();
+            pause(2500);
+            play(app, b, a, fit, Transition::Circle, 1200, hold, Layer::Desktop, &guard, false, true, true)?.ok();
+            pause(2500);
+            detach_locked(app);
+        }
+        _ => {
+            play(app, a, a, fit, Transition::Fade, 150, hold, Layer::Desktop, &guard, false, true, true)?.ok();
+            pause(3000);
+            wallpaper::set(b, fit)?;
+            pause(5000);
+            wallpaper::set(a, fit)?;
+            pause(4000);
+            detach_locked(app);
+        }
+    }
+    Ok(())
+}
+
+/// What the permanent layer is showing right now.
+fn shown_picture(app: &AppHandle) -> Option<PathBuf> {
+    app.state::<AppState>().anim.lock().unwrap().as_ref().filter(|p| p.attached).and_then(|p| p.shown.clone())
+}
+
+/// Takes the permanent animation layer off the desktop (caller holds `apply_lock`). The wallpaper Windows
+/// holds underneath is the same picture, so it simply shows through.
+fn detach_locked(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let taken = {
+        let mut g = st.anim.lock().unwrap();
+        match g.as_mut().filter(|p| p.attached) {
+            Some(p) => {
+                p.attached = false;
+                p.shown = None;
+                p.seen = None;
+                p.busy = false;
+                p.generation += 1;
+                Some((p.wins.clone(), p.layer))
+            }
+            None => None,
+        }
+    };
+    if let Some((wins, layer)) = taken {
+        hide_all(app, &wins, layer);
+    }
+}
+
+/// Settings: the permanent layer was switched off.
+pub fn release_persistent(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
+    detach_locked(app);
+}
+
+/// The permanent layer covers Windows' own wallpaper, so a change made elsewhere (Windows settings, another
+/// program) would be invisible. Look every few seconds and bring the layer up to date when that happens.
+pub fn start_persist_watch(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(3));
+        let st = app.state::<AppState>();
+        let (on, fit, hold, layer) = {
+            let c = st.cfg.lock().unwrap();
+            (c.transition_persistent, c.fit, Duration::from_millis(u64::from(c.transition_hold_ms)), c.transition_layer)
+        };
+        if !on {
+            continue;
+        }
+        let Ok(_turn) = st.apply_lock.try_lock() else { continue };
+        let state = st.anim.lock().unwrap().as_ref().filter(|p| p.attached).map(|p| (p.shown.clone(), p.seen.clone()));
+        let (Some((Some(shown), Some(seen))), Some(cur)) = (state, wallpaper::current()) else { continue };
+        if same(&cur, &seen) {
+            continue;
+        }
+        let guard = crate::ChangeGuard::begin(&app);
+        if play(&app, &shown, &cur, fit, Transition::Fade, 600, hold, layer, &guard, false, true, true).is_err() {
+            detach_locked(&app);
+        }
+    });
 }
 
 /// Outer `Err` = the animation could not run (wallpaper untouched); inner = result of setting it.
@@ -424,6 +589,10 @@ fn play(
     ms: u32,
     hold: Duration,
     layer: Layer,
+    guard: &std::sync::Arc<crate::ChangeGuard>,
+    close_gallery: bool,
+    persistent: bool,
+    skip_set: bool,
 ) -> Result<Result<(), String>, String> {
     let st = app.state::<AppState>();
     let (tx, rx) = mpsc::channel();
@@ -458,25 +627,50 @@ fn play(
                 mh: w.mon.h,
                 ox: w.mon.x - area.x,
                 oy: w.mon.y - area.y,
+                vw: area.w,
+                vh: area.h,
+                persistent,
             };
             app.emit_to(w.label.as_str(), "transition-load", &job).map_err(|e| e.to_string())?;
         }
         wait_for(&rx, wins.len(), READY_TIMEOUT, |m| matches!(m, Msg::Ready))?;
 
-        // 2. put the windows in place, let them paint both pictures once
-        for w in &wins {
-            place(app, w, layer)?;
+        // 2. put the windows in place, let them paint both pictures once. A permanent layer is in place already.
+        let already = persistent && st.anim.lock().unwrap().as_ref().is_some_and(|p| p.attached);
+        if !already {
+            for w in &wins {
+                place(app, w, layer)?;
+            }
         }
         for w in &wins {
             let _ = app.emit_to(w.label.as_str(), "transition-show", ());
         }
         let _ = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)); // start anyway
+        // the windows were attached fully transparent (their page is black until it has painted): show them now
+        if layer == Layer::Desktop && !already {
+            for w in &wins {
+                if let Some(win) = app.get_webview_window(&w.label) {
+                    if let Ok(raw) = raw_hwnd(&win) {
+                        desktop::reveal(raw);
+                    }
+                }
+            }
+            if persistent {
+                if let Some(p) = st.anim.lock().unwrap().as_mut() {
+                    p.attached = true;
+                }
+            }
+        }
+        // the animation window is up and painted: now the gallery can go
+        if close_gallery {
+            crate::hide_overlay_now(app);
+        }
 
         // 3. change the real wallpaper NOW, hidden under the animation: Windows needs a moment to
         //    decode and fade, and that time is spent under cover instead of after the animation
         let started = Instant::now();
         let result = std::thread::scope(|scope| {
-            let setter = scope.spawn(|| wallpaper::set(new, fit));
+            let setter = scope.spawn(|| if skip_set { Ok(()) } else { wallpaper::set(new, fit) });
             for w in &wins {
                 let _ = app.emit_to(w.label.as_str(), "transition-go", ());
             }
@@ -496,6 +690,9 @@ fn play(
             // nothing was changed: remove whatever is showing
             let wins = st.anim.lock().unwrap().as_mut().map(|p| {
                 p.busy = false;
+                p.attached = false;
+                p.shown = None;
+                p.seen = None;
                 p.wins.clone()
             });
             if let Some(wins) = wins {
@@ -503,17 +700,36 @@ fn play(
             }
             Err(e)
         }
+        Ok((_, result, _, generation)) if persistent => {
+            // permanent layer: nothing is taken down. Remember what it shows and what Windows says it shows.
+            let seen = wallpaper::current();
+            if let Some(p) = st.anim.lock().unwrap().as_mut().filter(|p| p.generation == generation) {
+                p.busy = false;
+                p.last_used = Instant::now();
+                p.shown = Some(new.to_path_buf());
+                p.seen = seen;
+            }
+            if result.is_err() {
+                st.animated_failure.store(true, Ordering::SeqCst);
+            }
+            Ok(result)
+        }
         Ok((wins, result, started, generation)) => {
             if result.is_err() {
                 st.animated_failure.store(true, Ordering::SeqCst);
             } else if layer == Layer::Desktop {
                 if let Some(p) = st.anim.lock().unwrap().as_mut().filter(|p| p.generation == generation) {
-                    p.refresh = Some((new.to_path_buf(), fit));
+                    // Re-applying the same picture makes Windows reload it with no cross-fade: the wallpaper layer
+                    // goes black for a moment. The seamless mode keeps Explorer's layer, so it never needs it.
+                    if !st.cfg.lock().unwrap().transition_seamless {
+                        p.refresh = Some((new.to_path_buf(), fit));
+                    }
                 }
             }
             // Keep covering until Windows has applied the new picture -- but in the background, so the
             // next change is not delayed. A newer job takes over the windows and cancels this cleanup.
             let app = app.clone();
+            let guard = guard.clone(); // the change counts as running until the cover is gone
             let ok = result.is_ok();
             let wait = if ok { hold.saturating_sub(started.elapsed()) } else { Duration::ZERO };
             std::thread::spawn(move || {
@@ -521,25 +737,62 @@ fn play(
                 let st = app.state::<AppState>();
                 // no new change may start while we take the animation down
                 let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
+                let _guard = guard;
+                let covered = ok && layer == Layer::Desktop && st.cfg.lock().unwrap().transition_seamless;
                 let refresh = {
                     let mut g = st.anim.lock().unwrap();
                     match g.as_mut().filter(|p| p.generation == generation) {
                         Some(p) => {
-                            p.busy = false;
+                            // covered ending: stay "busy" until the cover is gone, so opening the gallery
+                            // meanwhile still takes the cover down at once
+                            if !covered {
+                                p.busy = false;
+                            }
                             p.last_used = Instant::now();
                             Some(p.refresh.take())
                         }
                         None => None, // a newer change (or the gallery) owns the windows now
                     }
                 };
-                if let Some(refresh) = refresh {
-                    hide_all(&app, &wins, layer);
-                    if let (true, Some((path, fit))) = (ok, refresh) {
-                        // Explorer may leave its wallpaper layer blank after the animation layer is
-                        // removed: ask it to paint the (already applied) picture once more
-                        std::thread::sleep(Duration::from_millis(200));
+                match (covered, refresh) {
+                    (true, Some(Some((path, fit)))) => {
+                        // still covering: repaint the picture first, give it time, only then remove the cover
                         let _ = wallpaper::set(&path, fit);
+                        drop(_turn);
+                        std::thread::sleep(SETTLE);
+                        let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
+                        // a newer change or the gallery may have taken the windows over meanwhile
+                        let ours = {
+                            let mut g = st.anim.lock().unwrap();
+                            match g.as_mut().filter(|p| p.generation == generation) {
+                                Some(p) => {
+                                    p.busy = false;
+                                    p.last_used = Instant::now();
+                                    true
+                                }
+                                None => false,
+                            }
+                        };
+                        if ours {
+                            hide_all(&app, &wins, layer);
+                        }
                     }
+                    (_, Some(refresh)) => {
+                        if covered {
+                            // nothing to repaint: just finish
+                            if let Some(p) = st.anim.lock().unwrap().as_mut().filter(|p| p.generation == generation) {
+                                p.busy = false;
+                            }
+                        }
+                        hide_all(&app, &wins, layer);
+                        if let (true, Some((path, fit))) = (ok, refresh) {
+                            // Explorer may leave its wallpaper layer blank after the animation layer is
+                            // removed: ask it to paint the (already applied) picture once more
+                            std::thread::sleep(Duration::from_millis(200));
+                            let _ = wallpaper::set(&path, fit);
+                        }
+                    }
+                    (_, None) => {}
                 }
             });
             Ok(result)

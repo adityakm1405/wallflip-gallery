@@ -113,6 +113,15 @@ pub struct Config {
     /// How long the animation overlay stays up after Windows is told to change the wallpaper, so the
     /// desktop has finished applying it. Raise it if the old wallpaper ever flashes back at the end.
     pub transition_hold_ms: u32,
+    /// Seamless ending: before the animation is taken down, the finished picture is re-applied underneath it
+    /// and given a moment to paint, and Explorer's wallpaper layer is kept (never given back), so no black
+    /// frame can show. Turn off to get the previous ending.
+    pub transition_seamless: bool,
+    /// Experimental: one animation window stays on the desktop layer for good and always shows the current
+    /// wallpaper. Changes play inside it and Windows' own wallpaper is updated silently underneath, so
+    /// nothing of Windows' own change (fade, black frame) or of putting the window on / taking it off the
+    /// desktop is ever visible. Needs the desktop layer.
+    pub transition_persistent: bool,
     /// Auto-change interval in minutes; 0 = off.
     pub interval_min: u32,
     /// Lower-case extensions without the dot.
@@ -133,6 +142,8 @@ impl Default for Config {
             transition_ms: 900,
             transition_layer: Layer::Desktop,
             transition_hold_ms: 1800,
+            transition_seamless: true,
+            transition_persistent: false,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }

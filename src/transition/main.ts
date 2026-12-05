@@ -17,6 +17,9 @@ interface Job {
   mh: number;
   ox: number; // offset of this window inside the monitor, physical px
   oy: number;
+  vw: number; // size the window must have before it is shown, physical px
+  vh: number;
+  persistent?: boolean; // the window stays on the desktop: keep the old pictures until the new ones have painted
 }
 
 const stage = document.getElementById("stage") as HTMLDivElement;
@@ -259,13 +262,30 @@ async function run(job: Job) {
   const from = layer(fromUrl);
   const to = layer(toUrl);
   to.style.opacity = "0.001"; // painted (so uploaded to the GPU) but invisible
-  stage.replaceChildren(from, to);
+  // permanent layer: the window is on screen already, so the old picture must stay until the new layers (an exact
+  // copy of what is shown) have painted on top of it -- an emptied stage would flash black
+  const old = job.persistent ? Array.from(stage.children) : [];
+  if (job.persistent) stage.append(from, to);
+  else stage.replaceChildren(from, to);
   await invoke("transition_ready");
 
   // Rust places and shows the window; a hidden page does not run animation frames, so paint only after
   // that. Two frames: the first paint of two 4K pictures must not happen during the animation.
   await sig.show.p;
   await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  // the browser view may lag behind the window's size by a few frames: never report "painted" (which makes the
+  // window visible) while it still covers only part of the screen
+  for (let i = 0; i < 40; i++) {
+    const w = Math.round(window.innerWidth * dpr);
+    const h = Math.round(window.innerHeight * dpr);
+    if (w >= job.vw - 2 && h >= job.vh - 2) break;
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+  }
+  if (old.length) {
+    // let the new copy of the picture reach the screen before the old one goes
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    for (const o of old) o.remove();
+  }
   await invoke("transition_painted");
   await sig.go.p;
 

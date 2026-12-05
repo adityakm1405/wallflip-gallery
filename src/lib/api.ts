@@ -23,6 +23,8 @@ export interface Config {
   transition_ms: number;
   transition_layer: TransitionLayer;
   transition_hold_ms: number;
+  transition_seamless: boolean;
+  transition_persistent: boolean;
   interval_min: number;
   extensions: string[];
 }
@@ -48,6 +50,7 @@ export const openSettings = () => invoke<void>("open_settings_cmd");
 
 export const getConfig = () => invoke<Config>("get_config");
 export const saveConfig = (config: Config) => invoke<void>("save_config", { config });
+export const flickerTest = (which: number) => invoke<void>("flicker_test", { which });
 export const previewTransition = (kind: TransitionName, ms: number) =>
   invoke<void>("preview_transition", { kind, ms });
 export const chooseFolder = () => invoke<string | null>("choose_folder");

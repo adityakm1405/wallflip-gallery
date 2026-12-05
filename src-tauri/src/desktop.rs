@@ -31,6 +31,25 @@ pub fn release_layer() {
     imp::release_layer()
 }
 
+/// Makes the (attached, still see-through) window visible. `attach` leaves it fully transparent so that
+/// its not-yet-painted black page never shows; call this once the page has painted.
+#[cfg(windows)]
+pub fn reveal(hwnd: *mut c_void) {
+    imp::reveal(hwnd)
+}
+
+/// Creates Explorer's wallpaper layer if it does not exist yet (creating it makes the desktop blink once).
+#[cfg(windows)]
+pub fn ensure_layer() {
+    imp::ensure_layer()
+}
+
+#[cfg(not(windows))]
+pub fn reveal(_hwnd: *mut c_void) {}
+
+#[cfg(not(windows))]
+pub fn ensure_layer() {}
+
 #[cfg(not(windows))]
 pub fn detach(_hwnd: *mut c_void) {}
 
@@ -100,17 +119,13 @@ mod imp {
             }
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex as isize);
             if layered {
-                SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA).map_err(|e| e.message())?;
+                SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA).map_err(|e| e.message())?; // see `reveal`
             }
         }
         Ok(())
     }
 
-    pub fn attach(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<(), String> {
-        let hwnd = HWND(raw);
-        let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }
-            .map_err(|_| "desktop window (Progman) not found".to_string())?;
-
+    fn ensure_layer_for(progman: HWND) {
         // Ask Explorer for its wallpaper layer, once: repeating the message can undo it.
         let has_layer = unsafe { FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) }.is_ok()
             || icon_host().is_some_and(|host| host != progman);
@@ -121,6 +136,27 @@ mod imp {
             SPAWNED.store(true, Ordering::SeqCst);
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
+    }
+
+    pub fn ensure_layer() {
+        if let Ok(progman) = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) } {
+            ensure_layer_for(progman);
+        }
+    }
+
+    pub fn reveal(raw: *mut c_void) {
+        unsafe {
+            // fails (harmlessly) for a window that is not layered (classic layout)
+            let _ = SetLayeredWindowAttributes(HWND(raw), COLORREF(0), 255, LWA_ALPHA);
+        }
+    }
+
+    pub fn attach(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<(), String> {
+        let hwnd = HWND(raw);
+        let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }
+            .map_err(|_| "desktop window (Progman) not found".to_string())?;
+
+        ensure_layer_for(progman);
 
         let (parent, insert_after, layered) = if let Some(view) = icon_view_in(progman) {
             // raised desktop (24H2+): child of Progman, directly under the icon view

@@ -19,7 +19,7 @@ mod wallpaper;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -42,6 +42,8 @@ const MAX_SKIPS: usize = 6;
 /// Ignore focus-loss for this long after showing (Windows needs a moment to hand over focus).
 const BLUR_GRACE: Duration = Duration::from_millis(350);
 /// A shortcut press this soon after click-away closed the gallery means "close".
+/// How long the closing animation of the gallery runs (the opening animation backwards) before its window is hidden.
+const EXIT_MS: u64 = 260;
 const TOGGLE_GRACE: Duration = Duration::from_millis(250);
 
 // ───────────────────────────── state ─────────────────────────────
@@ -60,6 +62,11 @@ struct AppState {
     interval_tx: Mutex<mpsc::Sender<u32>>,
     /// serialises wallpaper changes so animations never overlap
     apply_lock: Mutex<()>,
+    /// the wallpaper change in progress (id, start): Alt+W / Alt+Shift+W are ignored while it runs
+    change: Mutex<Option<(u64, Instant)>>,
+    change_seq: AtomicU64,
+    /// bumped when the gallery is shown or starts closing: cancels a pending "hide the window" of an older close
+    hide_seq: AtomicU64,
     /// where the transition pages report progress while an animation runs
     trans_tx: Mutex<Option<mpsc::Sender<transition::Msg>>>,
     /// set when the real wallpaper change failed *after* an animation played
@@ -208,7 +215,7 @@ fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Res
             if forward { pl.next() } else { pl.prev() }
         };
         let Some(path) = pick else { return Ok(()) }; // start of history
-        match transition::apply(app, &path, fit, kind, ms) {
+        match transition::apply(app, &path, fit, kind, ms, false) {
             Ok(()) => {
                 failure = None;
                 break;
@@ -261,6 +268,40 @@ fn tooltip(app: &AppHandle, error: Option<&str>) -> String {
 
 // ───────────────────────────── windows ─────────────────────────────
 
+/// The hotkeys stay locked from the start of a wallpaper change until it is completely finished (animation over,
+/// picture applied, cover gone) -- but never longer than this, so a stuck change can not lock them out.
+const HOTKEY_LOCK_MAX: Duration = Duration::from_secs(2);
+
+/// Marks "a change is running" for as long as it lives (the last clone to be dropped ends it).
+pub(crate) struct ChangeGuard {
+    app: AppHandle,
+    id: u64,
+}
+
+impl ChangeGuard {
+    pub(crate) fn begin(app: &AppHandle) -> std::sync::Arc<ChangeGuard> {
+        let st = app.state::<AppState>();
+        let id = st.change_seq.fetch_add(1, Ordering::SeqCst) + 1;
+        *st.change.lock().unwrap() = Some((id, Instant::now()));
+        std::sync::Arc::new(ChangeGuard { app: app.clone(), id })
+    }
+}
+
+impl Drop for ChangeGuard {
+    fn drop(&mut self) {
+        let st = self.app.state::<AppState>();
+        let mut g = st.change.lock().unwrap();
+        // only our own change: a newer one may already have started
+        if g.is_some_and(|(id, _)| id == self.id) {
+            *g = None;
+        }
+    }
+}
+
+fn hotkeys_locked(app: &AppHandle) -> bool {
+    matches!(*app.state::<AppState>().change.lock().unwrap(), Some((_, t)) if t.elapsed() < HOTKEY_LOCK_MAX)
+}
+
 fn show_overlay(app: &AppHandle) {
     let Some(win) = app.get_webview_window("main") else { return };
     // cover the monitor the mouse is on
@@ -276,7 +317,9 @@ fn show_overlay(app: &AppHandle) {
     // a finished animation may still be attached to the desktop (it lingers while Windows applies the
     // picture); while it is, our input state is tied to Explorer's and keystrokes would go to the desktop
     transition::release_now(app);
+    st.hide_seq.fetch_add(1, Ordering::SeqCst); // cancels the pending hide of a closing animation
     let _ = win.show();
+    let _ = win.set_ignore_cursor_events(false); // after show(): the GTK backend has no native window before that
     focus_window(app, win.clone());
     let _ = app.emit_to("main", "overlay-shown", ());
     transition::warm(app);
@@ -322,14 +365,27 @@ fn st_open(win: &tauri::WebviewWindow) -> bool {
     win.app_handle().state::<AppState>().overlay_open.load(Ordering::SeqCst)
 }
 
-fn hide_overlay_now(app: &AppHandle) {
+pub(crate) fn hide_overlay_now(app: &AppHandle) {
     let st = app.state::<AppState>();
     if st.overlay_open.swap(false, Ordering::SeqCst) {
         *st.hidden_at.lock().unwrap() = Instant::now();
-        if let Some(win) = app.get_webview_window("main") {
-            let _ = win.hide();
-        }
+        // the page plays its opening animation backwards; only then is the window really hidden
         let _ = app.emit_to("main", "overlay-hidden", ());
+        let seq = st.hide_seq.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.set_ignore_cursor_events(true); // clicks already go to the desktop
+        }
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(EXIT_MS));
+            let st = app.state::<AppState>();
+            // not if the gallery was opened again (or closed and reopened) in the meantime
+            if st.hide_seq.load(Ordering::SeqCst) == seq && !st.overlay_open.load(Ordering::SeqCst) {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.hide();
+                }
+            }
+        });
     }
 }
 
@@ -384,14 +440,18 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
     gs.on_shortcut(gallery, |app, _, ev| {
         if ev.state() == ShortcutState::Pressed {
             focus::mask_alt_tap();
-            toggle_overlay(app);
+            if !hotkeys_locked(app) {
+                toggle_overlay(app);
+            }
         }
     })
     .map_err(|_| format!("{} is already used by another program.", cfg.gallery_hotkey))?;
     gs.on_shortcut(quick, |app, _, ev| {
         if ev.state() == ShortcutState::Pressed {
             focus::mask_alt_tap();
-            cycle_async(app, true, None);
+            if !hotkeys_locked(app) {
+                cycle_async(app, true, None);
+            }
         }
     })
     .map_err(|_| format!("{} is already used by another program.", cfg.cycle_hotkey))?;
@@ -441,11 +501,12 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         (path, c.fit, c.transition, c.transition_ms)
     };
     let path = path.ok_or_else(|| "That image is gone — press R to reload.".to_string())?;
-    // close the gallery first so the animation plays on a clear screen
-    hide_overlay_now(&app);
+    // The gallery is closed by the animation code once the animation window is in place and painted:
+    // putting that window on the desktop makes the desktop blink for a frame or two, which must happen
+    // while the gallery still covers the screen, not on the bare desktop.
     let p = path.clone();
     let worker = app.clone();
-    let res = tauri::async_runtime::spawn_blocking(move || transition::apply(&worker, &p, fit, kind, ms))
+    let res = tauri::async_runtime::spawn_blocking(move || transition::apply(&worker, &p, fit, kind, ms, true))
         .await
         .map_err(|e| e.to_string())?;
     match res {
@@ -461,6 +522,29 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 /// Settings "Try it": really changes to the next wallpaper, using the (unsaved) animation chosen there.
+/// Settings "Flicker test" 1-3: see `transition::diagnose`.
+#[tauri::command]
+async fn flicker_test(app: AppHandle, which: u8) -> Result<(), String> {
+    let (fit, cur) = {
+        let st = app.state::<AppState>();
+        let fit = st.cfg.lock().unwrap().fit;
+        let cur = wallpaper::current();
+        (fit, cur)
+    };
+    let (a, b) = {
+        let st = app.state::<AppState>();
+        let idx = st.index.lock().unwrap();
+        let mut all: Vec<PathBuf> = idx.values().cloned().collect();
+        all.sort();
+        let a = cur.or_else(|| all.first().cloned()).ok_or("Choose a wallpaper folder first.")?;
+        let b = all.iter().find(|p| p.to_string_lossy().to_lowercase() != a.to_string_lossy().to_lowercase()).cloned();
+        (a, b.ok_or("The folder needs at least two pictures.")?)
+    };
+    tauri::async_runtime::spawn_blocking(move || transition::diagnose(&app, which, &a, &b, fit))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn preview_transition(app: AppHandle, kind: Transition, ms: u32) -> Result<(), String> {
     let ms = ms.clamp(config::MIN_TRANSITION_MS, config::MAX_TRANSITION_MS);
@@ -534,6 +618,11 @@ async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
         if new.interval_min != old.interval_min {
             let _ = st.interval_tx.lock().unwrap().send(new.interval_min);
         }
+    }
+    // leaving the permanent animation layer (switched off, or another layer chosen): give the desktop back
+    if old.transition_persistent && (!new.transition_persistent || new.transition_layer != config::Layer::Desktop) {
+        let h = app.clone();
+        std::thread::spawn(move || transition::release_persistent(&h));
     }
     if new.folder != old.folder || new.recursive != old.recursive || new.extensions != old.extensions {
         rescan(&app, Rescan::Reset);
@@ -696,6 +785,7 @@ fn main() {
             apply_wallpaper,
             hide_overlay,
             preview_transition,
+            flicker_test,
             transition_up,
             transition_ready,
             transition_painted,
@@ -745,6 +835,9 @@ fn main() {
                 hidden_at: Mutex::new(Instant::now() - Duration::from_secs(60)),
                 interval_tx: Mutex::new(tx),
                 apply_lock: Mutex::new(()),
+                change: Mutex::new(None),
+                change_seq: AtomicU64::new(0),
+                hide_seq: AtomicU64::new(0),
                 trans_tx: Mutex::new(None),
                 animated_failure: AtomicBool::new(false),
                 anim: Mutex::new(None),
@@ -753,6 +846,7 @@ fn main() {
 
             start_timer(handle.clone(), rx, cfg.interval_min);
             transition::start_reaper(handle.clone());
+            transition::start_persist_watch(handle.clone());
             build_tray(&handle)?;
             let shortcut_error = register_shortcuts(&handle, &cfg).err();
 
@@ -761,6 +855,16 @@ fn main() {
                 handle.state::<AppState>().playlist.lock().unwrap().resume_after(&cur);
             }
             prewarm(&handle);
+            // Create Explorer's wallpaper layer now: creating it makes the desktop blink, which must not
+            // happen in the middle of the first animation
+            let h2 = handle.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(2500));
+                let c = h2.state::<AppState>().cfg.lock().unwrap().clone();
+                if c.transition_seamless && c.transition_layer == config::Layer::Desktop && c.transition != Transition::Native {
+                    desktop::ensure_layer();
+                }
+            });
             handle.state::<AppState>().pool.spawn(move || thumbs::prune(&cache_dir));
 
             // first run, broken config or a shortcut clash: open settings so the user can fix it

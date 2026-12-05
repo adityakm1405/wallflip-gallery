@@ -4,6 +4,7 @@ import {
   getAutostart,
   getConfig,
   previewTransition,
+  flickerTest,
   quitApp,
   saveConfig,
   setAutostart,
@@ -160,6 +161,16 @@ export function Settings() {
     }
   };
 
+  const runFlickerTest = async (n: number) => {
+    setStatus({ ok: true, text: `Flicker test ${n} is running (about 10 seconds) - film the screen with your phone.` });
+    try {
+      await flickerTest(n);
+      setStatus({ ok: true, text: `Flicker test ${n} finished.` });
+    } catch (e) {
+      setStatus({ ok: false, text: String(e) });
+    }
+  };
+
   const toggleAutostart = async (on: boolean) => {
     setAuto(on);
     try {
@@ -250,6 +261,24 @@ export function Settings() {
             <option value="top">On top of everything (fallback)</option>
           </select>
         </div>
+        <label className="row" style={{ marginTop: 10, gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={cfg.transition_seamless}
+            disabled={cfg.transition === "native" || cfg.transition_layer !== "desktop"}
+            onChange={(e) => set("transition_seamless", e.target.checked)}
+          />
+          <span>Seamless ending (no black flash) — turn off if the desktop ever misbehaves</span>
+        </label>
+        <label className="row" style={{ marginTop: 10, gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={cfg.transition_persistent}
+            disabled={cfg.transition_layer !== "desktop"}
+            onChange={(e) => set("transition_persistent", e.target.checked)}
+          />
+          <span>Permanent animation layer (experimental) — keeps the animation window on the desktop for good; no flicker at all</span>
+        </label>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="btn" onClick={() => void tryIt()} disabled={!cfg.folder}>
             Try it (next wallpaper)
@@ -259,6 +288,26 @@ export function Settings() {
           Plays when you pick from the gallery or use the quick-cycle shortcut. Timed auto-change always uses the
           Windows fade. If you see no animation with "Behind icons and windows", switch to "On top of everything"
           (it hides icons and windows while it plays).
+        </p>
+        <div className="row" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
+          <button className="btn" onClick={() => void runFlickerTest(1)} disabled={!cfg.folder}>
+            Flicker test 1: Windows only
+          </button>
+          <button className="btn" onClick={() => void runFlickerTest(2)} disabled={!cfg.folder}>
+            Flicker test 2: animation only
+          </button>
+          <button className="btn" onClick={() => void runFlickerTest(3)} disabled={!cfg.folder}>
+            Flicker test 3: Windows under the layer
+          </button>
+        </div>
+        <p className="hint">
+          Flicker tests (for finding the cause): each runs about 10 seconds and swaps between two of your wallpapers.
+          Film the screen with a phone and tell me which test flickers.
+        </p>
+        <p className="hint">
+          Permanent animation layer: one window stays behind your icons and always shows your wallpaper; changes play
+          inside it and Windows is updated silently underneath. Uses about 100 MB of memory. Wallpaper changes made
+          elsewhere show up within a few seconds. Untick it to go back to the normal behaviour.
         </p>
       </section>
 
