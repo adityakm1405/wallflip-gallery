@@ -259,6 +259,7 @@ export function Settings() {
       </aside>
 
       <div className="settings-main">
+        <div className="settings-scroll">
         <header className="settings-header">
           <div className="settings-title-copy">
             <div className="eyebrow">PREFERENCES</div>
@@ -374,6 +375,8 @@ export function Settings() {
               <input type="checkbox" checked={autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
             </label>
           </section>
+        </div>
+
         </div>
 
         <footer className="settings-footer">

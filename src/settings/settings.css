@@ -1,3 +1,4 @@
+/* 2.2.5: separate scrolling content from the bottom actions. */
 /* 2.2.4: preserve sidebar height and keep action bar clear of content. */
 /* Trigger the Windows artifact build for this visual fix. */
 /* Frameless themed settings window and scrollbars hidden without disabling scrolling. */
@@ -197,24 +198,16 @@ body {
   gap: 28px;
   width: 100%;
   max-width: 1640px;
+  height: 100%;
   min-height: 0;
   flex: 1 1 auto;
   margin: 0 auto;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overflow: hidden;
   padding: 28px 32px;
   color: var(--text);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
-}
-
-.settings-page::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
 }
 
 .settings-sidebar {
@@ -377,8 +370,27 @@ body {
   display: flex;
   min-width: 0;
   min-height: 0;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-scroll {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.settings-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .settings-header {
@@ -422,8 +434,7 @@ body {
   flex: 0 0 auto;
   align-items: stretch;
   gap: 18px;
-  /* Keep the last panel clear of the pinned action bar. */
-  padding-bottom: 112px;
+  padding-bottom: 24px;
 }
 
 .panel {
@@ -983,9 +994,8 @@ input:focus-visible {
 }
 
 .settings-footer {
-  position: sticky;
+  position: relative;
   z-index: 3;
-  bottom: 0;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -993,9 +1003,7 @@ input:focus-visible {
   margin-top: 0;
   padding: 16px 2px 12px;
   border-top: 1px solid var(--outline-soft);
-  /* Fully opaque: panels must never show through the pinned controls. */
   background: #15171b;
-  box-shadow: 0 -10px 24px rgba(0, 0, 0, .22);
 }
 
 .status {
@@ -1020,9 +1028,24 @@ input:focus-visible {
 @media (max-width: 980px) {
   .settings-page {
     display: flex;
+    height: auto;
+    min-height: 100%;
     flex-direction: column;
     gap: 18px;
+    overflow: visible;
     padding: 18px;
+  }
+
+  .settings-main {
+    min-height: auto;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .settings-scroll {
+    min-height: auto;
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   .settings-sidebar {
@@ -1202,7 +1225,7 @@ input:focus-visible {
   }
 
   .settings-stack {
-    padding-bottom: 144px;
+    padding-bottom: 24px;
   }
 
   .settings-footer {
