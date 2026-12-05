@@ -109,7 +109,7 @@ Keep the following version fields identical for every application change:
 - `src-tauri/Cargo.toml` and the `wallflip` package entry in `src-tauri/Cargo.lock`
 - `src-tauri/tauri.conf.json`
 
-Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. The Windows build workflow checks that all version fields match and rejects a source push unless the project version has increased from the previous commit. On a successful push to `main`, it builds the installer and portable executable, creates or updates the matching `vX.Y.Z` GitHub Release, and attaches both files. A manual Actions run can also be used to rebuild the current version.
+Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. The Windows build workflow checks that all version fields match and rejects a source push unless the project version is newer than the latest published release tag. On a successful push to `main`, it builds the installer and portable executable, creates or updates the matching `vX.Y.Z` GitHub Release, and attaches both files. A manual Actions run can also be used to rebuild the current version.
 
 ## Data locations
 
