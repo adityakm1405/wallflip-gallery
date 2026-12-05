@@ -61,9 +61,9 @@ How it works
 - Closing animation: the gallery closes by playing its opening backwards at the same felt speed: the opening is
   front-loaded (mostly done after ~0.2 s), so the closing is a short ease-in (~0.24 s: scene slides/scales back while the
   backdrop fades), and the window is hidden after 260 ms. While it plays, clicks already go to the desktop.
-- Memory savers (Settings, both off by default): (1) the permanent layer keeps only one picture loaded (the old one, a second
-  4K texture, is dropped once the animation is over; end frames are pixel-identical in the page test); (2) the gallery
-  unloads its pictures 0.4 s after it closes and reloads them when it opens again.
+- Memory savers (Settings, both off by default): (1) the permanent layer reuses its current image as the next transition's
+  starting frame, then collapses temporary animation pieces and keeps only the new picture after the animation; (2) the
+  gallery unloads its pictures 0.4 s after it closes and reloads them when it opens again.
 - Hotkey lock: Alt+W and Alt+Shift+W are ignored from the moment a change starts until it is completely finished
   (animation over, picture applied, cover removed), at most 2 s.
 - Keyboard focus: while an animation lingers on the desktop layer, our input state is tied to Explorer's. Opening the
