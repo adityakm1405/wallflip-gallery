@@ -66,7 +66,7 @@ const opts = (duration: number, easing = EASE, delay = 0): KeyframeAnimationOpti
 });
 
 /** Builds the animation. `from` is already on stage; effects add/animate pieces of `to` on top. */
-function build(from: HTMLElement, to: HTMLElement, src: string): Anim[] {
+function build(from: HTMLElement, to: HTMLElement, src: string, lowmem: boolean): Anim[] {
   to.style.opacity = ""; // pre-painted invisibly so the GPU already holds the texture
   const anims: Anim[] = [];
   if (kind === "blinds" || kind === "tiles") to.remove(); // these draw their own pieces
@@ -166,7 +166,8 @@ function build(from: HTMLElement, to: HTMLElement, src: string): Anim[] {
       break;
     }
     case "tiles": {
-      const cols = 16;
+      // Fewer independently composited pieces reduce the temporary GPU surface count in low-memory mode.
+      const cols = lowmem ? 12 : 16;
       const size = Math.ceil(SW / cols);
       const rows = Math.ceil(SH / size);
       const per = ms * 0.4;
@@ -252,22 +253,39 @@ async function run(job: Job) {
   const url = (hex: string) => `${convertFileSrc(hex, "wall")}?w=${job.w}&h=${job.h}`;
   const fromUrl = url(job.from);
   const toUrl = url(job.to);
+  // With the permanent-layer memory saver enabled, reuse the one static image already on screen as
+  // the "from" picture. Creating a second full-screen layer for the same old wallpaper needlessly doubles
+  // its compositor surface during every change.
+  const previous = job.persistent ? Array.from(stage.children) : [];
+  const reusableFrom =
+    job.lowmem && previous.length === 1 && previous[0] instanceof HTMLDivElement &&
+    previous[0].classList.contains("layer")
+      ? previous[0]
+      : null;
   try {
-    await Promise.all([preload(fromUrl), preload(toUrl)]);
+    const loads: Promise<void>[] = [preload(toUrl)];
+    if (!reusableFrom) loads.push(preload(fromUrl));
+    await Promise.all(loads);
   } catch {
     await invoke("transition_failed");
     return;
   }
   for (const k of [...held.keys()]) if (k !== fromUrl && k !== toUrl) held.delete(k);
 
-  const from = layer(fromUrl);
+  // The displayed CSS background already owns the old picture when reused; release the redundant Image
+  // preloader reference before decoding the next frame.
+  if (reusableFrom) held.delete(fromUrl);
+
+  const from = reusableFrom ?? layer(fromUrl);
   const to = layer(toUrl);
   to.style.opacity = "0.001"; // painted (so uploaded to the GPU) but invisible
-  // permanent layer: the window is on screen already, so the old picture must stay until the new layers (an exact
-  // copy of what is shown) have painted on top of it -- an emptied stage would flash black
-  const old = job.persistent ? Array.from(stage.children) : [];
-  if (job.persistent) stage.append(from, to);
-  else stage.replaceChildren(from, to);
+  // Keep the already-visible layer in place until a replacement has painted; never empty the desktop stage.
+  if (job.persistent) {
+    if (!reusableFrom) stage.appendChild(from);
+    stage.appendChild(to);
+  } else {
+    stage.replaceChildren(from, to);
+  }
   await invoke("transition_ready");
 
   // Rust places and shows the window; a hidden page does not run animation frames, so paint only after
@@ -282,23 +300,50 @@ async function run(job: Job) {
     if (w >= job.vw - 2 && h >= job.vh - 2) break;
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
   }
-  if (old.length) {
+  const stale = previous.filter((node) => node !== from);
+  if (stale.length) {
     // let the new copy of the picture reach the screen before the old one goes
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    for (const o of old) o.remove();
+    for (const node of stale) node.remove();
   }
   await invoke("transition_painted");
   await sig.go.p;
 
-  const anims = build(from, to, toUrl);
-  await Promise.race([
-    Promise.all(anims.map((a) => a.finished)),
-    new Promise((r) => setTimeout(r, ms + 1500)),
-  ]).catch(() => undefined);
+  const anims = build(from, to, toUrl, !!job.lowmem);
+  const finished = await Promise.race([
+    Promise.all(anims.map((a) => a.finished)).then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms + 1500)),
+  ]).catch(() => false);
+
+  // Commit the final frame to ordinary element styles, then cancel the WAAPI effects. Finished
+  // fill-forwards effects otherwise keep their styling/compositor state attached to the page.
+  for (const animation of anims) {
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    try {
+      animation.commitStyles();
+    } catch {
+      // A removed piece (tiles/blinds) may no longer have a commit-able target.
+    }
+    if (target instanceof HTMLElement) target.style.willChange = "auto";
+    animation.cancel();
+  }
+
   if (job.lowmem) {
-    // the new picture covers the screen now: the old one (a second full-size texture) is no longer needed
-    from.remove();
-    held.delete(fromUrl);
+    // Blinds/tiles animate independent pieces. Collapse those pieces into one pre-painted static image,
+    // and in all other cases keep only the final image layer. This also releases the old frame's surface.
+    let settled: HTMLDivElement;
+    if (finished && to.parentElement === stage) {
+      settled = to;
+    } else {
+      settled = layer(toUrl);
+      settled.style.opacity = "0.001";
+      stage.appendChild(settled);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      settled.style.opacity = "1";
+    }
+    settled.style.willChange = "auto";
+    stage.replaceChildren(settled);
+    if (fromUrl !== toUrl) held.delete(fromUrl);
   }
   await invoke("transition_done");
 }
