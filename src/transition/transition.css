@@ -19,7 +19,9 @@ body {
   background-color: #000;
   background-repeat: no-repeat;
   background-position: center;
-  will-change: transform, opacity;
+  /* Keep resting wallpaper layers out of their own compositor surfaces. Web Animations promotes
+     the elements it actually animates; persistent static frames should not stay promoted. */
+  will-change: auto;
 }
 /* same positions as Windows' own "Choose a fit" */
 .fit-fill .layer,
