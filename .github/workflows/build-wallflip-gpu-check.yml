@@ -1,0 +1,58 @@
+name: Build WallFlip GPU Memory Test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-wallflip-gpu-check.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Build Tauri application
+        run: npm run tauri build
+
+      - name: Collect installer and portable executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe out/
+          Copy-Item src-tauri/target/release/wallflip.exe out/WallFlip-portable.exe
+          Get-ChildItem out | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WallFlip-2.1.0-GPU-memory-test
+          path: out/*
+          if-no-files-found: error
+
+      - name: Remove this one-time build workflow
+        if: success()
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/build-wallflip-gpu-check.yml
+          git commit -m "Remove one-time GPU memory build workflow"
+          git push
