@@ -279,6 +279,23 @@ export function Settings() {
           />
           <span>Permanent animation layer (experimental) — keeps the animation window on the desktop for good; no flicker at all</span>
         </label>
+        <label className="row" style={{ marginTop: 10, gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={cfg.persistent_low_memory}
+            disabled={!cfg.transition_persistent || cfg.transition_layer !== "desktop"}
+            onChange={(e) => set("persistent_low_memory", e.target.checked)}
+          />
+          <span>Memory saver: permanent layer keeps only one picture loaded (saves roughly 65–100 MB)</span>
+        </label>
+        <label className="row" style={{ marginTop: 10, gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={cfg.gallery_free_memory}
+            onChange={(e) => set("gallery_free_memory", e.target.checked)}
+          />
+          <span>Memory saver: unload the gallery's pictures when it closes (opening it loads them again)</span>
+        </label>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="btn" onClick={() => void tryIt()} disabled={!cfg.folder}>
             Try it (next wallpaper)

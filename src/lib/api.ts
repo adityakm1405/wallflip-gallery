@@ -25,6 +25,8 @@ export interface Config {
   transition_hold_ms: number;
   transition_seamless: boolean;
   transition_persistent: boolean;
+  persistent_low_memory: boolean;
+  gallery_free_memory: boolean;
   interval_min: number;
   extensions: string[];
 }

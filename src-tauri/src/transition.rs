@@ -96,6 +96,8 @@ struct Job<'a> {
     vh: u32,
     /// permanent mode: the old pictures stay on screen until the new ones have painted on top of them
     persistent: bool,
+    /// permanent layer: keep only the new picture loaded once the animation is over
+    lowmem: bool,
 }
 
 pub fn hex(p: &Path) -> String {
@@ -595,6 +597,7 @@ fn play(
     skip_set: bool,
 ) -> Result<Result<(), String>, String> {
     let st = app.state::<AppState>();
+    let low_memory = st.cfg.lock().unwrap().persistent_low_memory;
     let (tx, rx) = mpsc::channel();
     *st.trans_tx.lock().unwrap() = Some(tx);
 
@@ -630,6 +633,7 @@ fn play(
                 vw: area.w,
                 vh: area.h,
                 persistent,
+                lowmem: persistent && low_memory,
             };
             app.emit_to(w.label.as_str(), "transition-load", &job).map_err(|e| e.to_string())?;
         }

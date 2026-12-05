@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   applyWallpaper,
+  getConfig,
   getGallery,
   hideOverlay,
   openSettings,
@@ -39,6 +40,7 @@ export function Overlay() {
   const cols = useRef(1);
   const toastTimer = useRef<number>(0);
   const wheelAt = useRef(0);
+  const freeTimer = useRef<number>(0);
 
   const items = gallery?.items ?? [];
   const n = items.length;
@@ -71,13 +73,25 @@ export function Overlay() {
     void load(false).then((g) => g && setStyle(resolveStyle(g.style)));
     const unlisten = [
       listen("overlay-shown", async () => {
+        window.clearTimeout(freeTimer.current);
         setShown(false);
         const g = await load(false);
         if (g) setStyle(resolveStyle(g.style));
         // two frames: lets the "hidden" state paint once so the entrance animates
         requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
       }),
-      listen("overlay-hidden", () => setShown(false)),
+      listen("overlay-hidden", () => {
+        setShown(false);
+        // memory saver: once the closing animation is over, unload the pictures (the next opening reloads them)
+        window.clearTimeout(freeTimer.current);
+        freeTimer.current = window.setTimeout(() => {
+          void getConfig()
+            .then((c) => {
+              if (c.gallery_free_memory) setGallery(null);
+            })
+            .catch(() => undefined);
+        }, 400);
+      }),
       listen("config-changed", () => void load(true)),
     ];
     return () => {

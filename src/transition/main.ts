@@ -19,6 +19,7 @@ interface Job {
   oy: number;
   vw: number; // size the window must have before it is shown, physical px
   vh: number;
+  lowmem?: boolean; // permanent layer: drop the old picture once the animation is over
   persistent?: boolean; // the window stays on the desktop: keep the old pictures until the new ones have painted
 }
 
@@ -294,6 +295,11 @@ async function run(job: Job) {
     Promise.all(anims.map((a) => a.finished)),
     new Promise((r) => setTimeout(r, ms + 1500)),
   ]).catch(() => undefined);
+  if (job.lowmem) {
+    // the new picture covers the screen now: the old one (a second full-size texture) is no longer needed
+    from.remove();
+    held.delete(fromUrl);
+  }
   await invoke("transition_done");
 }
 

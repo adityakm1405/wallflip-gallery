@@ -122,6 +122,11 @@ pub struct Config {
     /// nothing of Windows' own change (fade, black frame) or of putting the window on / taking it off the
     /// desktop is ever visible. Needs the desktop layer.
     pub transition_persistent: bool,
+    /// Memory saver for the permanent layer: after a change only the new picture stays loaded (the old one, a
+    /// second 4K texture, is dropped). The next change decodes nothing extra: the kept picture is its start.
+    pub persistent_low_memory: bool,
+    /// Memory saver for the gallery: when it closes, its pictures are unloaded; opening it loads them again.
+    pub gallery_free_memory: bool,
     /// Auto-change interval in minutes; 0 = off.
     pub interval_min: u32,
     /// Lower-case extensions without the dot.
@@ -144,6 +149,8 @@ impl Default for Config {
             transition_hold_ms: 1800,
             transition_seamless: true,
             transition_persistent: false,
+            persistent_low_memory: false,
+            gallery_free_memory: false,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }
