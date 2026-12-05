@@ -127,5 +127,5 @@ The portable exe is `src-tauri\target\release\wallflip.exe`.
 ## Building on GitHub
 
 `.github/workflows/build-windows.yml` builds the installer on a Windows runner: Actions tab -> "Build Windows" -> Run
-workflow. The installer and `WallFlip-portable.exe` are attached to the run as the `WallFlip-windows` artifact. Pushing a
-tag such as `v2.1.0` also attaches them to a GitHub release.
+workflow. The installer and `WallFlip-portable.exe` are attached to the run as the `WallFlip-windows` artifact. Give the
+"release_tag" input (an existing release, e.g. `v2.1.0`) to attach them to that release as well.
