@@ -273,6 +273,24 @@ mod tests {
     }
 
     #[test]
+    fn hidden_transition_safeguards_cannot_be_disabled() {
+        let mut c = Config {
+            transition_layer: Layer::Top,
+            transition_seamless: false,
+            transition_persistent: false,
+            persistent_low_memory: false,
+            gallery_free_memory: false,
+            ..Config::default()
+        };
+        c.normalize().unwrap();
+        assert_eq!(c.transition_layer, Layer::Desktop);
+        assert!(c.transition_seamless);
+        assert!(c.transition_persistent);
+        assert!(c.persistent_low_memory);
+        assert!(c.gallery_free_memory);
+    }
+
+    #[test]
     fn save_load_and_bad_file() {
         let dir = std::env::temp_dir().join(format!("wallflip-cfg-{}", std::process::id()));
         let path = dir.join("config.json");
