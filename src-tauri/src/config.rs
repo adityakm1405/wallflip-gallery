@@ -168,6 +168,7 @@ impl Config {
         // Keep the desktop-attached layer as the only drawing mode. Normalize older configs
         // that still contain `top` so transitions always stay behind icons and windows.
         self.transition_layer = Layer::Desktop;
+        // The desktop layer and memory safeguards are internal invariants, not user-adjustable settings.
         // These settings are intentionally automatic: they avoid Windows' visible wallpaper
         // transition and keep the desktop animation layer and gallery memory usage bounded.
         self.transition_seamless = true;

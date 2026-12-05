@@ -50,7 +50,7 @@ jobs:
           PREVIOUS_SHA: ${{ github.event.before }}
         run: |
           $package = Get-Content package.json -Raw | ConvertFrom-Json
-          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
           $tauri = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $cargoToml = Get-Content src-tauri/Cargo.toml -Raw
           $cargoLock = Get-Content src-tauri/Cargo.lock -Raw
