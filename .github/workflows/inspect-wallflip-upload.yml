@@ -1,0 +1,62 @@
+name: Inspect WallFlip upload
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-wallflip-upload.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout uploaded files
+        uses: actions/checkout@v4
+
+      - name: Inspect source archive and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $zip = Join-Path $PWD "wallflip-gallery.zip"
+          if (-not (Test-Path $zip)) { throw "wallflip-gallery.zip is missing from the repository root." }
+
+          $exe = Get-ChildItem -Path $PWD -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $exe) { throw "No EXE installer was found in the repository root." }
+
+          Write-Host "===== INSTALLER ====="
+          Write-Host "File: $($exe.Name)"
+          Write-Host "Bytes: $($exe.Length)"
+          Write-Host "SHA256: $((Get-FileHash -Algorithm SHA256 $exe.FullName).Hash)"
+          $v = $exe.VersionInfo
+          Write-Host "ProductName: $($v.ProductName)"
+          Write-Host "ProductVersion: $($v.ProductVersion)"
+          Write-Host "FileVersion: $($v.FileVersion)"
+          Write-Host "FileDescription: $($v.FileDescription)"
+
+          $out = Join-Path $env:RUNNER_TEMP "wallflip-source"
+          Expand-Archive -LiteralPath $zip -DestinationPath $out -Force
+          $entries = @(Get-ChildItem -LiteralPath $out -Force)
+          $source = $out
+          if ($entries.Count -eq 1 -and $entries[0].PSIsContainer) {
+            $source = $entries[0].FullName
+          }
+
+          Write-Host "===== ARCHIVE ROOT ====="
+          Write-Host $source
+          Write-Host "===== SOURCE FILE INVENTORY ====="
+          Get-ChildItem -LiteralPath $source -Recurse -File | ForEach-Object {
+            $relative = $_.FullName.Substring($source.Length).TrimStart([char[]]"\/")
+            Write-Host ("{0} | {1}" -f $relative, $_.Length)
+          }
+
+          foreach ($file in @("README.md", "package.json", "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml")) {
+            $path = Join-Path $source $file
+            if (Test-Path $path) {
+              Write-Host ("===== {0} =====" -f $file)
+              Get-Content -LiteralPath $path -Raw
+            }
+          }
