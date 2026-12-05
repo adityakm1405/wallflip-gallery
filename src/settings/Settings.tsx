@@ -3,8 +3,6 @@ import {
   chooseFolder,
   getAutostart,
   getConfig,
-  previewTransition,
-  flickerTest,
   quitApp,
   saveConfig,
   setAutostart,
@@ -122,8 +120,9 @@ export function Settings() {
 
   useEffect(() => {
     void getConfig().then((c) => {
-      setCfg(c);
-      setSaved(c);
+      const fixedConfig = { ...c, transition_layer: "desktop" as const };
+      setCfg(fixedConfig);
+      setSaved(fixedConfig);
     });
     void getAutostart().then(setAuto).catch(() => undefined);
   }, []);
@@ -142,32 +141,15 @@ export function Settings() {
     setBusy(true);
     setStatus(null);
     try {
-      await saveConfig(cfg);
-      setSaved(cfg);
-      setStatus({ ok: true, text: "Saved" });
+      const nextConfig: Config = { ...cfg, transition_layer: "desktop" };
+      await saveConfig(nextConfig);
+      setCfg(nextConfig);
+      setSaved(nextConfig);
+      setStatus({ ok: true, text: "All changes saved" });
     } catch (e) {
       setStatus({ ok: false, text: String(e) });
     } finally {
       setBusy(false);
-    }
-  };
-
-  const tryIt = async () => {
-    setStatus(null);
-    try {
-      await previewTransition(cfg.transition, cfg.transition_ms);
-    } catch (e) {
-      setStatus({ ok: false, text: String(e) });
-    }
-  };
-
-  const runFlickerTest = async (n: number) => {
-    setStatus({ ok: true, text: `Flicker test ${n} is running (about 10 seconds) - film the screen with your phone.` });
-    try {
-      await flickerTest(n);
-      setStatus({ ok: true, text: `Flicker test ${n} finished.` });
-    } catch (e) {
-      setStatus({ ok: false, text: String(e) });
     }
   };
 
@@ -182,222 +164,145 @@ export function Settings() {
   };
 
   return (
-    <main>
-      <header>
-        <h1>WallFlip</h1>
-        <p>Press your gallery shortcut anywhere to browse wallpapers.</p>
+    <main className="settings-page">
+      <header className="settings-header">
+        <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+        <div className="brand-copy">
+          <div className="eyebrow">DESKTOP PERSONALIZATION</div>
+          <h1>WallFlip</h1>
+          <p>Make your desktop feel yours.</p>
+        </div>
       </header>
 
-      <section>
-        <h2>Wallpaper folder</h2>
-        <div className="row">
-          <div className="path" title={cfg.folder ?? ""}>
-            {cfg.folder ?? "No folder chosen"}
+      <div className="settings-stack">
+        <section className="panel">
+          <div className="panel-heading">
+            <div><h2>Wallpaper library</h2><p>Choose where WallFlip finds your wallpapers.</p></div>
+            <span className="panel-index">01</span>
           </div>
-          <button className="btn" onClick={() => void browse()}>
-            Browse…
-          </button>
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={cfg.recursive}
-            onChange={(e) => set("recursive", e.target.checked)}
-          />
-          Include images from subfolders
-        </label>
-      </section>
+          <div className="folder-row">
+            <div className="path" title={cfg.folder ?? ""}>{cfg.folder ?? "No folder selected"}</div>
+            <button className="btn" type="button" onClick={() => void browse()}>Browse…</button>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={cfg.recursive} onChange={(e) => set("recursive", e.target.checked)} />
+            <span>Include images from subfolders</span>
+          </label>
+        </section>
 
-      <section>
-        <h2>Gallery style</h2>
-        <div className="chips">
-          {STYLES.map((s) => (
-            <button
-              key={s.id}
-              className={"chip" + (cfg.style === s.id ? " on" : "")}
-              onClick={() => set("style", s.id)}
-              title={s.hint}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <p className="hint">{STYLES.find((s) => s.id === cfg.style)?.hint}. Press Tab in the gallery to try the others.</p>
-      </section>
-
-      <section>
-        <h2>Change animation</h2>
-        <div className="chips">
-          {TRANSITIONS.map((t) => (
-            <button
-              key={t.id}
-              className={"chip" + (cfg.transition === t.id ? " on" : "")}
-              onClick={() => set("transition", t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="grid2">
-          <span>Duration · {(cfg.transition_ms / 1000).toFixed(1)} s</span>
-          <input
-            type="range"
-            min={200}
-            max={3000}
-            step={100}
-            value={cfg.transition_ms}
-            disabled={cfg.transition === "native"}
-            onChange={(e) => set("transition_ms", Number(e.target.value))}
-          />
-        </div>
-        <div className="grid2">
-          <span>Draw animation</span>
-          <select
-            value={cfg.transition_layer}
-            disabled={cfg.transition === "native"}
-            onChange={(e) => set("transition_layer", e.target.value as Config["transition_layer"])}
-          >
-            <option value="desktop">Behind icons and windows (recommended)</option>
-            <option value="top">On top of everything (fallback)</option>
-          </select>
-        </div>
-        <label className="row" style={{ marginTop: 10, gap: 8 }}>
-          <input
-            type="checkbox"
-            checked={cfg.transition_seamless}
-            disabled={cfg.transition === "native" || cfg.transition_layer !== "desktop"}
-            onChange={(e) => set("transition_seamless", e.target.checked)}
-          />
-          <span>Seamless ending (no black flash) — turn off if the desktop ever misbehaves</span>
-        </label>
-        <label className="row" style={{ marginTop: 10, gap: 8 }}>
-          <input
-            type="checkbox"
-            checked={cfg.transition_persistent}
-            disabled={cfg.transition_layer !== "desktop"}
-            onChange={(e) => set("transition_persistent", e.target.checked)}
-          />
-          <span>Permanent animation layer (experimental) — keeps the animation window on the desktop for good; no flicker at all</span>
-        </label>
-        <label className="row" style={{ marginTop: 10, gap: 8 }}>
-          <input
-            type="checkbox"
-            checked={cfg.persistent_low_memory}
-            disabled={!cfg.transition_persistent || cfg.transition_layer !== "desktop"}
-            onChange={(e) => set("persistent_low_memory", e.target.checked)}
-          />
-          <span>Memory saver: reuse the current layer and keep only one picture loaded after each change</span>
-        </label>
-        <label className="row" style={{ marginTop: 10, gap: 8 }}>
-          <input
-            type="checkbox"
-            checked={cfg.gallery_free_memory}
-            onChange={(e) => set("gallery_free_memory", e.target.checked)}
-          />
-          <span>Memory saver: unload the gallery's pictures when it closes (opening it loads them again)</span>
-        </label>
-        <div className="row" style={{ marginTop: 10 }}>
-          <button className="btn" onClick={() => void tryIt()} disabled={!cfg.folder}>
-            Try it (next wallpaper)
-          </button>
-        </div>
-        <p className="hint">
-          Plays when you pick from the gallery or use the quick-cycle shortcut. Timed auto-change always uses the
-          Windows fade. If you see no animation with "Behind icons and windows", switch to "On top of everything"
-          (it hides icons and windows while it plays).
-        </p>
-        <div className="row" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
-          <button className="btn" onClick={() => void runFlickerTest(1)} disabled={!cfg.folder}>
-            Flicker test 1: Windows only
-          </button>
-          <button className="btn" onClick={() => void runFlickerTest(2)} disabled={!cfg.folder}>
-            Flicker test 2: animation only
-          </button>
-          <button className="btn" onClick={() => void runFlickerTest(3)} disabled={!cfg.folder}>
-            Flicker test 3: Windows under the layer
-          </button>
-        </div>
-        <p className="hint">
-          Flicker tests (for finding the cause): each runs about 10 seconds and swaps between two of your wallpapers.
-          Film the screen with a phone and tell me which test flickers.
-        </p>
-        <p className="hint">
-          Permanent animation layer: one window stays behind your icons and always shows your wallpaper; changes play
-          inside it and Windows is updated silently underneath. Uses about 100 MB of memory. Wallpaper changes made
-          elsewhere show up within a few seconds. Untick it to go back to the normal behaviour.
-        </p>
-      </section>
-
-      <section>
-        <h2>Shortcuts</h2>
-        <div className="grid2">
-          <span>Open gallery</span>
-          <HotkeyField
-            label="Gallery shortcut"
-            value={cfg.gallery_hotkey}
-            onChange={(v) => set("gallery_hotkey", v)}
-          />
-          <span>Instant next wallpaper</span>
-          <HotkeyField
-            label="Quick-cycle shortcut"
-            value={cfg.cycle_hotkey}
-            onChange={(v) => set("cycle_hotkey", v)}
-          />
-        </div>
-      </section>
-
-      <section>
-        <h2>Quick cycle &amp; automation</h2>
-        <div className="chips">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              className={"chip" + (cfg.mode === m.id ? " on" : "")}
-              onClick={() => set("mode", m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <div className="grid2">
-          <span>Picture position</span>
-          <select value={cfg.fit} onChange={(e) => set("fit", e.target.value as Fit)}>
-            {FITS.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
+        <section className="panel">
+          <div className="panel-heading">
+            <div><h2>Gallery appearance</h2><p>Choose how wallpapers are arranged when the gallery opens.</p></div>
+            <span className="panel-index">02</span>
+          </div>
+          <div className="chips">
+            {STYLES.map((s) => (
+              <button key={s.id} type="button" className={"chip" + (cfg.style === s.id ? " on" : "")}
+                aria-pressed={cfg.style === s.id} onClick={() => set("style", s.id)} title={s.hint}>
+                {s.label}
+              </button>
             ))}
-          </select>
-          <span>Auto-change</span>
-          <select
-            value={cfg.interval_min}
-            onChange={(e) => set("interval_min", Number(e.target.value))}
-          >
-            {(INTERVALS.includes(cfg.interval_min) ? INTERVALS : [...INTERVALS, cfg.interval_min]).map(
-              (m) => (
-                <option key={m} value={m}>
-                  {intervalLabel(m)}
-                </option>
-              ),
-            )}
-          </select>
+          </div>
+          <p className="hint">{STYLES.find((s) => s.id === cfg.style)?.hint}. Press Tab in the gallery to cycle through styles.</p>
+        </section>
+
+        <section className="panel">
+          <div className="panel-heading">
+            <div><h2>Wallpaper transitions</h2><p>Choose an animation and set how quickly each wallpaper changes.</p></div>
+            <span className="panel-index">03</span>
+          </div>
+          <div className="chips transition-chips">
+            {TRANSITIONS.map((t) => (
+              <button key={t.id} type="button" className={"chip" + (cfg.transition === t.id ? " on" : "")}
+                aria-pressed={cfg.transition === t.id} onClick={() => set("transition", t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="duration-control">
+            <div className="duration-label">
+              <span>Animation duration</span>
+              <strong>{(cfg.transition_ms / 1000).toFixed(1)} s</strong>
+            </div>
+            <input type="range" min={200} max={3000} step={100} value={cfg.transition_ms}
+              disabled={cfg.transition === "native"}
+              onChange={(e) => set("transition_ms", Number(e.target.value))} aria-label="Animation duration" />
+          </div>
+          <div className="desktop-layer-note">
+            <span className="status-dot" />
+            <span>Animations play behind desktop icons and open windows.</span>
+          </div>
+        </section>
+
+        <div className="settings-columns">
+          <section className="panel">
+            <div className="panel-heading">
+              <div><h2>Keyboard shortcuts</h2><p>Open the gallery or switch wallpapers instantly.</p></div>
+              <span className="panel-index">04</span>
+            </div>
+            <div className="shortcut-list">
+              <div className="shortcut-row">
+                <span>Open gallery</span>
+                <HotkeyField label="Gallery shortcut" value={cfg.gallery_hotkey}
+                  onChange={(v) => set("gallery_hotkey", v)} />
+              </div>
+              <div className="shortcut-row">
+                <span>Next wallpaper</span>
+                <HotkeyField label="Quick-cycle shortcut" value={cfg.cycle_hotkey}
+                  onChange={(v) => set("cycle_hotkey", v)} />
+              </div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading">
+              <div><h2>Quick cycle &amp; automation</h2><p>Control wallpaper order and automatic changes.</p></div>
+              <span className="panel-index">05</span>
+            </div>
+            <div className="mode-chips">
+              {MODES.map((m) => (
+                <button key={m.id} type="button" className={"chip" + (cfg.mode === m.id ? " on" : "")}
+                  aria-pressed={cfg.mode === m.id} onClick={() => set("mode", m.id)}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <div className="select-list">
+              <label className="select-row">
+                <span>Picture position</span>
+                <select value={cfg.fit} onChange={(e) => set("fit", e.target.value as Fit)}>
+                  {FITS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                </select>
+              </label>
+              <label className="select-row">
+                <span>Auto-change</span>
+                <select value={cfg.interval_min} onChange={(e) => set("interval_min", Number(e.target.value))}>
+                  {(INTERVALS.includes(cfg.interval_min) ? INTERVALS : [...INTERVALS, cfg.interval_min]).map((m) => (
+                    <option key={m} value={m}>{intervalLabel(m)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
         </div>
-      </section>
 
-      <section>
-        <label className="check">
-          <input type="checkbox" checked={autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
-          Start WallFlip with Windows
-        </label>
-      </section>
+        <section className="panel startup-panel">
+          <label className="startup-toggle">
+            <span className="startup-copy">
+              <strong>Start WallFlip with Windows</strong>
+              <small>Keep WallFlip ready in the system tray after you sign in.</small>
+            </span>
+            <input type="checkbox" checked={autostart}
+              onChange={(e) => void toggleAutostart(e.target.checked)} />
+          </label>
+        </section>
+      </div>
 
-      <footer>
-        <button className="btn ghost danger" onClick={() => void quitApp()}>
-          Quit WallFlip
-        </button>
-        <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")}>{status?.text}</span>
-        <button className="btn primary" disabled={!dirty || busy} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save"}
+      <footer className="settings-footer">
+        <button className="btn ghost danger" type="button" onClick={() => void quitApp()}>Quit WallFlip</button>
+        <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">{status?.text}</span>
+        <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()}>
+          {busy ? "Saving…" : "Save changes"}
         </button>
       </footer>
     </main>
