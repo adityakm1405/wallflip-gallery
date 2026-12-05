@@ -148,9 +148,9 @@ impl Default for Config {
             transition_layer: Layer::Desktop,
             transition_hold_ms: 1800,
             transition_seamless: true,
-            transition_persistent: false,
-            persistent_low_memory: false,
-            gallery_free_memory: false,
+            transition_persistent: true,
+            persistent_low_memory: true,
+            gallery_free_memory: true,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }
@@ -165,6 +165,9 @@ impl Config {
         }
         self.transition_ms = self.transition_ms.clamp(MIN_TRANSITION_MS, MAX_TRANSITION_MS);
         self.transition_hold_ms = self.transition_hold_ms.min(MAX_HOLD_MS);
+        // Keep the desktop-attached layer as the only drawing mode. Normalize older configs
+        // that still contain `top` so transitions always stay behind icons and windows.
+        self.transition_layer = Layer::Desktop;
         self.extensions = self
             .extensions
             .iter()
@@ -219,6 +222,9 @@ mod tests {
         assert_eq!(v["transition"], "circle");
         assert_eq!(v["transition_ms"], 900);
         assert_eq!(v["transition_layer"], "desktop");
+        assert!(v["transition_persistent"].as_bool().unwrap());
+        assert!(v["persistent_low_memory"].as_bool().unwrap());
+        assert!(v["gallery_free_memory"].as_bool().unwrap());
         assert_eq!(serde_json::to_value(Transition::Zoomout).unwrap(), "zoomout");
         assert_eq!(Transition::Flip.key(), "flip");
         assert_eq!(v["gallery_hotkey"], "Alt+W");
@@ -242,6 +248,9 @@ mod tests {
         c.normalize().unwrap();
         assert_eq!(c.extensions, ["png"]);
         assert_eq!(c.folder.as_deref(), Some("C:\\x"));
+        let mut old_layer = Config { transition_layer: Layer::Top, ..Config::default() };
+        old_layer.normalize().unwrap();
+        assert_eq!(old_layer.transition_layer, Layer::Desktop);
         let mut slow = Config { transition_ms: 60_000, ..Config::default() };
         slow.normalize().unwrap();
         assert_eq!(slow.transition_ms, MAX_TRANSITION_MS);
