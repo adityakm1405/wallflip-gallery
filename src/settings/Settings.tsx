@@ -170,7 +170,7 @@ export function Settings() {
           <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong><small>DESKTOP SETTINGS</small></div>
         </div>
-        <div className="sidebar-label">PERSONALIZATION</div>
+        <div className="sidebar-label">PREFERENCES</div>
         <nav className="sidebar-nav" aria-label="Settings sections">
           <a className="sidebar-link" href="#library"><span className="sidebar-icon">▤</span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery appearance</span></a>
@@ -186,19 +186,11 @@ export function Settings() {
       </aside>
 
       <div className="settings-main">
-        <div className="settings-topbar">
-          <span className="topbar-crumb">WALLFLIP <span>/</span> PREFERENCES</span>
-          <span className="topbar-badge"><span className="topbar-badge-dot" /> DESKTOP APP</span>
-        </div>
         <header className="settings-header">
           <div className="settings-title-copy">
-            <div className="eyebrow">PERSONALIZATION STUDIO</div>
+            <div className="eyebrow">PREFERENCES</div>
             <h1>Settings</h1>
-            <p>Fine-tune how your wallpaper gallery looks and behaves.</p>
-          </div>
-          <div className="header-art" aria-hidden="true">
-            <span className="art-orbit" /><span className="art-card art-card-back" />
-            <span className="art-card art-card-front" /><span className="art-glow" />
+            <p>Manage your wallpaper library and personalize how WallFlip works.</p>
           </div>
         </header>
 
@@ -206,7 +198,7 @@ export function Settings() {
           <section className="panel" id="library">
             <div className="panel-heading">
               <div><h2>Wallpaper library</h2><p>Choose where WallFlip finds your wallpapers.</p></div>
-              <span className="panel-index">01</span>
+              
             </div>
             <div className="folder-row">
               <div className="path" title={cfg.folder ?? ""}>{cfg.folder ?? "No folder selected"}</div>
@@ -221,7 +213,7 @@ export function Settings() {
           <section className="panel" id="appearance">
             <div className="panel-heading">
               <div><h2>Gallery appearance</h2><p>Choose how wallpapers are arranged when the gallery opens.</p></div>
-              <span className="panel-index">02</span>
+              
             </div>
             <div className="style-grid">
               {STYLES.map((s) => (
@@ -239,7 +231,7 @@ export function Settings() {
           <section className="panel panel-wide" id="transitions">
             <div className="panel-heading">
               <div><h2>Wallpaper transitions</h2><p>Choose an animation and set how quickly each wallpaper changes.</p></div>
-              <span className="panel-index">03</span>
+              
             </div>
             <div className="chips transition-chips">
               {TRANSITIONS.map((t) => (
@@ -260,7 +252,7 @@ export function Settings() {
             <section className="panel" id="shortcuts">
               <div className="panel-heading">
                 <div><h2>Keyboard shortcuts</h2><p>Open the gallery or switch wallpapers instantly.</p></div>
-                <span className="panel-index">04</span>
+                
               </div>
               <div className="shortcut-list">
                 <div className="shortcut-row"><span>Open gallery</span>
@@ -274,8 +266,8 @@ export function Settings() {
 
             <section className="panel" id="automation">
               <div className="panel-heading">
-                <div><h2>Quick cycle &amp; automation</h2><p>Control wallpaper order and automatic changes.</p></div>
-                <span className="panel-index">05</span>
+                <div><h2>Cycle &amp; automation</h2><p>Choose how wallpapers are selected and when they change automatically.</p></div>
+                
               </div>
               <div className="mode-chips">
                 {MODES.map((m) => (
