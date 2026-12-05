@@ -4,12 +4,178 @@ body {
 }
 
 .settings-body #root {
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  display: flex;
+  overflow: hidden;
   background: #15171b;
   color: #e6e8eb;
 }
+
+.settings-shell {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: #15171b;
+}
+
+.window-titlebar {
+  z-index: 5;
+  display: flex;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid #2c3037;
+  background: #191c21;
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.window-titlebar-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.window-titlebar-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  grid-template-columns: repeat(2, 5px);
+  grid-template-rows: repeat(2, 5px);
+  align-content: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid #45536b;
+  border-radius: 7px;
+  background: #293343;
+}
+
+.window-titlebar-mark i {
+  display: block;
+  border-radius: 1.5px;
+  background: var(--accent);
+}
+
+.window-titlebar-mark i:nth-child(2) { opacity: .82; }
+.window-titlebar-mark i:nth-child(3) { opacity: .66; }
+.window-titlebar-mark i:nth-child(4) { opacity: .5; }
+
+.window-title {
+  color: #eef1f4;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -.1px;
+}
+
+.window-title-separator {
+  color: #606977;
+  font-size: 13px;
+}
+
+.window-title-context {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.window-controls {
+  display: flex;
+  height: 100%;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.window-control {
+  display: grid;
+  width: 38px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #aeb6c1;
+  transition: background .15s ease, color .15s ease;
+}
+
+.window-control:hover {
+  background: #2b3038;
+  color: #f1f3f5;
+}
+
+.window-control svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.window-control.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.window-resize-handles {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  pointer-events: none;
+}
+
+.resize-hitbox {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.resize-north,
+.resize-south {
+  right: 8px;
+  left: 8px;
+  height: 5px;
+  cursor: ns-resize;
+}
+
+.resize-north { top: 0; }
+.resize-south { bottom: 0; }
+
+.resize-east,
+.resize-west {
+  top: 8px;
+  bottom: 8px;
+  width: 5px;
+  cursor: ew-resize;
+}
+
+.resize-east { right: 0; }
+.resize-west { left: 0; }
+
+.resize-northeast,
+.resize-northwest,
+.resize-southeast,
+.resize-southwest {
+  width: 10px;
+  height: 10px;
+}
+
+.resize-northeast { top: 0; right: 0; cursor: nesw-resize; }
+.resize-northwest { top: 0; left: 0; cursor: nwse-resize; }
+.resize-southeast { right: 0; bottom: 0; cursor: nwse-resize; }
+.resize-southwest { bottom: 0; left: 0; cursor: nesw-resize; }
 
 .settings-page {
   --page-bg: #15171b;
@@ -28,8 +194,13 @@ body {
   gap: 28px;
   width: 100%;
   max-width: 1640px;
-  min-height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
   margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding: 28px 32px;
   color: var(--text);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -37,12 +208,18 @@ body {
   line-height: 1.5;
 }
 
+.settings-page::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .settings-sidebar {
   position: sticky;
   top: 24px;
   align-self: start;
   display: flex;
-  height: calc(100vh - 48px);
+  height: calc(100% - 48px);
   min-height: 540px;
   flex-direction: column;
   padding: 20px 14px 16px;
@@ -866,16 +1043,17 @@ input:focus-visible {
   }
 
   .sidebar-nav {
-    flex-direction: row;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
     margin-top: 12px;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    overflow: visible;
+    padding: 0;
   }
 
   .sidebar-link {
+    min-width: 0;
     min-height: 42px;
-    flex: 0 0 auto;
     gap: 8px;
     padding: 6px 9px;
     font-size: 13px;
@@ -895,6 +1073,10 @@ input:focus-visible {
 }
 
 @media (max-width: 680px) {
+  .sidebar-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .settings-page {
     gap: 14px;
     padding: 12px;

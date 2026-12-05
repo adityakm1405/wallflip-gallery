@@ -1,6 +1,6 @@
 name: Build Windows
 
-# Build both Windows deliverables and publish them as a versioned GitHub Release.
+# Build Windows deliverables as an Actions artifact; publish a release only when explicitly requested.
 on:
   push:
     branches: [main]
@@ -17,8 +17,13 @@ on:
       - "README.md"
   workflow_dispatch:
     inputs:
+      publish_release:
+        description: "Publish a GitHub Release after building (leave disabled for test artifacts)"
+        required: false
+        type: boolean
+        default: false
       release_tag:
-        description: "Override the release tag (optional; defaults to v<project-version>)"
+        description: "Override the release tag when publishing (optional; defaults to v<project-version>)"
         required: false
         default: ""
 
@@ -111,6 +116,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create or update the versioned GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}

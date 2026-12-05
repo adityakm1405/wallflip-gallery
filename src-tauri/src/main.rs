@@ -414,6 +414,7 @@ fn open_settings(app: &AppHandle) {
         }
         let _ = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into()))
             .title("WallFlip Settings")
+            .decorations(false)
             .inner_size(560.0, 800.0)
             .min_inner_size(520.0, 620.0)
             .center()

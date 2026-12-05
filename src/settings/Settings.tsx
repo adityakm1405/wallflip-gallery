@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   chooseFolder,
   getAutostart,
@@ -54,6 +55,76 @@ const FITS: { id: Fit; label: string }[] = [
 const INTERVALS = [0, 1, 5, 15, 30, 60, 180, 720];
 const intervalLabel = (m: number) =>
   m === 0 ? "Off" : m < 60 ? `Every ${m} min` : `Every ${m / 60} h`;
+
+const settingsWindow = getCurrentWindow();
+const RESIZE_DIRECTIONS = [
+  "North", "South", "East", "West",
+  "NorthEast", "NorthWest", "SouthEast", "SouthWest",
+] as const;
+
+function WindowChrome() {
+  return (
+    <>
+      <header
+        className="window-titlebar"
+        data-tauri-drag-region
+        onDoubleClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
+      >
+        <div className="window-titlebar-brand" data-tauri-drag-region>
+          <span className="window-titlebar-mark" data-tauri-drag-region aria-hidden="true">
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+          </span>
+          <span className="window-title" data-tauri-drag-region>WallFlip</span>
+          <span className="window-title-separator" data-tauri-drag-region>·</span>
+          <span className="window-title-context" data-tauri-drag-region>Settings</span>
+        </div>
+
+        <div className="window-controls" onDoubleClick={(event) => event.stopPropagation()}>
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Minimize"
+            title="Minimize"
+            onClick={() => void settingsWindow.minimize().catch(console.error)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5h10" /></svg>
+          </button>
+          <button
+            className="window-control"
+            type="button"
+            aria-label="Maximize or restore"
+            title="Maximize or restore"
+            onClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.25" y="3.25" width="9.5" height="9.5" rx="1" /></svg>
+          </button>
+          <button
+            className="window-control close"
+            type="button"
+            aria-label="Close settings"
+            title="Close"
+            onClick={() => void settingsWindow.close().catch(console.error)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div className="window-resize-handles" aria-hidden="true">
+        {RESIZE_DIRECTIONS.map((direction) => (
+          <div
+            key={direction}
+            className={"resize-hitbox resize-" + direction.toLowerCase()}
+            onMouseDown={() => void settingsWindow.startResizeDragging(direction)}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
 
 function HotkeyField({
   value,
@@ -164,7 +235,9 @@ export function Settings() {
   };
 
   return (
-    <main className="settings-page">
+    <div className="settings-shell">
+      <WindowChrome />
+      <main className="settings-page">
       <aside className="settings-sidebar">
         <div className="sidebar-brand">
           <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
@@ -311,6 +384,7 @@ export function Settings() {
           </button>
         </footer>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }
