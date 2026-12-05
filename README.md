@@ -3,7 +3,15 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest intended public release: [v2.2.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.2.0)**
+**Latest public release: [v2.3.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.3.0)**
+
+## What's new in 2.3.0
+
+- **Modernized Settings experience:** a cleaner, dark Material-inspired design with clearer grouping, improved hierarchy, more consistent controls and more comfortable spacing.
+- **Custom Settings title bar:** the native Windows title bar is replaced with a matching frameless title bar, including minimize, maximize/restore and close controls. The window remains draggable and resizable.
+- **Cleaner responsive navigation:** the Settings navigation adapts to narrower windows, while scrollbars stay visually hidden without disabling scrolling.
+- **Fixed Settings layout and footer:** the content area scrolls independently from the Save/Quit action row. The footer no longer covers the settings panels, and the layout avoids the clipped bottom edge and artificial blank gap.
+- **Existing wallpaper functionality preserved:** gallery styles, wallpaper transitions, cycling, automation, startup and the desktop-layer performance safeguards remain part of the application.
 
 ## What's new in 2.2.0
 
@@ -35,6 +43,9 @@ Gallery keys: ←/→ (or H/L), mouse wheel, PageUp/PageDown, Home/End to browse
 Styles: Carousel, Depth, Fan, Wall (or Random). Tray: left-click toggles gallery; menu has Next, Settings, Quit.
 
 ## Settings
+
+The Settings window uses a custom frameless title bar with minimize, maximize/restore and close controls. Drag the title bar to move the window, or use its edges to resize it. The content remains scrollable without visible scrollbars, and navigation adapts to narrower windows. Save and Quit controls sit outside the scrolling content so they do not cover the final settings panel.
+
 
 The settings window groups the main options into:
 
@@ -102,6 +113,17 @@ The installer is created in `src-tauri/target/release/bundle/nsis/`.
 The portable executable is `src-tauri/target/release/wallflip.exe`.
 
 ## Versioning and releases
+
+Keep the following version fields identical for every release:
+
+- `package.json` and the root package entry in `package-lock.json`
+- `src-tauri/Cargo.toml` and the `wallflip` package entry in `src-tauri/Cargo.lock`
+- `src-tauri/tauri.conf.json`
+
+Use a patch increase for fixes (for example, 2.3.0 → 2.3.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same unreleased code.
+
+The Windows workflow checks that all six version fields match and rejects a push build unless the project version is newer than the latest version tag. Normal pushes build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when the pushed commit message starts with `release:`, or when a manual Actions run has `publish_release` explicitly enabled. Use a commit such as `release: WallFlip Gallery 2.3.0` for an intentional release.
+
 
 Keep the following version fields identical for every application change:
 
