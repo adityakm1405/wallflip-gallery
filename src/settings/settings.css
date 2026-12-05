@@ -1,3 +1,4 @@
+/* 2.2.4: preserve sidebar height and keep action bar clear of content. */
 /* Frameless themed settings window and scrollbars hidden without disabling scrolling. */
 html,
 body {
@@ -374,7 +375,8 @@ body {
 .settings-main {
   display: flex;
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
+  flex: 0 0 auto;
   flex-direction: column;
 }
 
@@ -416,9 +418,11 @@ body {
 .settings-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 auto;
   align-items: stretch;
   gap: 18px;
-  padding-bottom: 20px;
+  /* Keep the last panel clear of the pinned action bar. */
+  padding-bottom: 112px;
 }
 
 .panel {
@@ -982,12 +986,15 @@ input:focus-visible {
   z-index: 3;
   bottom: 0;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 12px;
-  margin-top: auto;
+  margin-top: 0;
   padding: 16px 2px 12px;
   border-top: 1px solid var(--outline-soft);
-  background: rgba(21, 23, 27, .96);
+  /* Fully opaque: panels must never show through the pinned controls. */
+  background: #15171b;
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, .22);
 }
 
 .status {
@@ -1024,7 +1031,13 @@ input:focus-visible {
     width: 100%;
     height: auto;
     min-height: 0;
+    flex: 0 0 auto;
     padding: 13px 16px 10px;
+  }
+
+  .settings-main {
+    min-height: 0;
+    flex: 0 0 auto;
   }
 
   .sidebar-brand {
@@ -1185,6 +1198,10 @@ input:focus-visible {
   .select-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 7px;
+  }
+
+  .settings-stack {
+    padding-bottom: 144px;
   }
 
   .settings-footer {
