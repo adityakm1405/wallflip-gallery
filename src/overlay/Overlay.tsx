@@ -93,6 +93,7 @@ export function Overlay() {
         }, 400);
       }),
       listen("config-changed", () => void load(true)),
+      listen<string>("transition-warning", (event) => say(event.payload)),
     ];
     return () => {
       unlisten.forEach((p) => void p.then((f) => f()));
