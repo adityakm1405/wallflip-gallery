@@ -1,5 +1,10 @@
 name: Build Windows
 
+# Keep only the newest build for each branch or pull request.
+concurrency:
+  group: wallflip-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Build Windows artifacts on the stable branch and the optimization branch.
 # A release is published only by an explicit release: commit on main or manual dispatch.
 on:
