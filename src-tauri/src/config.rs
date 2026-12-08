@@ -85,7 +85,7 @@ impl Transition {
 pub enum Layer {
     /// On the desktop, behind the icons and all windows (recommended; Windows 11 24H2+ and older).
     Desktop,
-    /// Above everything (hides icons and windows while it plays). Fallback if `Desktop` shows nothing.
+    /// Above everything (hides icons and windows while it plays). Only used when explicitly selected.
     Top,
 }
 
