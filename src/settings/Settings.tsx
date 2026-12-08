@@ -191,9 +191,8 @@ export function Settings() {
 
   useEffect(() => {
     void getConfig().then((c) => {
-      const fixedConfig = { ...c, transition_layer: "desktop" as const };
-      setCfg(fixedConfig);
-      setSaved(fixedConfig);
+      setCfg(c);
+      setSaved(c);
     });
     void getAutostart().then(setAuto).catch(() => undefined);
   }, []);
@@ -212,7 +211,7 @@ export function Settings() {
     setBusy(true);
     setStatus(null);
     try {
-      const nextConfig: Config = { ...cfg, transition_layer: "desktop" };
+      const nextConfig: Config = { ...cfg };
       await saveConfig(nextConfig);
       setCfg(nextConfig);
       setSaved(nextConfig);
