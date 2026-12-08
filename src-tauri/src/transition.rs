@@ -442,6 +442,7 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     };
     let mut kind = resolve(kind);
     let mut ms = ms;
+    let mut fallback_reason: Option<String> = None;
     if persistent && kind == Transition::Native {
         // the permanent layer must show every change, including the timed ones: a short fade
         kind = Transition::Fade;
@@ -459,13 +460,15 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
             if !same(&old, path) {
                 match play(app, &old, path, fit, kind, ms, hold, layer, &guard, close_gallery, persistent, false) {
                     Ok(result) => return result,
-                    Err(_e) => {
+                    Err(error) => {
                         if close_gallery {
                             crate::hide_overlay_now(app);
                         }
-                        // could not animate: fall back to the plain change below
+                        // Do not automatically use Layer::Top: it can cover desktop icons and open windows.
+                        // The normal Windows wallpaper change below is the safe fallback.
                         #[cfg(debug_assertions)]
-                        eprintln!("wallflip: animation skipped: {_e}");
+                        eprintln!("wallflip: animation unavailable; using normal wallpaper change: {error}");
+                        fallback_reason = Some(error);
                     }
                 }
             }
@@ -474,9 +477,15 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     if close_gallery {
         crate::hide_overlay_now(app);
     }
-    // a plain change must not leave a permanent cover showing the old picture
+    // A plain change must not leave a permanent cover showing the old picture.
     detach_locked(app);
-    wallpaper::set(path, fit)
+    let result = wallpaper::set(path, fit);
+    if result.is_ok() && fallback_reason.is_some() {
+        let warning = "Animated transition unavailable; wallpaper changed normally.".to_string();
+        *st.transition_warning.lock().unwrap() = Some(warning.clone());
+        let _ = app.emit("transition-warning", warning);
+    }
+    result
 }
 
 /// Flicker diagnostics (Settings > "Flicker test"): each test isolates one possible cause, so a phone video of
