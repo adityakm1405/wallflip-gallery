@@ -562,9 +562,16 @@ async fn flicker_test(app: AppHandle, which: u8) -> Result<(), String> {
 #[tauri::command]
 async fn preview_transition(app: AppHandle, kind: Transition, ms: u32) -> Result<(), String> {
     let ms = ms.clamp(config::MIN_TRANSITION_MS, config::MAX_TRANSITION_MS);
-    tauri::async_runtime::spawn_blocking(move || cycle(&app, true, Some((kind, ms))))
+    let worker = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || cycle(&worker, true, Some((kind, ms))))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let warning = take_transition_warning(&app);
+    let tip = tooltip(&app, warning.as_deref());
+    if let Some(tray) = app.tray_by_id("tray") {
+        let _ = tray.set_tooltip(Some(tip));
+    }
+    result
 }
 
 #[tauri::command]
