@@ -71,6 +71,8 @@ struct AppState {
     trans_tx: Mutex<Option<mpsc::Sender<transition::Msg>>>,
     /// set when the real wallpaper change failed *after* an animation played
     animated_failure: AtomicBool,
+    /// one-shot warning when an animation failed but the normal wallpaper change succeeded
+    transition_warning: Mutex<Option<String>>,
     /// the kept-alive animation windows
     anim: Mutex<Option<transition::Pool>>,
     /// small private pool: thumbnails never starve the rest of the system
@@ -240,12 +242,14 @@ fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Res
     Ok(())
 }
 
-/// Runs a cycle off the UI thread and surfaces failures in the tray tooltip.
+/// Runs a cycle off the UI thread and surfaces failures or animation fallbacks in the tray tooltip.
 fn cycle_async(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let tip = match cycle(&app, forward, over) {
-            Ok(()) => tooltip(&app, None),
+        let result = cycle(&app, forward, over);
+        let warning = take_transition_warning(&app);
+        let tip = match result {
+            Ok(()) => tooltip(&app, warning.as_deref()),
             Err(e) => {
                 #[cfg(debug_assertions)]
                 eprintln!("wallflip: {e}");
@@ -256,6 +260,10 @@ fn cycle_async(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) 
             let _ = tray.set_tooltip(Some(tip));
         }
     });
+}
+
+fn take_transition_warning(app: &AppHandle) -> Option<String> {
+    app.state::<AppState>().transition_warning.lock().unwrap().take()
 }
 
 fn tooltip(app: &AppHandle, error: Option<&str>) -> String {
@@ -512,6 +520,11 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     match res {
         Ok(()) => {
+            let warning = take_transition_warning(&app);
+            let tip = tooltip(&app, warning.as_deref());
+            if let Some(tray) = app.tray_by_id("tray") {
+                let _ = tray.set_tooltip(Some(tip));
+            }
             app.state::<AppState>().playlist.lock().unwrap().resume_after(&path);
             Ok(())
         }
@@ -841,6 +854,7 @@ fn main() {
                 hide_seq: AtomicU64::new(0),
                 trans_tx: Mutex::new(None),
                 animated_failure: AtomicBool::new(false),
+                transition_warning: Mutex::new(None),
                 anim: Mutex::new(None),
                 pool,
             });
