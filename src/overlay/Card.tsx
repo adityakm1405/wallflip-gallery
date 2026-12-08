@@ -42,6 +42,7 @@ export const Card = memo(function Card({ item, active, style, dim, onClick, onDo
         alt=""
         draggable={false}
         decoding="async"
+        fetchPriority={active ? "high" : "auto"}
         className={loaded ? "loaded" : ""}
         onLoad={() => setLoaded(true)}
       />

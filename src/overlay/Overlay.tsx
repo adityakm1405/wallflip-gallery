@@ -38,6 +38,7 @@ export function Overlay() {
   const [toast, setToast] = useState<string | null>(null);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const cols = useRef(1);
+  const reportColumns = useCallback((count: number) => { cols.current = count; }, []);
   const toastTimer = useRef<number>(0);
   const wheelAt = useRef(0);
   const freeTimer = useRef<number>(0);
@@ -266,7 +267,7 @@ export function Overlay() {
           active={active}
           onSelect={setActive}
           onApply={(i) => void apply(i)}
-          onColumns={(c) => (cols.current = c)}
+          onColumns={reportColumns}
         />
       ) : (
         <div className={"scene " + style}>{cards}</div>

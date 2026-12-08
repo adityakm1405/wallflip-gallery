@@ -7,8 +7,12 @@
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use image::{ImageReader, ExtendedColorType};
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::io::Write;
+use std::sync::{Condvar, Mutex, OnceLock};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 const MAX_EDGE: u32 = 960;
@@ -43,22 +47,64 @@ fn cache_name(path: &Path, meta: &fs::Metadata) -> String {
     format!("{:016x}.jpg", fnv1a(key.as_bytes()))
 }
 
-/// Returns JPEG bytes for `src`, from cache when possible.
+/// Coordinates cache misses so a gallery request and a background prewarm do not
+/// decode the same large source image at the same time.
+fn in_flight() -> &'static (Mutex<HashSet<std::path::PathBuf>>, Condvar) {
+    static ACTIVE: OnceLock<(Mutex<HashSet<std::path::PathBuf>>, Condvar)> = OnceLock::new();
+    ACTIVE.get_or_init(|| (Mutex::new(HashSet::new()), Condvar::new()))
+}
+
+struct FlightGuard {
+    key: std::path::PathBuf,
+}
+
+impl Drop for FlightGuard {
+    fn drop(&mut self) {
+        let (active, ready) = in_flight();
+        let mut active = active.lock().unwrap_or_else(|e| e.into_inner());
+        active.remove(&self.key);
+        ready.notify_all();
+    }
+}
+
+fn read_cached(cached: &Path) -> Option<Vec<u8>> {
+    let bytes = fs::read(cached).ok()?;
+    // Keep frequently used thumbnails alive for the cache pruner without
+    // updating the timestamp for every gallery scroll.
+    if let Ok(meta) = fs::metadata(cached) {
+        if let Ok(age) = meta.modified().map(|t| t.elapsed().unwrap_or_default()) {
+            if age > TOUCH_AFTER {
+                if let Ok(file) = fs::OpenOptions::new().write(true).open(cached) {
+                    let _ = file.set_modified(SystemTime::now());
+                }
+            }
+        }
+    }
+    Some(bytes)
+}
+
+/// Returns JPEG bytes for `src`, from cache when possible. Concurrent cache
+/// misses for the same source share one decode/resize/encode operation.
 pub fn thumbnail(src: &Path, cache_dir: &Path) -> Result<Vec<u8>, String> {
     let meta = fs::metadata(src).map_err(|e| format!("{}: {e}", src.display()))?;
     let cached = cache_dir.join(cache_name(src, &meta));
 
-    if let Ok(bytes) = fs::read(&cached) {
-        // keep recently used thumbnails alive for `prune`
-        if let Ok(age) = fs::metadata(&cached).and_then(|m| m.modified()).map(|t| t.elapsed().unwrap_or_default()) {
-            if age > TOUCH_AFTER {
-                if let Ok(f) = fs::OpenOptions::new().write(true).open(&cached) {
-                    let _ = f.set_modified(SystemTime::now());
-                }
-            }
+    let _flight = loop {
+        if let Some(bytes) = read_cached(&cached) {
+            return Ok(bytes);
         }
-        return Ok(bytes);
-    }
+
+        let (active, ready) = in_flight();
+        let mut active = active.lock().unwrap_or_else(|e| e.into_inner());
+        if active.insert(cached.clone()) {
+            break FlightGuard { key: cached.clone() };
+        }
+
+        // Another worker is generating this exact cache entry. Wait, then
+        // re-check the disk cache before attempting to become the producer.
+        active = ready.wait(active).unwrap_or_else(|e| e.into_inner());
+        drop(active);
+    };
 
     let img = ImageReader::open(src)
         .map_err(|e| e.to_string())?
@@ -67,6 +113,10 @@ pub fn thumbnail(src: &Path, cache_dir: &Path) -> Result<Vec<u8>, String> {
         .decode()
         .map_err(|e| format!("{}: {e}", src.display()))?;
     let small = img.resize(MAX_EDGE, MAX_EDGE, FilterType::Triangle).to_rgb8();
+    // Release the full-resolution decoded pixels before JPEG encoding. For
+    // large PNGs this avoids holding both the source RGBA image and thumbnail
+    // buffers at the same time.
+    drop(img);
 
     let mut out = Vec::with_capacity(96 * 1024);
     JpegEncoder::new_with_quality(&mut out, QUALITY)
@@ -74,9 +124,25 @@ pub fn thumbnail(src: &Path, cache_dir: &Path) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?;
 
     if fs::create_dir_all(cache_dir).is_ok() {
-        let tmp = cached.with_extension("tmp");
-        if fs::write(&tmp, &out).is_ok() && fs::rename(&tmp, &cached).is_err() {
-            let _ = fs::remove_file(&tmp);
+        static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+        let temp = cached.with_extension(format!(
+            "tmp-{}-{}",
+            std::process::id(),
+            TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
+        let written = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)
+            .and_then(|mut file| file.write_all(&out));
+        if written.is_ok() {
+            // A failed rename can simply mean another process won the race.
+            // The in-flight guard prevents concurrent producers in this process.
+            if fs::rename(&temp, &cached).is_err() {
+                let _ = fs::remove_file(&temp);
+            }
+        } else {
+            let _ = fs::remove_file(&temp);
         }
     }
     Ok(out)
@@ -91,18 +157,21 @@ pub fn fullsize(src: &Path, w: u32, h: u32) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?
         .decode()
         .map_err(|e| format!("{}: {e}", src.display()))?;
+    let (source_width, source_height) = (img.width(), img.height());
     let cover = if w > 0 && h > 0 {
-        (f64::from(w) / f64::from(img.width())).max(f64::from(h) / f64::from(img.height()))
+        (f64::from(w) / f64::from(source_width)).max(f64::from(h) / f64::from(source_height))
     } else {
         1.0
     };
     let rgb = if cover < 1.0 {
-        let nw = (f64::from(img.width()) * cover).ceil() as u32;
-        let nh = (f64::from(img.height()) * cover).ceil() as u32;
+        let nw = (f64::from(source_width) * cover).ceil() as u32;
+        let nh = (f64::from(source_height) * cover).ceil() as u32;
         img.resize_exact(nw.max(1), nh.max(1), FilterType::Triangle).to_rgb8()
     } else {
         img.to_rgb8()
     };
+    // Do not retain the source-resolution decode while the encoded frame is built.
+    drop(img);
     let mut out = Vec::with_capacity(512 * 1024);
     JpegEncoder::new_with_quality(&mut out, 92)
         .encode(rgb.as_raw(), rgb.width(), rgb.height(), ExtendedColorType::Rgb8)
@@ -170,6 +239,27 @@ mod tests {
         RgbImage::from_pixel(540, 1200, Rgb([10, 20, 30])).save(&src).unwrap();
         let t = image::load_from_memory(&thumbnail(&src, &dir.join("c")).unwrap()).unwrap();
         assert_eq!((t.width(), t.height()), (432, 960));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn concurrent_requests_share_one_thumbnail_generation() {
+        let dir = tmpdir("parallel");
+        let src = dir.join("wide.png");
+        RgbImage::from_pixel(1600, 900, Rgb([40, 120, 220])).save(&src).unwrap();
+        let cache = dir.join("cache");
+
+        let workers: Vec<_> = (0..8)
+            .map(|_| {
+                let src = src.clone();
+                let cache = cache.clone();
+                std::thread::spawn(move || thumbnail(&src, &cache).unwrap())
+            })
+            .collect();
+        let outputs: Vec<_> = workers.into_iter().map(|w| w.join().unwrap()).collect();
+
+        assert!(outputs.iter().all(|bytes| bytes == &outputs[0]));
+        assert_eq!(fs::read_dir(&cache).unwrap().count(), 1);
         let _ = fs::remove_dir_all(&dir);
     }
 

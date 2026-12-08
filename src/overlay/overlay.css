@@ -120,6 +120,12 @@
   transform: none;
   transition: transform 0.5s var(--ease-out);
 }
+.wall-spacer {
+  grid-column: 1 / -1;
+  min-width: 0;
+  pointer-events: none;
+}
+
 .cell {
   position: relative;
   height: 0;
