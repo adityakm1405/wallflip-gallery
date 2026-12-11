@@ -35,7 +35,8 @@ impl Default for RuntimeStatus {
 
 fn publish_status(app: &AppHandle, target: StatusTarget, state: &str, message: impl Into<String>) {
     let snapshot = {
-        let mut status = app.state::<crate::AppState>().memory_status.lock().unwrap();
+        let app_state = app.state::<crate::AppState>();
+        let mut status = app_state.memory_status.lock().unwrap();
         let value = TargetStatus { state: state.into(), message: message.into() };
         match target {
             StatusTarget::Gallery => status.gallery = value,

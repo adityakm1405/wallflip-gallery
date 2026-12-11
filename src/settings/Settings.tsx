@@ -201,12 +201,17 @@ export function Settings() {
 
     let active = true;
     let unlisten: (() => void) | undefined;
-    void getMemoryStatus().then((value) => { if (active) setMemoryStatus(value); }).catch(() => undefined);
     void listen<RuntimeMemoryStatus>("memory-status", (event) => {
       if (active) setMemoryStatus(event.payload);
     }).then((dispose) => {
-      if (active) unlisten = dispose;
-      else dispose();
+      if (!active) {
+        dispose();
+        return;
+      }
+      unlisten = dispose;
+      return getMemoryStatus().then((value) => {
+        if (active) setMemoryStatus(value);
+      });
     }).catch(() => undefined);
     return () => {
       active = false;

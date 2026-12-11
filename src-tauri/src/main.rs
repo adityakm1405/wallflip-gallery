@@ -635,7 +635,8 @@ fn get_config(app: AppHandle) -> Config {
 
 #[tauri::command]
 fn get_memory_status(app: AppHandle) -> memory::RuntimeStatus {
-    app.state::<AppState>().memory_status.lock().unwrap().clone()
+    let state = app.state::<AppState>();
+    state.memory_status.lock().unwrap().clone()
 }
 
 #[tauri::command]

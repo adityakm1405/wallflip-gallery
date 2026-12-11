@@ -12,7 +12,7 @@
 //! blocking the next change.
 
 use crate::config::{Fit, Layer, Transition};
-use crate::{desktop, wallpaper, AppState};
+use crate::{desktop, memory, wallpaper, AppState};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -664,8 +664,12 @@ fn play(
     let outcome = (|| -> Result<(Vec<Win>, Result<(), String>, Instant, u64), String> {
         let (wins, _) = ensure_pool(app, &rx, layer)?;
         let labels = wins.iter().map(|window| window.label.clone()).collect::<Vec<_>>();
-        // A low-memory target is never carried into an active animation.
-        memory::restore_animation_memory_before_transition(app, &labels)?;
+        // If idle low-memory mode is enabled, restore Normal and wait for WebView2
+        // to accept it before beginning any active animation. The default-off path
+        // does not add a COM round-trip to every wallpaper change.
+        if st.cfg.lock().unwrap().animation_low_memory_when_idle {
+            memory::restore_animation_memory_before_transition(app, &labels)?;
+        }
         let generation = {
             let mut g = st.anim.lock().unwrap();
             let p = g.as_mut().ok_or("transition windows missing")?;
