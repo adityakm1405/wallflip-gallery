@@ -156,6 +156,8 @@ Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase 
 - Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
 
 
-## Optional memory lab (development branch)
+## Advanced settings (development branch)
 
-The `optimization/memory-trim` branch adds independent, disabled-by-default gallery experiments in Settings → Memory lab: WebView2 low-memory target while hidden, disposable canvas thumbnails with an `img` fallback, lighter card shadows, three-neighbour card limits, flat card transforms, and an experimental moderate Chromium memory-pressure hint. Hardware acceleration and wallpaper transition rendering remain enabled. These switches are intended for controlled A/B tests; neither the WebView2 target nor the pressure hint guarantees a particular GPU-memory reduction.
+The `optimization/memory-trim` branch adds independent, optional controls in Settings → Advanced settings: WebView2 low-memory target while hidden, lighter card shadows, three-neighbour card limits, flat card transforms, and an experimental moderate Chromium memory-pressure hint. These options are disabled by default and leave hardware acceleration and wallpaper transition rendering enabled. They are primarily performance and responsiveness experiments; animation and scrolling smoothness may improve, but GPU-memory savings depend on the hardware and WebView2 runtime. Neither the WebView2 target nor the Chromium pressure hint guarantees GPU-memory reclamation.
+
+The canvas-thumbnail experiment was removed after testing did not show a worthwhile benefit.

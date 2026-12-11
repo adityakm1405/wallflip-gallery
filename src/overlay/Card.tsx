@@ -8,14 +8,13 @@ interface Props {
   active: boolean;
   style: CSSProperties;
   dim: number;
-  canvasThumbnails: boolean;
   onClick: (active: boolean) => void;
   onDoubleClick: () => void;
 }
 
 /** One gallery card. Memoised so only cards whose look changed re-render. */
 export const Card = memo(function Card({
-  item, active, style, dim, canvasThumbnails, onClick, onDoubleClick,
+  item, active, style, dim, onClick, onDoubleClick,
 }: Props) {
   return (
     <div
@@ -24,7 +23,7 @@ export const Card = memo(function Card({
       onClick={() => onClick(active)}
       onDoubleClick={onDoubleClick}
     >
-      <Thumbnail item={item} canvas={canvasThumbnails} fetchPriority={active ? "high" : "auto"} />
+      <Thumbnail item={item} fetchPriority={active ? "high" : "auto"} />
       <div className="shade" style={{ opacity: dim }} />
     </div>
   );

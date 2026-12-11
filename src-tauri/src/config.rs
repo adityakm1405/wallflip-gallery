@@ -129,8 +129,6 @@ pub struct Config {
     pub gallery_free_memory: bool,
     /// Ask WebView2 to target lower memory usage while the gallery is inactive.
     pub gallery_low_memory_when_hidden: bool,
-    /// Render thumbnails through disposable ImageBitmaps and canvases instead of <img> elements.
-    pub canvas_thumbnails: bool,
     /// Disable the large blurred shadows around gallery cards.
     pub memory_lighter_cards: bool,
     /// Limit Carousel, Depth and Fan to three neighbouring cards on either side.
@@ -164,7 +162,6 @@ impl Default for Config {
             persistent_low_memory: true,
             gallery_free_memory: true,
             gallery_low_memory_when_hidden: false,
-            canvas_thumbnails: false,
             memory_lighter_cards: false,
             memory_fewer_cards: false,
             memory_flat_cards: false,
@@ -244,7 +241,7 @@ mod tests {
         assert!(v["persistent_low_memory"].as_bool().unwrap());
         assert!(v["gallery_free_memory"].as_bool().unwrap());
         assert!(!v["gallery_low_memory_when_hidden"].as_bool().unwrap());
-        assert!(!v["canvas_thumbnails"].as_bool().unwrap());
+        assert!(v.get("canvas_thumbnails").is_none());
         assert!(!v["memory_lighter_cards"].as_bool().unwrap());
         assert!(!v["memory_fewer_cards"].as_bool().unwrap());
         assert!(!v["memory_flat_cards"].as_bool().unwrap());

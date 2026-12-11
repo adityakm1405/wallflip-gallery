@@ -36,8 +36,7 @@ export function Overlay() {
   const [style, setStyle] = useState<StyleName>("carousel");
   const [shown, setShown] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "canvas_thumbnails" | "memory_lighter_cards" | "memory_fewer_cards" | "memory_flat_cards">>({
-    canvas_thumbnails: false,
+  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_flat_cards">>({
     memory_lighter_cards: false,
     memory_fewer_cards: false,
     memory_flat_cards: false,
@@ -62,7 +61,6 @@ export function Overlay() {
     try {
       const config = await getConfig();
       setMemoryOptions({
-        canvas_thumbnails: config.canvas_thumbnails,
         memory_lighter_cards: config.memory_lighter_cards,
         memory_fewer_cards: config.memory_fewer_cards,
         memory_flat_cards: config.memory_flat_cards,
@@ -249,20 +247,19 @@ export function Overlay() {
           active={i === active}
           style={look.style}
           dim={look.dim}
-          canvasThumbnails={memoryOptions.canvas_thumbnails}
           onClick={(isActive) => (isActive ? void apply(i) : setActive(i))}
           onDoubleClick={() => void apply(i)}
         />,
       );
     }
     return out;
-  }, [style, metrics, active, n, items, apply, memoryOptions.canvas_thumbnails, memoryOptions.memory_fewer_cards, memoryOptions.memory_flat_cards]);
+  }, [style, metrics, active, n, items, apply, memoryOptions.memory_fewer_cards, memoryOptions.memory_flat_cards]);
 
   const current = items[active];
 
   return (
     <div
-      className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " memory-lab-light-cards" : "") + (memoryOptions.memory_flat_cards ? " memory-lab-flat-cards" : "")}
+      className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " advanced-settings-light-cards" : "") + (memoryOptions.memory_flat_cards ? " advanced-settings-flat-cards" : "")}
       onWheel={onWheel}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) void hideOverlay();
@@ -290,7 +287,6 @@ export function Overlay() {
           onSelect={setActive}
           onApply={(i) => void apply(i)}
           onColumns={reportColumns}
-          canvasThumbnails={memoryOptions.canvas_thumbnails}
         />
       ) : (
         <div className={"scene " + style}>{cards}</div>

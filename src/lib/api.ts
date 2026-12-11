@@ -28,7 +28,6 @@ export interface Config {
   persistent_low_memory: boolean;
   gallery_free_memory: boolean;
   gallery_low_memory_when_hidden: boolean;
-  canvas_thumbnails: boolean;
   memory_lighter_cards: boolean;
   memory_fewer_cards: boolean;
   memory_flat_cards: boolean;

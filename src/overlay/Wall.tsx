@@ -9,7 +9,6 @@ interface Props {
   onApply: (index: number) => void;
   /** reports how many columns the grid currently has (for Up/Down keys) */
   onColumns: (cols: number) => void;
-  canvasThumbnails: boolean;
 }
 
 interface Layout {
@@ -29,7 +28,7 @@ interface Viewport {
  * Virtualized scrolling grid. The full library remains available for navigation,
  * but only the visible rows plus a small overscan are mounted and decoded.
  */
-export function Wall({ items, active, onSelect, onApply, onColumns, canvasThumbnails }: Props) {
+export function Wall({ items, active, onSelect, onApply, onColumns }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
   const [layout, setLayout] = useState<Layout>({
@@ -161,7 +160,7 @@ export function Wall({ items, active, onSelect, onApply, onColumns, canvasThumbn
             onDoubleClick={() => onApply(index)}
             title={item.name}
           >
-            <Thumbnail item={item} canvas={canvasThumbnails} loading="lazy" />
+            <Thumbnail item={item} loading="lazy" />
           </div>
         );
       })}
