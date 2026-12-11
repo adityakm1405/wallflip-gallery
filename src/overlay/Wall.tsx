@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { thumbUrl } from "../lib/api";
 import type { Item } from "../lib/api";
+import { Thumbnail } from "./Thumbnail";
 
 interface Props {
   items: Item[];
@@ -9,6 +9,7 @@ interface Props {
   onApply: (index: number) => void;
   /** reports how many columns the grid currently has (for Up/Down keys) */
   onColumns: (cols: number) => void;
+  canvasThumbnails: boolean;
 }
 
 interface Layout {
@@ -28,7 +29,7 @@ interface Viewport {
  * Virtualized scrolling grid. The full library remains available for navigation,
  * but only the visible rows plus a small overscan are mounted and decoded.
  */
-export function Wall({ items, active, onSelect, onApply, onColumns }: Props) {
+export function Wall({ items, active, onSelect, onApply, onColumns, canvasThumbnails }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
   const [layout, setLayout] = useState<Layout>({
@@ -160,7 +161,7 @@ export function Wall({ items, active, onSelect, onApply, onColumns }: Props) {
             onDoubleClick={() => onApply(index)}
             title={item.name}
           >
-            <img src={thumbUrl(item)} alt="" loading="lazy" decoding="async" draggable={false} />
+            <Thumbnail item={item} canvas={canvasThumbnails} loading="lazy" />
           </div>
         );
       })}

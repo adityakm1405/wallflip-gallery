@@ -470,6 +470,55 @@ body {
   line-height: 1.5;
 }
 
+.memory-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.memory-option {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--outline-soft);
+  border-radius: 12px;
+  background: var(--surface-control);
+  cursor: pointer;
+}
+
+.memory-option input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.memory-option-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.memory-option-copy strong {
+  color: #e6e8eb;
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.memory-option-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.memory-lab-note {
+  margin-top: 14px;
+}
+
 .folder-row {
   display: flex;
   align-items: center;
@@ -1128,6 +1177,10 @@ input:focus-visible {
   .settings-page {
     gap: 14px;
     padding: 12px;
+  }
+
+  .memory-lab-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .settings-columns {

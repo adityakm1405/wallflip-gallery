@@ -8,7 +8,7 @@ import {
   openSettings,
   reloadGallery,
 } from "../lib/api";
-import type { Gallery, StyleName } from "../lib/api";
+import type { Config, Gallery, StyleName } from "../lib/api";
 import { Card } from "./Card";
 import { Wall } from "./Wall";
 import { cardLook, REACH, sizeFor } from "./layouts";
@@ -36,6 +36,12 @@ export function Overlay() {
   const [style, setStyle] = useState<StyleName>("carousel");
   const [shown, setShown] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "canvas_thumbnails" | "memory_lighter_cards" | "memory_fewer_cards" | "memory_flat_cards">>({
+    canvas_thumbnails: false,
+    memory_lighter_cards: false,
+    memory_fewer_cards: false,
+    memory_flat_cards: false,
+  });
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const cols = useRef(1);
   const reportColumns = useCallback((count: number) => { cols.current = count; }, []);
@@ -50,6 +56,20 @@ export function Overlay() {
     setToast(msg);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 1800);
+  }, []);
+
+  const refreshMemoryOptions = useCallback(async () => {
+    try {
+      const config = await getConfig();
+      setMemoryOptions({
+        canvas_thumbnails: config.canvas_thumbnails,
+        memory_lighter_cards: config.memory_lighter_cards,
+        memory_fewer_cards: config.memory_fewer_cards,
+        memory_flat_cards: config.memory_flat_cards,
+      });
+    } catch {
+      // Keep the safe, default rendering path if config cannot be read.
+    }
   }, []);
 
   /** Load the folder listing and (re)focus the wallpaper that is on screen now. */
@@ -72,6 +92,7 @@ export function Overlay() {
   // First load + show/hide events from the Rust side.
   useEffect(() => {
     void load(false).then((g) => g && setStyle(resolveStyle(g.style)));
+    void refreshMemoryOptions();
     const unlisten = [
       listen("overlay-shown", async () => {
         window.clearTimeout(freeTimer.current);
@@ -93,13 +114,13 @@ export function Overlay() {
             .catch(() => undefined);
         }, 400);
       }),
-      listen("config-changed", () => void load(true)),
+      listen("config-changed", () => { void load(true); void refreshMemoryOptions(); }),
       listen<string>("transition-warning", (event) => say(event.payload)),
     ];
     return () => {
       unlisten.forEach((p) => void p.then((f) => f()));
     };
-  }, [load]);
+  }, [load, refreshMemoryOptions]);
 
   useEffect(() => {
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -214,12 +235,12 @@ export function Overlay() {
 
   const cards = useMemo(() => {
     if (style === "wall" || !metrics) return null;
-    const reach = REACH[style];
+    const reach = memoryOptions.memory_fewer_cards ? 3 : REACH[style];
     const from = Math.max(0, active - reach);
     const to = Math.min(n - 1, active + reach);
     const out = [];
     for (let i = from; i <= to; i++) {
-      const look = cardLook(style, i - active, metrics);
+      const look = cardLook(style, i - active, metrics, memoryOptions.memory_flat_cards, reach);
       if (!look.visible) continue;
       out.push(
         <Card
@@ -228,19 +249,20 @@ export function Overlay() {
           active={i === active}
           style={look.style}
           dim={look.dim}
+          canvasThumbnails={memoryOptions.canvas_thumbnails}
           onClick={(isActive) => (isActive ? void apply(i) : setActive(i))}
           onDoubleClick={() => void apply(i)}
         />,
       );
     }
     return out;
-  }, [style, metrics, active, n, items, apply]);
+  }, [style, metrics, active, n, items, apply, memoryOptions.canvas_thumbnails, memoryOptions.memory_fewer_cards, memoryOptions.memory_flat_cards]);
 
   const current = items[active];
 
   return (
     <div
-      className={"stage" + (shown ? " shown" : "")}
+      className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " memory-lab-light-cards" : "") + (memoryOptions.memory_flat_cards ? " memory-lab-flat-cards" : "")}
       onWheel={onWheel}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) void hideOverlay();
@@ -268,6 +290,7 @@ export function Overlay() {
           onSelect={setActive}
           onApply={(i) => void apply(i)}
           onColumns={reportColumns}
+          canvasThumbnails={memoryOptions.canvas_thumbnails}
         />
       ) : (
         <div className={"scene " + style}>{cards}</div>

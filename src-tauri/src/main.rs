@@ -10,6 +10,7 @@
 mod config;
 mod desktop;
 mod focus;
+mod memory;
 mod playlist;
 mod scan;
 mod thumbs;
@@ -320,6 +321,8 @@ fn show_overlay(app: &AppHandle) {
         }
     }
     let st = app.state::<AppState>();
+    // Restore normal WebView2 performance before the hidden gallery is shown again.
+    memory::set_gallery_memory_level(app, false);
     *st.shown_at.lock().unwrap() = Instant::now();
     st.overlay_open.store(true, Ordering::SeqCst);
     // a finished animation may still be attached to the desktop (it lingers while Windows applies the
@@ -391,6 +394,20 @@ pub(crate) fn hide_overlay_now(app: &AppHandle) {
             if st.hide_seq.load(Ordering::SeqCst) == seq && !st.overlay_open.load(Ordering::SeqCst) {
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.hide();
+                }
+            }
+
+            // The React overlay unloads its gallery data after 400 ms. Wait a little
+            // longer so the close animation and that cleanup have both completed.
+            std::thread::sleep(Duration::from_millis(500));
+            let st = app.state::<AppState>();
+            if st.hide_seq.load(Ordering::SeqCst) == seq && !st.overlay_open.load(Ordering::SeqCst) {
+                let config = st.cfg.lock().unwrap().clone();
+                if config.gallery_low_memory_when_hidden {
+                    memory::set_gallery_memory_level(&app, true);
+                }
+                if config.memory_pressure_hint {
+                    memory::send_moderate_pressure_hint(&app);
                 }
             }
         });
@@ -649,6 +666,9 @@ async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
         rescan(&app, Rescan::Reset);
         prewarm(&app);
     }
+    let gallery_is_open = app.state::<AppState>().overlay_open.load(Ordering::SeqCst);
+    memory::set_gallery_memory_level(&app, !gallery_is_open && new.gallery_low_memory_when_hidden);
+
     if let Some(tray) = app.tray_by_id("tray") {
         let _ = tray.set_tooltip(Some(tooltip(&app, None)));
     }
@@ -865,6 +885,9 @@ fn main() {
                 anim: Mutex::new(None),
                 pool,
             });
+
+            // The main gallery starts hidden. Honour the opt-in low-memory preference.
+            memory::set_gallery_memory_level(&handle, cfg.gallery_low_memory_when_hidden);
 
             start_timer(handle.clone(), rx, cfg.interval_min);
             transition::start_reaper(handle.clone());

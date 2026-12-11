@@ -154,3 +154,8 @@ Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase 
 - The Windows installer and portable executable are built on a GitHub Actions Windows runner. The release workflow validates the synchronized version metadata before compiling.
 - Rust unit tests, frontend type-check/build and the available overlay smoke tests have been used during development.
 - Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
+
+
+## Optional memory lab (development branch)
+
+The `optimization/memory-trim` branch adds independent, disabled-by-default gallery experiments in Settings → Memory lab: WebView2 low-memory target while hidden, disposable canvas thumbnails with an `img` fallback, lighter card shadows, three-neighbour card limits, flat card transforms, and an experimental moderate Chromium memory-pressure hint. Hardware acceleration and wallpaper transition rendering remain enabled. These switches are intended for controlled A/B tests; neither the WebView2 target nor the pressure hint guarantees a particular GPU-memory reduction.

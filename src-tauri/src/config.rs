@@ -127,6 +127,18 @@ pub struct Config {
     pub persistent_low_memory: bool,
     /// Memory saver for the gallery: when it closes, its pictures are unloaded; opening it loads them again.
     pub gallery_free_memory: bool,
+    /// Ask WebView2 to target lower memory usage while the gallery is inactive.
+    pub gallery_low_memory_when_hidden: bool,
+    /// Render thumbnails through disposable ImageBitmaps and canvases instead of <img> elements.
+    pub canvas_thumbnails: bool,
+    /// Disable the large blurred shadows around gallery cards.
+    pub memory_lighter_cards: bool,
+    /// Limit Carousel, Depth and Fan to three neighbouring cards on either side.
+    pub memory_fewer_cards: bool,
+    /// Remove rotation and depth transforms from the 3D gallery styles.
+    pub memory_flat_cards: bool,
+    /// Send a moderate experimental Chromium memory-pressure notification when the gallery closes.
+    pub memory_pressure_hint: bool,
     /// Auto-change interval in minutes; 0 = off.
     pub interval_min: u32,
     /// Lower-case extensions without the dot.
@@ -151,6 +163,12 @@ impl Default for Config {
             transition_persistent: true,
             persistent_low_memory: true,
             gallery_free_memory: true,
+            gallery_low_memory_when_hidden: false,
+            canvas_thumbnails: false,
+            memory_lighter_cards: false,
+            memory_fewer_cards: false,
+            memory_flat_cards: false,
+            memory_pressure_hint: false,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }
@@ -225,6 +243,12 @@ mod tests {
         assert!(v["transition_persistent"].as_bool().unwrap());
         assert!(v["persistent_low_memory"].as_bool().unwrap());
         assert!(v["gallery_free_memory"].as_bool().unwrap());
+        assert!(!v["gallery_low_memory_when_hidden"].as_bool().unwrap());
+        assert!(!v["canvas_thumbnails"].as_bool().unwrap());
+        assert!(!v["memory_lighter_cards"].as_bool().unwrap());
+        assert!(!v["memory_fewer_cards"].as_bool().unwrap());
+        assert!(!v["memory_flat_cards"].as_bool().unwrap());
+        assert!(!v["memory_pressure_hint"].as_bool().unwrap());
         assert!(v["transition_seamless"].as_bool().unwrap());
         assert_eq!(serde_json::to_value(Transition::Zoomout).unwrap(), "zoomout");
         assert_eq!(Transition::Flip.key(), "flip");

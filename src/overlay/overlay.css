@@ -27,6 +27,14 @@
   transform: none;
   transition: transform 0.55s var(--ease-out);
 }
+.stage.memory-lab-light-cards .card::before {
+  display: none;
+}
+
+.stage.memory-lab-flat-cards .scene {
+  perspective: none;
+}
+
 .scene.fan {
   perspective: 2600px;
 }
@@ -51,7 +59,8 @@
   top: 52%;
 }
 
-.card img {
+.card img,
+.card canvas {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -63,7 +72,8 @@
   transition: opacity 0.35s ease;
   pointer-events: none;
 }
-.card img.loaded {
+.card img.loaded,
+.card canvas.loaded {
   opacity: 1;
 }
 
@@ -137,7 +147,8 @@
   transition: transform 0.25s var(--ease-out), opacity 0.25s ease;
   opacity: 0.72;
 }
-.cell img {
+.cell img,
+.cell canvas {
   position: absolute;
   inset: 0;
   width: 100%;

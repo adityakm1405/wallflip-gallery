@@ -246,6 +246,7 @@ export function Settings() {
         <nav className="sidebar-nav" aria-label="Settings sections">
           <a className="sidebar-link" href="#library"><span className="sidebar-icon">▤</span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery appearance</span></a>
+          <a className="sidebar-link" href="#memory-lab"><span className="sidebar-icon">◉</span><span>Memory lab</span></a>
           <a className="sidebar-link" href="#transitions"><span className="sidebar-icon">✧</span><span>Transitions</span></a>
           <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon">⌘</span><span>Shortcuts</span></a>
           <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Automation</span></a>
@@ -299,6 +300,42 @@ export function Settings() {
               ))}
             </div>
             <p className="hint">Press Tab in the gallery to cycle through styles.</p>
+          </section>
+
+          <section className="panel panel-wide" id="memory-lab">
+            <div className="panel-heading">
+              <div>
+                <h2>Memory lab</h2>
+                <p>Optional experiments for reducing gallery memory use. Each switch works independently and is off by default.</p>
+              </div>
+            </div>
+            <div className="memory-lab-grid">
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.gallery_low_memory_when_hidden} onChange={(e) => set("gallery_low_memory_when_hidden", e.target.checked)} />
+                <span className="memory-option-copy"><strong>WebView2 low-memory mode</strong><small>Ask the hidden gallery WebView to reduce memory use. Normal mode is restored when the gallery opens. This is best-effort and may swap memory to disk.</small></span>
+              </label>
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.canvas_thumbnails} onChange={(e) => set("canvas_thumbnails", e.target.checked)} />
+                <span className="memory-option-copy"><strong>Canvas thumbnails</strong><small>Fetch each thumbnail, draw it to a canvas, and close the temporary bitmap. Falls back to a regular image if canvas decoding fails.</small></span>
+              </label>
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.memory_lighter_cards} onChange={(e) => set("memory_lighter_cards", e.target.checked)} />
+                <span className="memory-option-copy"><strong>Lighter card shadows</strong><small>Remove the large blurred shadow around gallery cards to reduce costly visual effects.</small></span>
+              </label>
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
+                <span className="memory-option-copy"><strong>Fewer cards on screen</strong><small>Show at most three neighbouring cards on each side instead of the full layout range.</small></span>
+              </label>
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
+                <span className="memory-option-copy"><strong>Flat cards</strong><small>Remove card rotation and depth transforms from Carousel, Depth and Fan. This changes the gallery's appearance.</small></span>
+              </label>
+              <label className="memory-option">
+                <input type="checkbox" checked={cfg.memory_pressure_hint} onChange={(e) => set("memory_pressure_hint", e.target.checked)} />
+                <span className="memory-option-copy"><strong>Experimental Chromium pressure hint</strong><small>Send a moderate memory-pressure notification after the gallery closes. Chromium may ignore it; it does not guarantee GPU-memory release.</small></span>
+              </label>
+            </div>
+            <p className="hint memory-lab-note">For useful comparisons, enable one experiment at a time and repeat the same browsing test. Hardware acceleration and wallpaper transitions remain unchanged.</p>
           </section>
 
           <section className="panel panel-wide" id="transitions">
