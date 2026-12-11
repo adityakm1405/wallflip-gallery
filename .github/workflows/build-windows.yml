@@ -2,7 +2,7 @@ name: Build Windows
 
 # Keep only the newest build for each branch or pull request.
 concurrency:
-  group: wallflip-${{ github.workflow }}-${{ github.ref }}
+  group: wallflip-${{ github.workflow }}-${{ github.ref }}-release-retry
   cancel-in-progress: true
 
 # Build Windows artifacts on the stable branch and the optimization branch.
