@@ -330,6 +330,52 @@ fn hide_all(app: &AppHandle, wins: &[Win], layer: Layer) {
     }
 }
 
+/// Synchronize the optional animation-window memory target with the pool state.
+/// Low memory is requested only after every transition WebView is confirmed hidden;
+/// busy or permanently attached/visible layers always retain their normal target.
+pub fn refresh_idle_animation_memory(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let enabled = st.cfg.lock().unwrap().animation_low_memory_when_idle;
+
+    let pool_state = {
+        let guard = st.anim.lock().unwrap();
+        match guard.as_ref() {
+            None => None,
+            Some(pool) if pool.busy || pool.attached => Some((Vec::new(), false)),
+            Some(pool) => Some((pool.wins.iter().map(|window| window.label.clone()).collect::<Vec<_>>(), true)),
+        }
+    };
+
+    let Some((labels, eligible)) = pool_state else {
+        memory::set_animation_memory_status(app, "idle", "No transition WebViews have been created yet.");
+        return;
+    };
+    if !eligible {
+        memory::set_animation_memory_status(
+            app, "deferred",
+            "Animation windows are active or attached to the permanent desktop layer; their normal target is preserved.",
+        );
+        return;
+    }
+    if labels.is_empty() {
+        memory::set_animation_memory_status(app, "idle", "No animation WebViews are available.");
+        return;
+    }
+
+    let confirmed_hidden = labels.iter().all(|label| {
+        app.get_webview_window(label)
+            .is_some_and(|window| window.is_visible().map(|visible| !visible).unwrap_or(false))
+    });
+    if !confirmed_hidden {
+        memory::set_animation_memory_status(
+            app, "deferred",
+            "The animation WebViews are not all confirmed hidden; the memory target was left unchanged.",
+        );
+        return;
+    }
+    memory::set_animation_memory_level(app, &labels, enabled);
+}
+
 /// Called when the gallery opens. A finished animation lingers (attached to the desktop) while Windows
 /// applies the picture; in that state our input is tied to Explorer's and the gallery cannot get the
 /// keyboard. Take the animation down right away; the picture is re-applied a moment later instead.
@@ -351,6 +397,7 @@ pub fn release_now(app: &AppHandle) {
     drop(_turn);
     let Some((wins, layer, refresh, generation)) = taken else { return };
     hide_all(app, &wins, layer);
+    refresh_idle_animation_memory(app);
     if let Some((path, fit)) = refresh {
         let app = app.clone();
         std::thread::spawn(move || {
@@ -398,6 +445,8 @@ pub fn warm(app: &AppHandle) {
             Err(_) => false,
         };
         *st.trans_tx.lock().unwrap() = None;
+        drop(_turn);
+        refresh_idle_animation_memory(&app);
         if created {
             refocus_gallery(&app);
         }
@@ -415,6 +464,7 @@ pub fn start_reaper(app: AppHandle) {
             let still = st.anim.lock().unwrap().as_ref().is_some_and(|p| !p.busy && !p.attached && p.last_used.elapsed() > IDLE);
             if still {
                 destroy_pool(&app);
+                refresh_idle_animation_memory(&app);
             }
         }
     });
@@ -553,6 +603,7 @@ fn detach_locked(app: &AppHandle) {
     };
     if let Some((wins, layer)) = taken {
         hide_all(app, &wins, layer);
+        refresh_idle_animation_memory(app);
     }
 }
 
@@ -612,6 +663,9 @@ fn play(
 
     let outcome = (|| -> Result<(Vec<Win>, Result<(), String>, Instant, u64), String> {
         let (wins, _) = ensure_pool(app, &rx, layer)?;
+        let labels = wins.iter().map(|window| window.label.clone()).collect::<Vec<_>>();
+        // A low-memory target is never carried into an active animation.
+        memory::set_animation_memory_level(app, &labels, false);
         let generation = {
             let mut g = st.anim.lock().unwrap();
             let p = g.as_mut().ok_or("transition windows missing")?;
@@ -710,6 +764,7 @@ fn play(
             });
             if let Some(wins) = wins {
                 hide_all(app, &wins, layer);
+                refresh_idle_animation_memory(app);
             }
             Err(e)
         }
@@ -788,6 +843,7 @@ fn play(
                         };
                         if ours {
                             hide_all(&app, &wins, layer);
+                            refresh_idle_animation_memory(&app);
                         }
                     }
                     (_, Some(refresh)) => {
@@ -798,6 +854,7 @@ fn play(
                             }
                         }
                         hide_all(&app, &wins, layer);
+                        refresh_idle_animation_memory(&app);
                         if let (true, Some((path, fit))) = (ok, refresh) {
                             // Explorer may leave its wallpaper layer blank after the animation layer is
                             // removed: ask it to paint the (already applied) picture once more

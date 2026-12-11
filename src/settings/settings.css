@@ -515,6 +515,44 @@ body {
   line-height: 1.5;
 }
 
+.memory-runtime-status {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 13px 14px;
+  border: 1px solid var(--outline-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .025);
+}
+
+.memory-runtime-row {
+  display: grid;
+  grid-template-columns: minmax(118px, .42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.memory-runtime-row > span {
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.memory-runtime-state {
+  color: #c5cbd3;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.memory-runtime-state.applied { color: #9bd6ac; }
+.memory-runtime-state.failed,
+.memory-runtime-state.unsupported { color: #f0b7bd; }
+.memory-runtime-state.pending { color: #e6c98b; }
+.memory-runtime-state.deferred { color: #b7c8e3; }
+
 .advanced-settings-note {
   margin-top: 14px;
 }
