@@ -3,7 +3,7 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest public release: [v2.3.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.3.0)**
+**Latest public release: [v2.4.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.0)**
 
 ## What's new in 2.4.0
 
