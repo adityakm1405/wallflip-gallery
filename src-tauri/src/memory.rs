@@ -11,7 +11,7 @@ use tauri::Manager;
 #[cfg(windows)]
 pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_20,
+        ICoreWebView2_19,
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
     };
@@ -29,13 +29,13 @@ pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
 
     let _ = window.with_webview(move |webview| {
         // Tauri's PlatformWebview exposes the WebView2 controller. Query the
-        // newer CoreWebView2 interface that owns MemoryUsageTargetLevel.
+        // CoreWebView2_19 interface that owns MemoryUsageTargetLevel.
         // SAFETY: Tauri invokes this closure on the UI thread with a live view.
         let result = unsafe {
             webview
                 .controller()
                 .CoreWebView2()
-                .and_then(|core| core.cast::<ICoreWebView2_20>())
+                .and_then(|core| core.cast::<ICoreWebView2_19>())
                 .and_then(|core| core.SetMemoryUsageTargetLevel(target))
         };
         if let Err(error) = result {

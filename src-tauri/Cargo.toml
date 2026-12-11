@@ -21,7 +21,6 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 rayon = "1"
 
 [target.'cfg(windows)'.dependencies]
-wry = "0.57.3"
 webview2-com = "0.39.1"
 
 [target.'cfg(windows)'.dependencies.windows]

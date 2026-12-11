@@ -4685,7 +4685,6 @@ dependencies = [
  "tauri-plugin-single-instance",
  "webview2-com",
  "windows",
- "wry",
 ]
 
 [[package]]
