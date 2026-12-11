@@ -12,11 +12,11 @@ import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../li
 import { recordHotkey } from "./hotkey";
 
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
-  { id: "carousel", label: "Carousel", hint: "Flat strip, centre card in focus" },
-  { id: "depth", label: "Depth", hint: "Cards recede behind the active one" },
-  { id: "fan", label: "Fan", hint: "A hand of cards fanned in an arc" },
-  { id: "wall", label: "Wall", hint: "Scrolling grid of every image" },
-  { id: "random", label: "Random", hint: "A different style each time" },
+  { id: "carousel", label: "Carousel", hint: "One focused card with neighbours on either side" },
+  { id: "depth", label: "Depth", hint: "Cards recede into the background" },
+  { id: "fan", label: "Fan", hint: "Cards arranged in a curved arc" },
+  { id: "wall", label: "Grid", hint: "Browse all wallpapers in a scrolling grid" },
+  { id: "random", label: "Random", hint: "Choose a different layout each time" },
 ];
 
 const TRANSITIONS: { id: TransitionName; label: string }[] = [
@@ -37,10 +37,10 @@ const TRANSITIONS: { id: TransitionName; label: string }[] = [
   { id: "native", label: "Windows fade" },
 ];
 
-const MODES: { id: CycleMode; label: string }[] = [
-  { id: "norepeat", label: "No-repeat" },
-  { id: "shuffle", label: "Shuffle" },
-  { id: "sequential", label: "Sequential" },
+const MODES: { id: CycleMode; label: string; hint: string }[] = [
+  { id: "norepeat", label: "No repeats", hint: "Show every wallpaper once before starting a new cycle." },
+  { id: "shuffle", label: "Shuffle", hint: "Choose a random wallpaper each time; images can repeat before all have appeared." },
+  { id: "sequential", label: "In order", hint: "Follow the folder’s sorted order." },
 ];
 
 const FITS: { id: Fit; label: string }[] = [
@@ -241,38 +241,33 @@ export function Settings() {
       <aside className="settings-sidebar">
         <div className="sidebar-brand">
           <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
-          <div className="sidebar-brand-copy"><strong>WallFlip</strong><small>DESKTOP SETTINGS</small></div>
+          <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
         </div>
         <div className="sidebar-label">PREFERENCES</div>
         <nav className="sidebar-nav" aria-label="Settings sections">
           <a className="sidebar-link" href="#library"><span className="sidebar-icon">▤</span><span>Wallpaper library</span></a>
-          <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery appearance</span></a>
-          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon">◉</span><span>Advanced settings</span></a>
+          <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery layout</span></a>
+          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon">◉</span><span>Performance</span></a>
           <a className="sidebar-link" href="#transitions"><span className="sidebar-icon">✧</span><span>Transitions</span></a>
           <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon">⌘</span><span>Shortcuts</span></a>
-          <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Automation</span></a>
+          <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Wallpaper rotation</span></a>
           <a className="sidebar-link" href="#startup"><span className="sidebar-icon">◷</span><span>Startup</span></a>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-status"><span className="sidebar-status-dot" /> READY WHEN YOU ARE</div>
-          <p>Shape the way your desktop looks and feels.</p>
-        </div>
       </aside>
 
       <div className="settings-main">
         <div className="settings-scroll">
         <header className="settings-header">
           <div className="settings-title-copy">
-            <div className="eyebrow">PREFERENCES</div>
             <h1>Settings</h1>
-            <p>Manage your wallpaper library and personalize how WallFlip works.</p>
+            <p>Manage your wallpaper folder, gallery layout and rotation.</p>
           </div>
         </header>
 
         <div className="settings-stack">
           <section className="panel" id="library">
             <div className="panel-heading">
-              <div><h2>Wallpaper library</h2><p>Choose where WallFlip finds your wallpapers.</p></div>
+              <div><h2>Wallpaper library</h2><p>Choose the folder that contains your wallpapers.</p></div>
               
             </div>
             <div className="folder-row">
@@ -281,13 +276,13 @@ export function Settings() {
             </div>
             <label className="check">
               <input type="checkbox" checked={cfg.recursive} onChange={(e) => set("recursive", e.target.checked)} />
-              <span>Include images from subfolders</span>
+              <span>Scan subfolders</span>
             </label>
           </section>
 
           <section className="panel" id="appearance">
             <div className="panel-heading">
-              <div><h2>Gallery appearance</h2><p>Choose how wallpapers are arranged when the gallery opens.</p></div>
+              <div><h2>Gallery layout</h2><p>Choose how wallpapers are displayed in the gallery.</p></div>
               
             </div>
             <div className="style-grid">
@@ -300,44 +295,43 @@ export function Settings() {
                 </button>
               ))}
             </div>
-            <p className="hint">Press Tab in the gallery to cycle through styles.</p>
+            <p className="hint">Press Tab in the gallery to switch layouts.</p>
           </section>
 
           <section className="panel panel-wide" id="advanced-settings">
             <div className="panel-heading">
               <div>
-                <h2>Advanced settings</h2>
-                <p>Optional performance controls for gallery rendering and resource use. Each switch works independently and is off by default.</p>
+                <h2>Performance</h2>
+                <p>Optional controls to reduce gallery memory use.</p>
               </div>
             </div>
             <div className="advanced-settings-grid">
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.gallery_low_memory_when_hidden} onChange={(e) => set("gallery_low_memory_when_hidden", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>WebView2 low-memory mode</strong><small>Ask the hidden gallery WebView to reduce memory use. Normal mode is restored when the gallery opens. This is best-effort and may swap memory to disk.</small></span>
+                <span className="advanced-setting-option-copy"><strong>Reduce memory while hidden</strong><small>Ask the gallery’s WebView to use less memory while it is closed. Normal mode returns when the gallery opens.</small></span>
               </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_lighter_cards} onChange={(e) => set("memory_lighter_cards", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Lighter card shadows</strong><small>Remove the large blurred shadow around gallery cards to reduce costly visual effects.</small></span>
+                <span className="advanced-setting-option-copy"><strong>Reduce card shadows</strong><small>Use simpler, lighter shadows around gallery cards.</small></span>
               </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Fewer cards on screen</strong><small>Show at most three neighbouring cards on each side instead of the full layout range.</small></span>
+                <span className="advanced-setting-option-copy"><strong>Limit visible cards</strong><small>Show up to three neighbouring cards on each side in Carousel, Depth and Fan layouts.</small></span>
               </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Flat cards</strong><small>Remove card rotation and depth transforms from Carousel, Depth and Fan. This changes the gallery's appearance.</small></span>
+                <span className="advanced-setting-option-copy"><strong>Flat gallery cards</strong><small>Remove rotation and depth effects from Carousel, Depth and Fan layouts.</small></span>
               </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_pressure_hint} onChange={(e) => set("memory_pressure_hint", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Experimental Chromium pressure hint</strong><small>Send a moderate memory-pressure notification after the gallery closes. Chromium may ignore it; it does not guarantee GPU-memory release.</small></span>
+                <span className="advanced-setting-option-copy"><strong>Request memory cleanup on close</strong><small>Send a memory-pressure hint after the gallery closes. It may be ignored and does not guarantee GPU-memory release.</small></span>
               </label>
             </div>
-            <p className="hint advanced-settings-note">WebView2 memory targeting is best-effort and may swap memory to disk. The Chromium pressure hint remains at moderate. Hardware acceleration and wallpaper transition rendering are unchanged.</p>
           </section>
 
           <section className="panel panel-wide" id="transitions">
             <div className="panel-heading">
-              <div><h2>Wallpaper transitions</h2><p>Choose an animation and set how quickly each wallpaper changes.</p></div>
+              <div><h2>Wallpaper transitions</h2><p>Choose a transition effect and its duration.</p></div>
               
             </div>
             <div className="chips transition-chips">
@@ -347,7 +341,7 @@ export function Settings() {
               ))}
             </div>
             <div className="duration-control">
-              <div className="duration-label"><span>Animation duration</span><strong>{(cfg.transition_ms / 1000).toFixed(1)} s</strong></div>
+              <div className="duration-label"><span>Duration</span><strong>{(cfg.transition_ms / 1000).toFixed(1)} s</strong></div>
               <input type="range" min={200} max={3000} step={100} value={cfg.transition_ms}
                 disabled={cfg.transition === "native"}
                 onChange={(e) => set("transition_ms", Number(e.target.value))} aria-label="Animation duration" />
@@ -358,7 +352,7 @@ export function Settings() {
           <div className="settings-columns">
             <section className="panel" id="shortcuts">
               <div className="panel-heading">
-                <div><h2>Keyboard shortcuts</h2><p>Open the gallery or switch wallpapers instantly.</p></div>
+                <div><h2>Keyboard shortcuts</h2><p>Set shortcuts for opening the gallery and changing wallpapers.</p></div>
                 
               </div>
               <div className="shortcut-list">
@@ -373,22 +367,22 @@ export function Settings() {
 
             <section className="panel" id="automation">
               <div className="panel-heading">
-                <div><h2>Cycle &amp; automation</h2><p>Choose how wallpapers are selected and when they change automatically.</p></div>
+                <div><h2>Wallpaper rotation</h2><p>Choose the order, screen fit and timing for wallpaper changes.</p></div>
                 
               </div>
               <div className="mode-chips">
                 {MODES.map((m) => (
                   <button key={m.id} type="button" className={"chip" + (cfg.mode === m.id ? " on" : "")}
-                    aria-pressed={cfg.mode === m.id} onClick={() => set("mode", m.id)}>{m.label}</button>
+                    title={m.hint} aria-pressed={cfg.mode === m.id} onClick={() => set("mode", m.id)}>{m.label}</button>
                 ))}
               </div>
               <div className="select-list">
-                <label className="select-row"><span>Picture position</span>
+                <label className="select-row"><span>Wallpaper fit</span>
                   <select value={cfg.fit} onChange={(e) => set("fit", e.target.value as Fit)}>
                     {FITS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                   </select>
                 </label>
-                <label className="select-row"><span>Auto-change</span>
+                <label className="select-row"><span>Change interval</span>
                   <select value={cfg.interval_min} onChange={(e) => set("interval_min", Number(e.target.value))}>
                     {(INTERVALS.includes(cfg.interval_min) ? INTERVALS : [...INTERVALS, cfg.interval_min]).map((m) => (
                       <option key={m} value={m}>{intervalLabel(m)}</option>
@@ -402,8 +396,8 @@ export function Settings() {
           <section className="panel startup-panel" id="startup">
             <label className="startup-toggle">
               <span className="startup-copy">
-                <strong>Start WallFlip with Windows</strong>
-                <small>Keep WallFlip ready in the system tray after you sign in.</small>
+                <strong>Start with Windows</strong>
+                <small>Launch WallFlip automatically when you sign in.</small>
               </span>
               <input type="checkbox" checked={autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
             </label>

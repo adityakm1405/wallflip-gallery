@@ -3,7 +3,15 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest public release: [v2.4.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.0)**
+**Latest public release: [v2.4.1](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.1)**
+
+## What's new in 2.4.1
+
+- **Clearer Settings labels:** renamed sections and options so they describe what they do without exposing internal implementation terms.
+- **Shorter descriptions:** removed repeated caveats and redundant helper text, especially in the Performance section.
+- **Clearer gallery layouts:** the scrolling "Wall" layout is now presented as **Grid**, with more useful descriptions for each layout.
+- **Clearer wallpaper rotation:** the modes are now labelled **No repeats**, **Shuffle** and **In order**, with hover explanations to distinguish their behavior.
+- **No behavior changes:** this is a Settings wording and presentation update. Existing preferences, defaults, shortcuts, transitions and wallpaper behavior are unchanged.
 
 ## What's new in 2.4.0
 
@@ -51,7 +59,7 @@ The installer is built for 64-bit Windows 11 and uses a per-user installation, s
 Gallery keys: ←/→ (or H/L), mouse wheel, PageUp/PageDown, Home/End to browse · **Enter** or click to apply ·
 **Tab** cycle style · **R** reload folder · **S** settings · **Esc** close.
 
-Styles: Carousel, Depth, Fan, Wall (or Random). Tray: left-click toggles gallery; menu has Next, Settings, Quit.
+Layouts: Carousel, Depth, Fan, Grid and Random. Tray: left-click toggles the gallery; the menu includes Next, Settings and Quit.
 
 ## Settings
 
@@ -61,10 +69,10 @@ The Settings window uses a custom frameless title bar with minimize, maximize/re
 The settings window groups the main options into:
 
 - **Wallpaper library:** wallpaper folder and subfolder scanning.
-- **Gallery appearance:** Carousel, Depth, Fan, Wall and Random.
+- **Gallery layout:** Carousel, Depth, Fan, Grid and Random.
 - **Wallpaper transitions:** 13 animated effects plus Windows fade, with a 0.2–3 s duration setting.
 - **Keyboard shortcuts:** configurable gallery and next-wallpaper shortcuts.
-- **Quick cycle & automation:** No-repeat, Shuffle or Sequential; picture position; timed auto-change.
+- **Wallpaper rotation:** No repeats, Shuffle or In order; wallpaper fit; timed change interval.
 - **Startup:** optional launch with Windows.
 
 The desktop drawing mode and performance safeguards are intentionally automatic. There are no manual controls for switching the animation above desktop icons, disabling the permanent layer, disabling seamless ending, or disabling either memory saver. The diagnostic flicker tests and one-off transition preview were also removed from the settings UI.
@@ -131,9 +139,9 @@ Keep all six version fields identical for every release:
 - src-tauri/Cargo.toml and the wallflip package entry in src-tauri/Cargo.lock
 - src-tauri/tauri.conf.json
 
-Use a patch increase for fixes (for example, 2.4.0 → 2.4.1), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
+Use a patch increase for fixes (for example, 2.4.1 → 2.4.2), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
 
-The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.0.
+The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.1.
 
 ## Data locations
 
@@ -147,8 +155,14 @@ The Windows workflow checks that all six version fields match. Normal pushes to 
 - Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
 
 
-## Advanced settings
+## Performance settings
 
-WallFlip 2.4.0 includes optional gallery-focused memory and rendering controls under Settings → Advanced settings: a WebView2 low-memory target while the gallery is hidden, lighter card shadows, a three-neighbour card limit for Carousel/Depth/Fan, flat card transforms, and an experimental moderate Chromium memory-pressure hint. All are disabled by default. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
+WallFlip includes five optional gallery performance controls under Settings → Performance:
 
-The WebView2 target and Chromium pressure hint are best-effort requests; neither guarantees GPU-memory reclamation. The animation-window memory-target experiment and its runtime-status UI were removed from the release.
+- **Reduce memory while hidden:** asks the gallery's WebView to target lower memory use while the gallery is closed.
+- **Reduce card shadows:** uses simpler shadows around gallery cards.
+- **Limit visible cards:** shows up to three neighbouring cards on either side in Carousel, Depth and Fan layouts.
+- **Flat gallery cards:** removes rotation and depth effects from those layouts.
+- **Request memory cleanup on close:** sends an experimental Chromium memory-pressure hint after the gallery closes.
+
+All five options are off by default. The WebView memory target and Chromium hint are best-effort requests; neither guarantees GPU-memory reclamation. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
