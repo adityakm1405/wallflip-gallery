@@ -76,8 +76,6 @@ struct AppState {
     transition_warning: Mutex<Option<String>>,
     /// the kept-alive animation windows
     anim: Mutex<Option<transition::Pool>>,
-    /// Latest release-visible results for optional WebView2 memory-target requests.
-    memory_status: Mutex<memory::RuntimeStatus>,
     /// small private pool: thumbnails never starve the rest of the system
     pool: rayon::ThreadPool,
 }
@@ -634,13 +632,6 @@ fn get_config(app: AppHandle) -> Config {
 }
 
 #[tauri::command]
-fn get_memory_status(app: AppHandle) -> memory::RuntimeStatus {
-    let state = app.state::<AppState>();
-    let snapshot = state.memory_status.lock().unwrap().clone();
-    snapshot
-}
-
-#[tauri::command]
 async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
     let mut new = config;
     new.normalize()?;
@@ -677,7 +668,6 @@ async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
     }
     let gallery_is_open = app.state::<AppState>().overlay_open.load(Ordering::SeqCst);
     memory::set_gallery_memory_level(&app, !gallery_is_open && new.gallery_low_memory_when_hidden);
-    transition::refresh_idle_animation_memory(&app);
 
     if let Some(tray) = app.tray_by_id("tray") {
         let _ = tray.set_tooltip(Some(tooltip(&app, None)));
@@ -844,7 +834,6 @@ fn main() {
             transition_done,
             open_settings_cmd,
             get_config,
-            get_memory_status,
             save_config,
             choose_folder,
             get_autostart,
@@ -894,7 +883,6 @@ fn main() {
                 animated_failure: AtomicBool::new(false),
                 transition_warning: Mutex::new(None),
                 anim: Mutex::new(None),
-                memory_status: Mutex::new(memory::RuntimeStatus::default()),
                 pool,
             });
 

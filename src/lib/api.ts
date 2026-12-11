@@ -28,23 +28,12 @@ export interface Config {
   persistent_low_memory: boolean;
   gallery_free_memory: boolean;
   gallery_low_memory_when_hidden: boolean;
-  animation_low_memory_when_idle: boolean;
   memory_lighter_cards: boolean;
   memory_fewer_cards: boolean;
   memory_flat_cards: boolean;
   memory_pressure_hint: boolean;
   interval_min: number;
   extensions: string[];
-}
-
-export interface MemoryTargetStatus {
-  state: string;
-  message: string;
-}
-
-export interface RuntimeMemoryStatus {
-  gallery: MemoryTargetStatus;
-  animation: MemoryTargetStatus;
 }
 
 export interface Item {
@@ -67,7 +56,6 @@ export const hideOverlay = () => invoke<void>("hide_overlay");
 export const openSettings = () => invoke<void>("open_settings_cmd");
 
 export const getConfig = () => invoke<Config>("get_config");
-export const getMemoryStatus = () => invoke<RuntimeMemoryStatus>("get_memory_status");
 export const saveConfig = (config: Config) => invoke<void>("save_config", { config });
 export const flickerTest = (which: number) => invoke<void>("flicker_test", { which });
 export const previewTransition = (kind: TransitionName, ms: number) =>

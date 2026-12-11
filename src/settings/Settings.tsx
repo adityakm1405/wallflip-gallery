@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   chooseFolder,
   getAutostart,
   getConfig,
-  getMemoryStatus,
   quitApp,
   saveConfig,
   setAutostart,
 } from "../lib/api";
-import type { Config, CycleMode, Fit, RuntimeMemoryStatus, StyleSetting, TransitionName } from "../lib/api";
+import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
 import { recordHotkey } from "./hotkey";
 
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
@@ -189,7 +187,6 @@ export function Settings() {
   const [saved, setSaved] = useState<Config | null>(null);
   const [autostart, setAuto] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
-  const [memoryStatus, setMemoryStatus] = useState<RuntimeMemoryStatus | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -199,24 +196,6 @@ export function Settings() {
     });
     void getAutostart().then(setAuto).catch(() => undefined);
 
-    let active = true;
-    let unlisten: (() => void) | undefined;
-    void listen<RuntimeMemoryStatus>("memory-status", (event) => {
-      if (active) setMemoryStatus(event.payload);
-    }).then((dispose) => {
-      if (!active) {
-        dispose();
-        return;
-      }
-      unlisten = dispose;
-      return getMemoryStatus().then((value) => {
-        if (active) setMemoryStatus(value);
-      });
-    }).catch(() => undefined);
-    return () => {
-      active = false;
-      unlisten?.();
-    };
   }, []);
 
   if (!cfg) return <div className="loading">Loading…</div>;
@@ -337,10 +316,6 @@ export function Settings() {
                 <span className="advanced-setting-option-copy"><strong>WebView2 low-memory mode</strong><small>Ask the hidden gallery WebView to reduce memory use. Normal mode is restored when the gallery opens. This is best-effort and may swap memory to disk.</small></span>
               </label>
               <label className="advanced-setting-option">
-                <input type="checkbox" checked={cfg.animation_low_memory_when_idle} onChange={(e) => set("animation_low_memory_when_idle", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Idle animation-window low-memory mode</strong><small>Target transition WebViews only while they are idle and confirmed hidden. Normal mode is restored before an animation starts. Visible or permanently attached wallpaper layers are never put into low-memory mode.</small></span>
-              </label>
-              <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_lighter_cards} onChange={(e) => set("memory_lighter_cards", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Lighter card shadows</strong><small>Remove the large blurred shadow around gallery cards to reduce costly visual effects.</small></span>
               </label>
@@ -357,21 +332,7 @@ export function Settings() {
                 <span className="advanced-setting-option-copy"><strong>Experimental Chromium pressure hint</strong><small>Send a moderate memory-pressure notification after the gallery closes. Chromium may ignore it; it does not guarantee GPU-memory release.</small></span>
               </label>
             </div>
-            <div className="memory-runtime-status" aria-live="polite">
-              <div className="memory-runtime-row">
-                <span>Gallery WebView2</span>
-                <strong className={"memory-runtime-state " + (memoryStatus?.gallery.state ?? "idle")}>
-                  {memoryStatus?.gallery.message ?? "Checking current memory-target status…"}
-                </strong>
-              </div>
-              <div className="memory-runtime-row">
-                <span>Animation WebViews</span>
-                <strong className={"memory-runtime-state " + (memoryStatus?.animation.state ?? "idle")}>
-                  {memoryStatus?.animation.message ?? "Checking current memory-target status…"}
-                </strong>
-              </div>
-            </div>
-            <p className="hint advanced-settings-note">“Applied” means WebView2 accepted the target request; it does not guarantee that Windows immediately reclaims GPU or system memory. The Chromium pressure hint remains at moderate. Hardware acceleration and wallpaper transition rendering are unchanged.</p>
+            <p className="hint advanced-settings-note">WebView2 memory targeting is best-effort and may swap memory to disk. The Chromium pressure hint remains at moderate. Hardware acceleration and wallpaper transition rendering are unchanged.</p>
           </section>
 
           <section className="panel panel-wide" id="transitions">
