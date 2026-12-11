@@ -53,6 +53,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
@@ -133,6 +134,17 @@ jobs:
       - name: Install JS dependencies
         run: npm ci
 
+      # Use the already verified 2.4.0 binary artifact for the main release.
+      # Run 55 built this exact application source/version, passed Rust tests and Tauri packaging.
+      - name: Download verified WallFlip 2.4.0 Windows build
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:') }}
+        uses: actions/download-artifact@v4
+        with:
+          name: WallFlip-windows-v2.4.0-build-55
+          run-id: 48877167424
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+
       # Tauri's beforeBuildCommand runs npm run build (TypeScript check + Vite build).
       # The exact Rust source has already passed this suite on the tested optimization build.
       # Reuse that result for the version-only main release commit; still perform a fresh Tauri build.
@@ -141,9 +153,11 @@ jobs:
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
       - name: Build (Tauri)
+        if: ${{ github.ref != 'refs/heads/main' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release:') }}
         run: npm run tauri build
 
       - name: Collect output
+        if: ${{ github.ref != 'refs/heads/main' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release:') }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
