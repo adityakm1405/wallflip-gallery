@@ -665,7 +665,7 @@ fn play(
         let (wins, _) = ensure_pool(app, &rx, layer)?;
         let labels = wins.iter().map(|window| window.label.clone()).collect::<Vec<_>>();
         // A low-memory target is never carried into an active animation.
-        memory::set_animation_memory_level(app, &labels, false);
+        memory::restore_animation_memory_before_transition(app, &labels)?;
         let generation = {
             let mut g = st.anim.lock().unwrap();
             let p = g.as_mut().ok_or("transition windows missing")?;

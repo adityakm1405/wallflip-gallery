@@ -3,8 +3,11 @@
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
+
 #[cfg(windows)]
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
+#[cfg(windows)]
+use std::time::Duration;
 
 #[derive(Clone, Copy)]
 pub enum StatusTarget { Gallery, Animation }
@@ -48,7 +51,10 @@ pub fn set_animation_memory_status(app: &AppHandle, state: &str, message: impl I
 }
 
 #[cfg(windows)]
-fn apply_to_window(window: &tauri::WebviewWindow, low: bool) -> Result<(), String> {
+fn queue_target<F>(window: &tauri::WebviewWindow, low: bool, on_complete: F) -> Result<(), String>
+where
+    F: FnOnce(Result<(), String>) + Send + 'static,
+{
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2_19,
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
@@ -57,12 +63,9 @@ fn apply_to_window(window: &tauri::WebviewWindow, low: bool) -> Result<(), Strin
     use windows::core::Interface;
 
     let target = if low { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
-    let result_slot = Arc::new(Mutex::new(None));
-    let callback_slot = Arc::clone(&result_slot);
-
     window.with_webview(move |webview| {
-        // Tauri supplies a live WebView on its UI thread. Query the lowest
-        // interface version that exposes SetMemoryUsageTargetLevel.
+        // Tauri dispatches this closure to the WebView's UI thread. Report the
+        // COM result from inside the callback, not when the dispatch is queued.
         let result = unsafe {
             webview.controller().CoreWebView2()
                 .map_err(|error| error.to_string())
@@ -70,19 +73,21 @@ fn apply_to_window(window: &tauri::WebviewWindow, low: bool) -> Result<(), Strin
                     .map_err(|error| format!("This WebView2 runtime does not support the required memory API: {error}")))
                 .and_then(|core| core.SetMemoryUsageTargetLevel(target).map_err(|error| error.to_string()))
         };
-        *callback_slot.lock().unwrap() = Some(result);
-    }).map_err(|error| format!("Could not access the WebView2 window: {error}"))?;
-
-    result_slot.lock().unwrap().take()
-        .unwrap_or_else(|| Err("WebView2 did not run the memory-target callback.".into()))
+        on_complete(result);
+    }).map_err(|error| format!("Could not schedule WebView2 access: {error}"))
 }
 
 #[cfg(windows)]
-fn set_one_window(app: &AppHandle, label: &str, low: bool) -> Result<(), String> {
-    let Some(window) = app.get_webview_window(label) else {
-        return Err(format!("WebView window '{label}' was not found."));
-    };
-    apply_to_window(&window, low)
+fn gallery_result(app: &AppHandle, low: bool, result: Result<(), String>) {
+    match result {
+        Ok(()) => publish_status(app, StatusTarget::Gallery, "applied",
+            if low {
+                "WebView2 accepted the low-memory target request. Actual reclamation is best-effort."
+            } else {
+                "WebView2 accepted the normal memory target request."
+            }),
+        Err(error) => publish_status(app, StatusTarget::Gallery, "failed", format!("Memory-target request failed: {error}")),
+    }
 }
 
 pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
@@ -90,14 +95,14 @@ pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
     {
         publish_status(app, StatusTarget::Gallery, "pending",
             if low { "Requesting the low-memory target…" } else { "Restoring the normal memory target…" });
-        match set_one_window(app, "main", low) {
-            Ok(()) => publish_status(app, StatusTarget::Gallery, "applied",
-                if low {
-                    "WebView2 accepted the low-memory target request. Actual reclamation is best-effort."
-                } else {
-                    "WebView2 accepted the normal memory target request."
-                }),
-            Err(error) => publish_status(app, StatusTarget::Gallery, "failed", format!("Memory-target request failed: {error}")),
+        let Some(window) = app.get_webview_window("main") else {
+            publish_status(app, StatusTarget::Gallery, "failed", "The gallery WebView window was not found.");
+            return;
+        };
+        let callback_app = app.clone();
+        let queued = queue_target(&window, low, move |result| gallery_result(&callback_app, low, result));
+        if let Err(error) = queued {
+            gallery_result(app, low, Err(error));
         }
     }
     #[cfg(not(windows))]
@@ -107,8 +112,47 @@ pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
     }
 }
 
-/// Applies a target to a known set of idle, hidden transition WebViews. Callers
-/// must verify the pool is not busy/attached and the native windows are hidden.
+#[cfg(windows)]
+#[derive(Default)]
+struct AnimationBatch {
+    total: usize,
+    completed: usize,
+    failures: Vec<String>,
+}
+
+#[cfg(windows)]
+fn finish_animation_request(
+    app: &AppHandle,
+    batch: &Arc<Mutex<AnimationBatch>>,
+    label: &str,
+    result: Result<(), String>,
+) {
+    let final_result = {
+        let mut progress = batch.lock().unwrap();
+        progress.completed += 1;
+        if let Err(error) = result {
+            progress.failures.push(format!("{label}: {error}"));
+        }
+        if progress.completed == progress.total {
+            Some((progress.total, std::mem::take(&mut progress.failures)))
+        } else {
+            None
+        }
+    };
+
+    if let Some((total, failures)) = final_result {
+        if failures.is_empty() {
+            publish_status(app, StatusTarget::Animation, "applied",
+                format!("WebView2 accepted the memory target for all {total} idle, hidden animation window(s)."));
+        } else {
+            publish_status(app, StatusTarget::Animation, "failed",
+                format!("Could not update every animation WebView: {}", failures.join("; ")));
+        }
+    }
+}
+
+/// Queues best-effort memory-target changes for a set of already-verified hidden
+/// animation windows. Completion status is published from each UI-thread callback.
 pub fn set_animation_memory_level(app: &AppHandle, labels: &[String], low: bool) {
     #[cfg(windows)]
     {
@@ -119,22 +163,20 @@ pub fn set_animation_memory_level(app: &AppHandle, labels: &[String], low: bool)
         publish_status(app, StatusTarget::Animation, "pending",
             if low { "Requesting low-memory mode for idle, hidden animation windows…" } else { "Restoring normal memory mode for animation windows…" });
 
-        let mut failures = Vec::new();
+        let batch = Arc::new(Mutex::new(AnimationBatch { total: labels.len(), ..AnimationBatch::default() }));
         for label in labels {
-            if let Err(error) = set_one_window(app, label, low) {
-                failures.push(format!("{label}: {error}"));
+            let Some(window) = app.get_webview_window(label) else {
+                finish_animation_request(app, &batch, label, Err(format!("WebView window '{label}' was not found.")));
+                continue;
+            };
+            let callback_app = app.clone();
+            let callback_batch = Arc::clone(&batch);
+            let callback_label = label.clone();
+            if let Err(error) = queue_target(&window, low, move |result| {
+                finish_animation_request(&callback_app, &callback_batch, &callback_label, result);
+            }) {
+                finish_animation_request(app, &batch, label, Err(error));
             }
-        }
-        if failures.is_empty() {
-            publish_status(app, StatusTarget::Animation, "applied",
-                if low {
-                    format!("Low-memory target accepted for {} idle, hidden animation WebView(s).", labels.len())
-                } else {
-                    format!("Normal memory target accepted for {} animation WebView(s).", labels.len())
-                });
-        } else {
-            publish_status(app, StatusTarget::Animation, "failed",
-                format!("Could not update every animation WebView: {}", failures.join("; ")));
         }
     }
     #[cfg(not(windows))]
@@ -142,6 +184,49 @@ pub fn set_animation_memory_level(app: &AppHandle, labels: &[String], low: bool)
         let _ = (labels, low);
         publish_status(app, StatusTarget::Animation, "unsupported", "Animation WebView memory targeting is only available on Windows.");
     }
+}
+
+/// Restores Normal and waits for the UI-thread COM calls to complete. Transitions
+/// must not begin until this has succeeded for every animation WebView.
+#[cfg(windows)]
+pub fn restore_animation_memory_before_transition(app: &AppHandle, labels: &[String]) -> Result<(), String> {
+    let Some(total) = (!labels.is_empty()).then_some(labels.len()) else {
+        return Ok(());
+    };
+    publish_status(app, StatusTarget::Animation, "pending", "Restoring the normal memory target before the transition…");
+
+    let mut failures = Vec::new();
+    for label in labels {
+        let Some(window) = app.get_webview_window(label) else {
+            failures.push(format!("{label}: window not found"));
+            continue;
+        };
+        let (tx, rx) = mpsc::sync_channel(1);
+        if let Err(error) = queue_target(&window, false, move |result| { let _ = tx.send(result); }) {
+            failures.push(format!("{label}: {error}"));
+            continue;
+        }
+        match rx.recv_timeout(Duration::from_secs(5)) {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => failures.push(format!("{label}: {error}")),
+            Err(error) => failures.push(format!("{label}: normal-target request did not complete ({error})")),
+        }
+    }
+
+    if failures.is_empty() {
+        publish_status(app, StatusTarget::Animation, "applied",
+            format!("Normal memory target restored for all {total} animation WebView(s)."));
+        Ok(())
+    } else {
+        let message = format!("Transition not started because Normal mode could not be confirmed: {}", failures.join("; "));
+        publish_status(app, StatusTarget::Animation, "failed", message.clone());
+        Err(message)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn restore_animation_memory_before_transition(_app: &AppHandle, _labels: &[String]) -> Result<(), String> {
+    Ok(())
 }
 
 /// Sends a moderate Chromium memory-pressure notification to the gallery's
