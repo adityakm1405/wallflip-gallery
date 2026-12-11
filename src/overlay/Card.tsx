@@ -1,7 +1,7 @@
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { CSSProperties } from "react";
-import { thumbUrl } from "../lib/api";
 import type { Item } from "../lib/api";
+import { Thumbnail } from "./Thumbnail";
 
 interface Props {
   item: Item;
@@ -13,8 +13,9 @@ interface Props {
 }
 
 /** One gallery card. Memoised so only cards whose look changed re-render. */
-export const Card = memo(function Card({ item, active, style, dim, onClick, onDoubleClick }: Props) {
-  const [loaded, setLoaded] = useState(false);
+export const Card = memo(function Card({
+  item, active, style, dim, onClick, onDoubleClick,
+}: Props) {
   return (
     <div
       className={"card" + (active ? " active" : "")}
@@ -22,14 +23,7 @@ export const Card = memo(function Card({ item, active, style, dim, onClick, onDo
       onClick={() => onClick(active)}
       onDoubleClick={onDoubleClick}
     >
-      <img
-        src={thumbUrl(item)}
-        alt=""
-        draggable={false}
-        decoding="async"
-        className={loaded ? "loaded" : ""}
-        onLoad={() => setLoaded(true)}
-      />
+      <Thumbnail item={item} fetchPriority={active ? "high" : "auto"} />
       <div className="shade" style={{ opacity: dim }} />
     </div>
   );

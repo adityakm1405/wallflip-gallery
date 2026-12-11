@@ -85,7 +85,7 @@ impl Transition {
 pub enum Layer {
     /// On the desktop, behind the icons and all windows (recommended; Windows 11 24H2+ and older).
     Desktop,
-    /// Above everything (hides icons and windows while it plays). Fallback if `Desktop` shows nothing.
+    /// Above everything (hides icons and windows while it plays). Only used when explicitly selected.
     Top,
 }
 
@@ -127,6 +127,16 @@ pub struct Config {
     pub persistent_low_memory: bool,
     /// Memory saver for the gallery: when it closes, its pictures are unloaded; opening it loads them again.
     pub gallery_free_memory: bool,
+    /// Ask WebView2 to target lower memory usage while the gallery is inactive.
+    pub gallery_low_memory_when_hidden: bool,
+    /// Disable the large blurred shadows around gallery cards.
+    pub memory_lighter_cards: bool,
+    /// Limit Carousel, Depth and Fan to three neighbouring cards on either side.
+    pub memory_fewer_cards: bool,
+    /// Remove rotation and depth transforms from the 3D gallery styles.
+    pub memory_flat_cards: bool,
+    /// Send a moderate experimental Chromium memory-pressure notification when the gallery closes.
+    pub memory_pressure_hint: bool,
     /// Auto-change interval in minutes; 0 = off.
     pub interval_min: u32,
     /// Lower-case extensions without the dot.
@@ -151,6 +161,11 @@ impl Default for Config {
             transition_persistent: true,
             persistent_low_memory: true,
             gallery_free_memory: true,
+            gallery_low_memory_when_hidden: false,
+            memory_lighter_cards: false,
+            memory_fewer_cards: false,
+            memory_flat_cards: false,
+            memory_pressure_hint: false,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }
@@ -165,16 +180,9 @@ impl Config {
         }
         self.transition_ms = self.transition_ms.clamp(MIN_TRANSITION_MS, MAX_TRANSITION_MS);
         self.transition_hold_ms = self.transition_hold_ms.min(MAX_HOLD_MS);
-        // Keep the desktop-attached layer as the only drawing mode. Normalize older configs
-        // that still contain `top` so transitions always stay behind icons and windows.
-        self.transition_layer = Layer::Desktop;
-        // The desktop layer and memory safeguards are internal invariants, not user-adjustable settings.
-        // These settings are intentionally automatic: they avoid Windows' visible wallpaper
-        // transition and keep the desktop animation layer and gallery memory usage bounded.
-        self.transition_seamless = true;
-        self.transition_persistent = true;
-        self.persistent_low_memory = true;
-        self.gallery_free_memory = true;
+        // The defaults enable the recommended seamless and memory-saving behavior.
+        // Preserve explicit values from existing configs so users can recover from
+        // desktop-layer compatibility issues or choose a different resource trade-off.
         self.extensions = self
             .extensions
             .iter()
@@ -232,13 +240,13 @@ mod tests {
         assert!(v["transition_persistent"].as_bool().unwrap());
         assert!(v["persistent_low_memory"].as_bool().unwrap());
         assert!(v["gallery_free_memory"].as_bool().unwrap());
-        let mut old_options = Config { transition_seamless: false, transition_persistent: false, persistent_low_memory: false, gallery_free_memory: false, transition_layer: Layer::Top, ..Config::default() };
-        old_options.normalize().unwrap();
-        assert_eq!(old_options.transition_layer, Layer::Desktop);
-        assert!(old_options.transition_seamless);
-        assert!(old_options.transition_persistent);
-        assert!(old_options.persistent_low_memory);
-        assert!(old_options.gallery_free_memory);
+        assert!(!v["gallery_low_memory_when_hidden"].as_bool().unwrap());
+        assert!(v.get("canvas_thumbnails").is_none());
+        assert!(!v["memory_lighter_cards"].as_bool().unwrap());
+        assert!(!v["memory_fewer_cards"].as_bool().unwrap());
+        assert!(!v["memory_flat_cards"].as_bool().unwrap());
+        assert!(!v["memory_pressure_hint"].as_bool().unwrap());
+        assert!(v["transition_seamless"].as_bool().unwrap());
         assert_eq!(serde_json::to_value(Transition::Zoomout).unwrap(), "zoomout");
         assert_eq!(Transition::Flip.key(), "flip");
         assert_eq!(v["gallery_hotkey"], "Alt+W");
@@ -264,7 +272,7 @@ mod tests {
         assert_eq!(c.folder.as_deref(), Some("C:\\x"));
         let mut old_layer = Config { transition_layer: Layer::Top, ..Config::default() };
         old_layer.normalize().unwrap();
-        assert_eq!(old_layer.transition_layer, Layer::Desktop);
+        assert_eq!(old_layer.transition_layer, Layer::Top);
         let mut slow = Config { transition_ms: 60_000, ..Config::default() };
         slow.normalize().unwrap();
         assert_eq!(slow.transition_ms, MAX_TRANSITION_MS);
@@ -273,7 +281,7 @@ mod tests {
     }
 
     #[test]
-    fn hidden_transition_safeguards_cannot_be_disabled() {
+    fn normalize_preserves_explicit_runtime_preferences() {
         let mut c = Config {
             transition_layer: Layer::Top,
             transition_seamless: false,
@@ -283,11 +291,11 @@ mod tests {
             ..Config::default()
         };
         c.normalize().unwrap();
-        assert_eq!(c.transition_layer, Layer::Desktop);
-        assert!(c.transition_seamless);
-        assert!(c.transition_persistent);
-        assert!(c.persistent_low_memory);
-        assert!(c.gallery_free_memory);
+        assert_eq!(c.transition_layer, Layer::Top);
+        assert!(!c.transition_seamless);
+        assert!(!c.transition_persistent);
+        assert!(!c.persistent_low_memory);
+        assert!(!c.gallery_free_memory);
     }
 
     #[test]

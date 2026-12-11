@@ -10,6 +10,7 @@
 mod config;
 mod desktop;
 mod focus;
+mod memory;
 mod playlist;
 mod scan;
 mod thumbs;
@@ -71,6 +72,8 @@ struct AppState {
     trans_tx: Mutex<Option<mpsc::Sender<transition::Msg>>>,
     /// set when the real wallpaper change failed *after* an animation played
     animated_failure: AtomicBool,
+    /// one-shot warning when an animation failed but the normal wallpaper change succeeded
+    transition_warning: Mutex<Option<String>>,
     /// the kept-alive animation windows
     anim: Mutex<Option<transition::Pool>>,
     /// small private pool: thumbnails never starve the rest of the system
@@ -240,12 +243,14 @@ fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Res
     Ok(())
 }
 
-/// Runs a cycle off the UI thread and surfaces failures in the tray tooltip.
+/// Runs a cycle off the UI thread and surfaces failures or animation fallbacks in the tray tooltip.
 fn cycle_async(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let tip = match cycle(&app, forward, over) {
-            Ok(()) => tooltip(&app, None),
+        let result = cycle(&app, forward, over);
+        let warning = take_transition_warning(&app);
+        let tip = match result {
+            Ok(()) => tooltip(&app, warning.as_deref()),
             Err(e) => {
                 #[cfg(debug_assertions)]
                 eprintln!("wallflip: {e}");
@@ -256,6 +261,10 @@ fn cycle_async(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) 
             let _ = tray.set_tooltip(Some(tip));
         }
     });
+}
+
+fn take_transition_warning(app: &AppHandle) -> Option<String> {
+    app.state::<AppState>().transition_warning.lock().unwrap().take()
 }
 
 fn tooltip(app: &AppHandle, error: Option<&str>) -> String {
@@ -312,6 +321,8 @@ fn show_overlay(app: &AppHandle) {
         }
     }
     let st = app.state::<AppState>();
+    // Restore normal WebView2 performance before the hidden gallery is shown again.
+    memory::set_gallery_memory_level(app, false);
     *st.shown_at.lock().unwrap() = Instant::now();
     st.overlay_open.store(true, Ordering::SeqCst);
     // a finished animation may still be attached to the desktop (it lingers while Windows applies the
@@ -383,6 +394,20 @@ pub(crate) fn hide_overlay_now(app: &AppHandle) {
             if st.hide_seq.load(Ordering::SeqCst) == seq && !st.overlay_open.load(Ordering::SeqCst) {
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.hide();
+                }
+            }
+
+            // The React overlay unloads its gallery data after 400 ms. Wait a little
+            // longer so the close animation and that cleanup have both completed.
+            std::thread::sleep(Duration::from_millis(500));
+            let st = app.state::<AppState>();
+            if st.hide_seq.load(Ordering::SeqCst) == seq && !st.overlay_open.load(Ordering::SeqCst) {
+                let config = st.cfg.lock().unwrap().clone();
+                if config.gallery_low_memory_when_hidden {
+                    memory::set_gallery_memory_level(&app, true);
+                }
+                if config.memory_pressure_hint {
+                    memory::send_moderate_pressure_hint(&app);
                 }
             }
         });
@@ -512,6 +537,11 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     match res {
         Ok(()) => {
+            let warning = take_transition_warning(&app);
+            let tip = tooltip(&app, warning.as_deref());
+            if let Some(tray) = app.tray_by_id("tray") {
+                let _ = tray.set_tooltip(Some(tip));
+            }
             app.state::<AppState>().playlist.lock().unwrap().resume_after(&path);
             Ok(())
         }
@@ -549,9 +579,16 @@ async fn flicker_test(app: AppHandle, which: u8) -> Result<(), String> {
 #[tauri::command]
 async fn preview_transition(app: AppHandle, kind: Transition, ms: u32) -> Result<(), String> {
     let ms = ms.clamp(config::MIN_TRANSITION_MS, config::MAX_TRANSITION_MS);
-    tauri::async_runtime::spawn_blocking(move || cycle(&app, true, Some((kind, ms))))
+    let worker = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || cycle(&worker, true, Some((kind, ms))))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let warning = take_transition_warning(&app);
+    let tip = tooltip(&app, warning.as_deref());
+    if let Some(tray) = app.tray_by_id("tray") {
+        let _ = tray.set_tooltip(Some(tip));
+    }
+    result
 }
 
 #[tauri::command]
@@ -629,6 +666,9 @@ async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
         rescan(&app, Rescan::Reset);
         prewarm(&app);
     }
+    let gallery_is_open = app.state::<AppState>().overlay_open.load(Ordering::SeqCst);
+    memory::set_gallery_memory_level(&app, !gallery_is_open && new.gallery_low_memory_when_hidden);
+
     if let Some(tray) = app.tray_by_id("tray") {
         let _ = tray.set_tooltip(Some(tooltip(&app, None)));
     }
@@ -841,9 +881,13 @@ fn main() {
                 hide_seq: AtomicU64::new(0),
                 trans_tx: Mutex::new(None),
                 animated_failure: AtomicBool::new(false),
+                transition_warning: Mutex::new(None),
                 anim: Mutex::new(None),
                 pool,
             });
+
+            // The main gallery starts hidden. Honour the opt-in low-memory preference.
+            memory::set_gallery_memory_level(&handle, cfg.gallery_low_memory_when_hidden);
 
             start_timer(handle.clone(), rx, cfg.interval_min);
             transition::start_reaper(handle.clone());

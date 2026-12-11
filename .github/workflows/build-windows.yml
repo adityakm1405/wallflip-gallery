@@ -1,10 +1,31 @@
 name: Build Windows
 
-# Build Windows deliverables as an Actions artifact; publish a release only when explicitly requested.
+# Keep only the newest build for each branch or pull request.
+concurrency:
+  group: wallflip-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Build Windows artifacts on the stable branch and the optimization branch.
+# A release is published only by an explicit release: commit on main or manual dispatch.
 on:
   push:
+    branches: [main, "optimization/**"]
+    paths:
+      - ".github/workflows/build-windows.yml"
+      - "src/**"
+      - "src-tauri/**"
+      - "package.json"
+      - "package-lock.json"
+      - "index.html"
+      - "settings.html"
+      - "transition.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "README.md"
+  pull_request:
     branches: [main]
     paths:
+      - ".github/workflows/build-windows.yml"
       - "src/**"
       - "src-tauri/**"
       - "package.json"
@@ -48,9 +69,11 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Validate synchronized version and require a version bump
+      - name: Validate synchronized versions (require a bump only for releases)
         id: version
         shell: pwsh
+        env:
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
         run: |
           $package = Get-Content package.json -Raw | ConvertFrom-Json
           $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
@@ -59,7 +82,7 @@ jobs:
           $cargoLock = Get-Content src-tauri/Cargo.lock -Raw
 
           $cargoTomlMatch = [regex]::Match($cargoToml, '(?ms)^\[package\]\s+.*?^version\s*=\s*"([^"]+)"')
-          $cargoLockMatch = [regex]::Match($cargoLock, '(?ms)^\[\[package\]\]\s*name = "wallflip"\s*version = "([^"]+)"')
+          $cargoLockMatch = [regex]::Match($cargoLock, '(?ms)^\[\[package\]\]\s*name\s*=\s*"wallflip"\s*version\s*=\s*"([^"]+)"')
           if (!$cargoTomlMatch.Success -or !$cargoLockMatch.Success) {
             throw "Could not read the WallFlip version from Cargo metadata."
           }
@@ -76,7 +99,18 @@ jobs:
             throw "Version metadata is out of sync: $($versions -join ', '). Update every version field together."
           }
 
-          if ($env:GITHUB_EVENT_NAME -eq "push") {
+          $releaseRequested = $false
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:PUBLISH_RELEASE -eq "true") {
+            $releaseRequested = $true
+          } elseif ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/main") {
+            $event = Get-Content $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+            $message = [string]$event.head_commit.message
+            if ($message.StartsWith("release:", [StringComparison]::OrdinalIgnoreCase)) {
+              $releaseRequested = $true
+            }
+          }
+
+          if ($releaseRequested) {
             $releasedVersions = @(
               git tag --list "v*" |
                 ForEach-Object {
@@ -88,7 +122,7 @@ jobs:
             if ($releasedVersions.Count -gt 0) {
               $latestReleased = $releasedVersions | Sort-Object -Descending | Select-Object -First 1
               if ([version]$package.version -le $latestReleased) {
-                throw "Increase the project version beyond the latest release tag. Latest: $latestReleased; current: $($package.version)."
+                throw "A release must increase the project version. Latest: $latestReleased; current: $($package.version)."
               }
             }
           }
@@ -97,6 +131,10 @@ jobs:
 
       - name: Install JS dependencies
         run: npm ci
+
+      # Tauri's beforeBuildCommand runs npm run build (TypeScript check + Vite build).
+      - name: Run Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
       - name: Build (Tauri)
         run: npm run tauri build
@@ -111,25 +149,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: WallFlip-windows-v${{ steps.version.outputs.version }}
+          name: WallFlip-windows-v${{ steps.version.outputs.version }}-build-${{ github.run_number }}
           path: out/*
           if-no-files-found: error
 
       - name: Create or update the versioned GitHub Release
-        if: (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:'))
+        if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:')))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
-          generate_release_notes: false
-          body: |
-            ## WallFlip Gallery 2.3.0
-
-            - Refreshed the Settings interface with a clean, consistent dark design and clearer layout.
-            - Added a matching custom title bar with window controls, dragging and resizing.
-            - Improved responsive navigation and hidden-scrollbar scrolling.
-            - Separated the bottom Save/Quit action bar from the scrolling settings content to fix clipping and overlap.
-            - Preserved the existing gallery, wallpaper transition, automation and desktop-layer behavior.
+          generate_release_notes: true
           files: out/*
           fail_on_unmatched_files: true

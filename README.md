@@ -5,6 +5,17 @@ Tauri v2 (Rust backend) + React/TypeScript overlay.
 
 **Latest public release: [v2.3.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.3.0)**
 
+## 2.4.0 optimization branch (development)
+
+The `optimization/2.4.0` branch contains performance and reliability work that is still being tested and is **not** a public release:
+
+- **Virtualized Wall gallery:** only the visible rows plus two rows of overscan are mounted. The full wallpaper list and keyboard navigation remain available, while very large libraries no longer create a DOM node and image element for every item at once.
+- **Lower thumbnail-generation memory peaks:** the full-resolution decoded source is released before JPEG encoding. Concurrent requests for the same uncached image share one generation job, and cache writes use unique temporary files so workers cannot overwrite one another's temporary output.
+- **Prioritized current wallpaper:** the selected carousel/depth/fan card receives high image-fetch priority without changing thumbnail dimensions, JPEG quality, or the visual treatment.
+- **Cache compatibility:** the existing 960 px thumbnail size and quality 82 are unchanged; existing cached thumbnails remain valid.
+
+The native Direct3D/DirectComposition renderer investigation is intentionally not being forced into this branch. The current Task Manager snapshots show WebView2 GPU memory use, but do not isolate whether the bottleneck is texture lifetime, Chromium composition, image decoding, or the Windows graphics driver. Replacing the renderer without that evidence risks breaking the 13 transitions, multi-monitor behavior, or desktop-layer integration. The existing WebView2 renderer is retained until a controlled profile demonstrates that a native renderer is warranted.
+
 ## What's new in 2.3.0
 
 - **Modernized Settings experience:** a cleaner, dark Material-inspired design with clearer grouping, improved hierarchy, more consistent controls and more comfortable spacing.
@@ -143,3 +154,10 @@ Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase 
 - The Windows installer and portable executable are built on a GitHub Actions Windows runner. The release workflow validates the synchronized version metadata before compiling.
 - Rust unit tests, frontend type-check/build and the available overlay smoke tests have been used during development.
 - Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
+
+
+## Advanced settings (development branch)
+
+The `optimization/memory-trim` branch adds independent, optional controls in Settings → Advanced settings: a WebView2 low-memory target while the gallery is hidden, lighter card shadows, three-neighbour card limits, flat card transforms, and an experimental moderate Chromium memory-pressure hint. These options are disabled by default and leave hardware acceleration and wallpaper transition rendering enabled. The gallery WebView2 target and Chromium pressure hint are best-effort and do not guarantee GPU-memory reclamation.
+
+The canvas-thumbnail experiment was removed after testing did not show a worthwhile benefit.

@@ -47,10 +47,16 @@ export function sizeFor(style: StyleName, vw: number, vh: number): Metrics {
   return { cw: Math.round(cw), ch: Math.round(cw / ratio) };
 }
 
-export function cardLook(style: Exclude<StyleName, "wall">, offset: number, m: Metrics): CardLook {
+export function cardLook(
+  style: Exclude<StyleName, "wall">,
+  offset: number,
+  m: Metrics,
+  flat = false,
+  reachOverride?: number,
+): CardLook {
   const a = Math.abs(offset);
   const s = sign(offset);
-  const reach = REACH[style];
+  const reach = reachOverride ?? REACH[style];
   const visible = a <= reach;
   // fade the outermost cards so they never pop in or out
   const edge = clamp((reach - a) / 2, 0, 1);
@@ -60,8 +66,8 @@ export function cardLook(style: Exclude<StyleName, "wall">, offset: number, m: M
       // flat strip: centre card big, neighbours shrink and tuck inwards
       const x = a === 0 ? 0 : s * (m.cw * 0.74 + (a - 1) * m.cw * 0.34);
       const scale = a === 0 ? 1 : Math.max(0.5, 0.74 - (a - 1) * 0.09);
-      const rot = a === 0 ? 0 : -s * 24;
-      const z = -a * 60;
+      const rot = flat || a === 0 ? 0 : -s * 24;
+      const z = flat ? 0 : -a * 60;
       return {
         visible,
         dim: a === 0 ? 0 : Math.min(0.72, 0.28 + a * 0.1),
@@ -75,8 +81,8 @@ export function cardLook(style: Exclude<StyleName, "wall">, offset: number, m: M
     case "depth": {
       // coverflow-like: cards recede behind the active one
       const x = a === 0 ? 0 : s * (m.cw * 0.62 + (a - 1) * m.cw * 0.13);
-      const z = a === 0 ? 0 : -(160 + a * 120);
-      const rot = a === 0 ? 0 : -s * 38;
+      const z = flat || a === 0 ? 0 : -(160 + a * 120);
+      const rot = flat || a === 0 ? 0 : -s * 38;
       return {
         visible,
         dim: a === 0 ? 0 : Math.min(0.8, 0.22 + a * 0.12),
@@ -89,14 +95,15 @@ export function cardLook(style: Exclude<StyleName, "wall">, offset: number, m: M
     }
     case "fan": {
       // a hand of cards fanned from a pivot far below the screen
-      const rot = offset * 6.5;
+      const rot = flat ? 0 : offset * 6.5;
+      const x = flat ? offset * (m.cw * 0.14) : 0;
       const lift = a === 0 ? -m.ch * 0.16 : 0;
       return {
         visible,
         dim: a === 0 ? 0 : Math.min(0.6, 0.12 + a * 0.07),
         style: {
           transformOrigin: "50% 210%",
-          transform: `translate3d(0,${lift}px,0) rotate(${rot}deg) scale(${a === 0 ? 1.1 : 1})`,
+          transform: `translate3d(${x}px,${lift}px,0) rotate(${rot}deg) scale(${a === 0 ? 1.1 : 1})`,
           opacity: edge,
           zIndex: 100 - a,
         },

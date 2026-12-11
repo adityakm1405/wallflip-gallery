@@ -191,11 +191,11 @@ export function Settings() {
 
   useEffect(() => {
     void getConfig().then((c) => {
-      const fixedConfig = { ...c, transition_layer: "desktop" as const };
-      setCfg(fixedConfig);
-      setSaved(fixedConfig);
+      setCfg(c);
+      setSaved(c);
     });
     void getAutostart().then(setAuto).catch(() => undefined);
+
   }, []);
 
   if (!cfg) return <div className="loading">Loading…</div>;
@@ -212,7 +212,7 @@ export function Settings() {
     setBusy(true);
     setStatus(null);
     try {
-      const nextConfig: Config = { ...cfg, transition_layer: "desktop" };
+      const nextConfig: Config = { ...cfg };
       await saveConfig(nextConfig);
       setCfg(nextConfig);
       setSaved(nextConfig);
@@ -247,6 +247,7 @@ export function Settings() {
         <nav className="sidebar-nav" aria-label="Settings sections">
           <a className="sidebar-link" href="#library"><span className="sidebar-icon">▤</span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery appearance</span></a>
+          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon">◉</span><span>Advanced settings</span></a>
           <a className="sidebar-link" href="#transitions"><span className="sidebar-icon">✧</span><span>Transitions</span></a>
           <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon">⌘</span><span>Shortcuts</span></a>
           <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Automation</span></a>
@@ -300,6 +301,38 @@ export function Settings() {
               ))}
             </div>
             <p className="hint">Press Tab in the gallery to cycle through styles.</p>
+          </section>
+
+          <section className="panel panel-wide" id="advanced-settings">
+            <div className="panel-heading">
+              <div>
+                <h2>Advanced settings</h2>
+                <p>Optional performance controls for gallery rendering and resource use. Each switch works independently and is off by default.</p>
+              </div>
+            </div>
+            <div className="advanced-settings-grid">
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.gallery_low_memory_when_hidden} onChange={(e) => set("gallery_low_memory_when_hidden", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>WebView2 low-memory mode</strong><small>Ask the hidden gallery WebView to reduce memory use. Normal mode is restored when the gallery opens. This is best-effort and may swap memory to disk.</small></span>
+              </label>
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.memory_lighter_cards} onChange={(e) => set("memory_lighter_cards", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Lighter card shadows</strong><small>Remove the large blurred shadow around gallery cards to reduce costly visual effects.</small></span>
+              </label>
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Fewer cards on screen</strong><small>Show at most three neighbouring cards on each side instead of the full layout range.</small></span>
+              </label>
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Flat cards</strong><small>Remove card rotation and depth transforms from Carousel, Depth and Fan. This changes the gallery's appearance.</small></span>
+              </label>
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.memory_pressure_hint} onChange={(e) => set("memory_pressure_hint", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Experimental Chromium pressure hint</strong><small>Send a moderate memory-pressure notification after the gallery closes. Chromium may ignore it; it does not guarantee GPU-memory release.</small></span>
+              </label>
+            </div>
+            <p className="hint advanced-settings-note">WebView2 memory targeting is best-effort and may swap memory to disk. The Chromium pressure hint remains at moderate. Hardware acceleration and wallpaper transition rendering are unchanged.</p>
           </section>
 
           <section className="panel panel-wide" id="transitions">

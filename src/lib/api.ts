@@ -27,6 +27,11 @@ export interface Config {
   transition_persistent: boolean;
   persistent_low_memory: boolean;
   gallery_free_memory: boolean;
+  gallery_low_memory_when_hidden: boolean;
+  memory_lighter_cards: boolean;
+  memory_fewer_cards: boolean;
+  memory_flat_cards: boolean;
+  memory_pressure_hint: boolean;
   interval_min: number;
   extensions: string[];
 }
