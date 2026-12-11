@@ -5,16 +5,16 @@ Tauri v2 (Rust backend) + React/TypeScript overlay.
 
 **Latest public release: [v2.3.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.3.0)**
 
-## 2.4.0 optimization branch (development)
+## What's new in 2.4.0
 
-The `optimization/2.4.0` branch contains performance and reliability work that is still being tested and is **not** a public release:
+- **Virtualized Wall gallery:** only the visible rows plus two rows of overscan are mounted. The full wallpaper list and keyboard navigation remain available without creating a DOM node and image element for every wallpaper at once.
+- **Lower thumbnail-generation memory peaks:** the full-resolution decoded source is released before JPEG encoding. Concurrent requests for the same uncached image share one generation job, and cache writes use unique temporary files to avoid workers overwriting one another's temporary output.
+- **Prioritized current wallpaper:** the selected Carousel, Depth or Fan card receives higher image-fetch priority without changing thumbnail dimensions, JPEG quality or visual treatment.
+- **Existing thumbnail cache retained:** the 960 px thumbnail size and quality 82 remain unchanged, so existing cached thumbnails stay compatible.
+- **Optional gallery memory controls:** Advanced settings includes a best-effort WebView2 low-memory target while the gallery is hidden, lighter card shadows, a three-neighbour card limit, flat card transforms and an experimental moderate Chromium memory-pressure hint. These options are disabled by default.
+- **Wallpaper transitions preserved:** the animation renderer and permanent desktop layer remain unchanged. There is no idle animation-window low-memory mode or runtime memory-status panel.
 
-- **Virtualized Wall gallery:** only the visible rows plus two rows of overscan are mounted. The full wallpaper list and keyboard navigation remain available, while very large libraries no longer create a DOM node and image element for every item at once.
-- **Lower thumbnail-generation memory peaks:** the full-resolution decoded source is released before JPEG encoding. Concurrent requests for the same uncached image share one generation job, and cache writes use unique temporary files so workers cannot overwrite one another's temporary output.
-- **Prioritized current wallpaper:** the selected carousel/depth/fan card receives high image-fetch priority without changing thumbnail dimensions, JPEG quality, or the visual treatment.
-- **Cache compatibility:** the existing 960 px thumbnail size and quality 82 are unchanged; existing cached thumbnails remain valid.
-
-The native Direct3D/DirectComposition renderer investigation is intentionally not being forced into this branch. The current Task Manager snapshots show WebView2 GPU memory use, but do not isolate whether the bottleneck is texture lifetime, Chromium composition, image decoding, or the Windows graphics driver. Replacing the renderer without that evidence risks breaking the 13 transitions, multi-monitor behavior, or desktop-layer integration. The existing WebView2 renderer is retained until a controlled profile demonstrates that a native renderer is warranted.
+These changes reduce avoidable gallery work and thumbnail-generation memory peaks. Actual memory use varies with wallpaper libraries, hardware and the WebView2 runtime; the optional memory hints do not guarantee GPU-memory reclamation.
 
 ## What's new in 2.3.0
 
@@ -125,24 +125,15 @@ The portable executable is `src-tauri/target/release/wallflip.exe`.
 
 ## Versioning and releases
 
-Keep the following version fields identical for every release:
+Keep all six version fields identical for every release:
 
-- `package.json` and the root package entry in `package-lock.json`
-- `src-tauri/Cargo.toml` and the `wallflip` package entry in `src-tauri/Cargo.lock`
-- `src-tauri/tauri.conf.json`
+- package.json and the root package entry in package-lock.json
+- src-tauri/Cargo.toml and the wallflip package entry in src-tauri/Cargo.lock
+- src-tauri/tauri.conf.json
 
-Use a patch increase for fixes (for example, 2.3.0 → 2.3.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same unreleased code.
+Use a patch increase for fixes (for example, 2.4.0 → 2.4.1), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
 
-The Windows workflow checks that all six version fields match and rejects a push build unless the project version is newer than the latest version tag. Normal pushes build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when the pushed commit message starts with `release:`, or when a manual Actions run has `publish_release` explicitly enabled. Use a commit such as `release: WallFlip Gallery 2.3.0` for an intentional release.
-
-
-Keep the following version fields identical for every application change:
-
-- `package.json` and the root package entry in `package-lock.json`
-- `src-tauri/Cargo.toml` and the `wallflip` package entry in `src-tauri/Cargo.lock`
-- `src-tauri/tauri.conf.json`
-
-Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase for new features (2.2.0 → 2.3.0), and a major increase for breaking changes. The Windows build workflow checks that all version fields match and rejects a source push unless the project version is newer than the latest published release tag. On a successful push to `main`, it builds the installer and portable executable, creates or updates the matching `vX.Y.Z` GitHub Release, and attaches both files. A manual Actions run can also be used to rebuild the current version.
+The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.0.
 
 ## Data locations
 
@@ -156,8 +147,8 @@ Use a patch increase for fixes (for example, 2.2.0 → 2.2.1), a minor increase 
 - Desktop-layer attachment, Explorer behavior, multiple-monitor placement and taskbar/DPI edge cases remain Windows-runtime behaviors; verify them on the target Windows setup after installing a new build.
 
 
-## Advanced settings (development branch)
+## Advanced settings
 
-The `optimization/memory-trim` branch adds independent, optional controls in Settings → Advanced settings: a WebView2 low-memory target while the gallery is hidden, lighter card shadows, three-neighbour card limits, flat card transforms, and an experimental moderate Chromium memory-pressure hint. These options are disabled by default and leave hardware acceleration and wallpaper transition rendering enabled. The gallery WebView2 target and Chromium pressure hint are best-effort and do not guarantee GPU-memory reclamation.
+WallFlip 2.4.0 includes optional gallery-focused memory and rendering controls under Settings → Advanced settings: a WebView2 low-memory target while the gallery is hidden, lighter card shadows, a three-neighbour card limit for Carousel/Depth/Fan, flat card transforms, and an experimental moderate Chromium memory-pressure hint. All are disabled by default. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
 
-The canvas-thumbnail experiment was removed after testing did not show a worthwhile benefit.
+The WebView2 target and Chromium pressure hint are best-effort requests; neither guarantees GPU-memory reclamation. The animation-window memory-target experiment and its runtime-status UI were removed from the release.
