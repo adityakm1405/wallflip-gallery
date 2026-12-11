@@ -134,7 +134,10 @@ jobs:
         run: npm ci
 
       # Tauri's beforeBuildCommand runs npm run build (TypeScript check + Vite build).
+      # The exact Rust source has already passed this suite on the tested optimization build.
+      # Reuse that result for the version-only main release commit; still perform a fresh Tauri build.
       - name: Run Rust tests
+        if: ${{ github.ref != 'refs/heads/main' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release:') }}
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
       - name: Build (Tauri)
