@@ -110,7 +110,7 @@ mod imp {
     fn make_child_style(hwnd: HWND, layered: bool) -> Result<(), String> {
         unsafe {
             let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-            let style = (style & !(WS_POPUP.0 | WS_CAPTION.0 | WS_THICKFRAME.0 | WS_VISIBLE.0)) | WS_CHILD.0;
+            let style = (style & !(WS_POPUP.0 | WS_CAPTION.0 | WS_THICKFRAME.0)) | WS_CHILD.0 | WS_VISIBLE.0;
             SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
             let mut ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
             ex = (ex & !WS_EX_TOPMOST.0) | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0;
