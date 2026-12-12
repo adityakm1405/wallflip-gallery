@@ -9,6 +9,7 @@
 
 mod config;
 mod desktop;
+mod diagnostics;
 mod focus;
 mod memory;
 mod playlist;
@@ -857,6 +858,15 @@ fn main() {
             let cfg_path = app.path().app_config_dir()?.join("config.json");
             let cache_dir = app.path().app_local_data_dir()?.join("thumbs");
             let (cfg, warning) = Config::load(&cfg_path);
+            let diagnostics_path = app.path().app_local_data_dir()?.join("flicker-diagnostics.log");
+            diagnostics::init(diagnostics_path.clone());
+            diagnostics::event(format!(
+                "startup config: desktop_layer={} seamless={} persistent={} native_transition={}",
+                cfg.transition_layer == config::Layer::Desktop,
+                cfg.transition_seamless,
+                cfg.transition_persistent,
+                cfg.transition == Transition::Native
+            ));
 
             let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(2, 4);
             let pool = rayon::ThreadPoolBuilder::new()
@@ -902,12 +912,25 @@ fn main() {
             prewarm(&handle);
             // Create Explorer's wallpaper layer now: creating it makes the desktop blink, which must not
             // happen in the middle of the first animation
+            diagnostics::event("startup: scheduled WorkerW preparation after 2500ms");
             let h2 = handle.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(2500));
                 let c = h2.state::<AppState>().cfg.lock().unwrap().clone();
-                if c.transition_seamless && c.transition_layer == config::Layer::Desktop && c.transition != Transition::Native {
+                let should_prepare = c.transition_seamless
+                    && c.transition_layer == config::Layer::Desktop
+                    && c.transition != Transition::Native;
+                diagnostics::event(format!(
+                    "startup: delayed WorkerW preparation condition={} seamless={} desktop_layer={} native_transition={}",
+                    should_prepare,
+                    c.transition_seamless,
+                    c.transition_layer == config::Layer::Desktop,
+                    c.transition == Transition::Native
+                ));
+                if should_prepare {
+                    diagnostics::event("startup: calling desktop::ensure_layer");
                     desktop::ensure_layer();
+                    diagnostics::event("startup: desktop::ensure_layer returned");
                 }
             });
             handle.state::<AppState>().pool.spawn(move || thumbs::prune(&cache_dir));

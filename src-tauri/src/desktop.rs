@@ -125,68 +125,120 @@ mod imp {
         Ok(())
     }
 
-    fn ensure_layer_for(progman: HWND) {
+    fn ensure_layer_for(progman: HWND, source: &str) {
         // Ask Explorer for its wallpaper layer, once: repeating the message can undo it.
-        let has_layer = unsafe { FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) }.is_ok()
-            || icon_host().is_some_and(|host| host != progman);
+        let workerw = unsafe { FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) }.is_ok();
+        let host = icon_host();
+        let has_layer = workerw || host.is_some_and(|host| host != progman);
+        let raised_icon_view = icon_view_in(progman).is_some();
+        crate::diagnostics::event(format!(
+            "desktop.ensure_layer source={} progman={:p} icon_view={} workerw_child={} icon_host={:p} has_layer={} spawned_before={}",
+            source,
+            progman.0,
+            raised_icon_view,
+            workerw,
+            host.map_or(std::ptr::null_mut(), |hwnd| hwnd.0),
+            has_layer,
+            SPAWNED.load(Ordering::SeqCst)
+        ));
         if !has_layer {
-            unsafe {
-                SendMessageTimeoutW(progman, SPAWN_WORKERW, WPARAM(0xD), LPARAM(1), SMTO_NORMAL, 1000, None);
-            }
+            let sent = unsafe {
+                SendMessageTimeoutW(progman, SPAWN_WORKERW, WPARAM(0xD), LPARAM(1), SMTO_NORMAL, 1000, None)
+            }.is_ok();
             SPAWNED.store(true, Ordering::SeqCst);
+            crate::diagnostics::event(format!(
+                "desktop.ensure_layer create_message_sent={} spawned_after={}",
+                sent,
+                SPAWNED.load(Ordering::SeqCst)
+            ));
             std::thread::sleep(std::time::Duration::from_millis(60));
+            crate::diagnostics::event("desktop.ensure_layer creation_wait_complete=60ms");
         }
     }
 
     pub fn ensure_layer() {
+        crate::diagnostics::event("desktop.ensure_layer startup_call_begin");
         if let Ok(progman) = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) } {
-            ensure_layer_for(progman);
+            ensure_layer_for(progman, "startup");
+        } else {
+            crate::diagnostics::event("desktop.ensure_layer startup_call_no_progman");
         }
+        crate::diagnostics::event("desktop.ensure_layer startup_call_end");
     }
 
     pub fn reveal(raw: *mut c_void) {
-        unsafe {
-            // fails (harmlessly) for a window that is not layered (classic layout)
-            let _ = SetLayeredWindowAttributes(HWND(raw), COLORREF(0), 255, LWA_ALPHA);
-        }
+        // fails (harmlessly) for a window that is not layered (classic layout)
+        let result = unsafe { SetLayeredWindowAttributes(HWND(raw), COLORREF(0), 255, LWA_ALPHA) };
+        crate::diagnostics::event(format!(
+            "desktop.reveal hwnd={:p} alpha_255_result={}",
+            raw,
+            result.is_ok()
+        ));
     }
 
     pub fn attach(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<(), String> {
         let hwnd = HWND(raw);
+        crate::diagnostics::event(format!(
+            "desktop.attach begin hwnd={:p} rect=({},{} {}x{})",
+            raw, x, y, w, h
+        ));
         let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }
             .map_err(|_| "desktop window (Progman) not found".to_string())?;
 
-        ensure_layer_for(progman);
+        ensure_layer_for(progman, "attach");
 
-        let (parent, insert_after, layered) = if let Some(view) = icon_view_in(progman) {
+        let (parent, insert_after, layered, layout) = if let Some(view) = icon_view_in(progman) {
             // raised desktop (24H2+): child of Progman, directly under the icon view
-            (progman, Some(view), true)
+            (progman, Some(view), true, "raised-desktop")
         } else if let Some(host) = icon_host() {
             // classic: child of the wallpaper WorkerW that follows the icon host
             let target = unsafe { FindWindowExW(None, Some(host), w!("WorkerW"), PCWSTR::null()) }
                 .map_err(|_| "wallpaper window (WorkerW) not found".to_string())?;
-            (target, None, false)
+            (target, None, false, "classic-workerw")
         } else {
+            crate::diagnostics::event("desktop.attach failed: desktop layout not recognised");
             return Err("desktop layout not recognised".into());
         };
+        crate::diagnostics::event(format!(
+            "desktop.attach layout={} parent={:p} insert_after={:p} layered={}",
+            layout,
+            parent.0,
+            insert_after.map_or(std::ptr::null_mut(), |hwnd| hwnd.0),
+            layered
+        ));
 
-        make_child_style(hwnd, layered)?;
+        let style_result = make_child_style(hwnd, layered);
+        crate::diagnostics::event(format!("desktop.attach make_child_style_result={:?}", style_result));
+        style_result?;
         // The return value is the *previous* parent (null for a top-level window), so it says nothing
         // about success: verify with GetParent instead.
         unsafe {
             let _ = SetParent(hwnd, Some(parent));
         }
-        if unsafe { GetParent(hwnd) }.ok() != Some(parent) {
+        let actual_parent = unsafe { GetParent(hwnd) }.ok();
+        crate::diagnostics::event(format!(
+            "desktop.attach set_parent expected={:p} actual={:p} success={}",
+            parent.0,
+            actual_parent.map_or(std::ptr::null_mut(), |hwnd| hwnd.0),
+            actual_parent == Some(parent)
+        ));
+        if actual_parent != Some(parent) {
             return Err("could not attach to the desktop layer".into());
         }
 
         // child coordinates are relative to the parent's top-left corner
         let origin = rect_of(parent)?;
-        unsafe {
+        let position_result = unsafe {
             SetWindowPos(hwnd, insert_after, x - origin.left, y - origin.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
-                .map_err(|e| e.message())?;
-        }
-        if unsafe { IsWindowVisible(hwnd) }.as_bool() {
+        };
+        crate::diagnostics::event(format!(
+            "desktop.attach set_window_pos_show_result={}",
+            position_result.is_ok()
+        ));
+        position_result.map_err(|e| e.message())?;
+        let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
+        crate::diagnostics::event(format!("desktop.attach return visible={}", visible));
+        if visible {
             Ok(())
         } else {
             Err("desktop-layer window is not visible".into())
@@ -194,6 +246,7 @@ mod imp {
     }
 
     pub fn detach(raw: *mut c_void) {
+        crate::diagnostics::event(format!("desktop.detach begin hwnd={:p}", raw));
         let hwnd = HWND(raw);
         unsafe {
             let _ = SetWindowPos(

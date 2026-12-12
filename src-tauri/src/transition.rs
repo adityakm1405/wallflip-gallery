@@ -283,11 +283,17 @@ fn raw_hwnd(_win: &WebviewWindow) -> Result<*mut std::ffi::c_void, String> {
 
 /// Moves a ready window into place and shows it.
 fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<(), String> {
+    crate::diagnostics::event(format!(
+        "transition.place begin label={} layer={:?} monitor=({},{} {}x{})",
+        w.label, layer, w.mon.x, w.mon.y, w.mon.w, w.mon.h
+    ));
     let win = app.get_webview_window(&w.label).ok_or("transition window vanished")?;
     match layer {
         Layer::Desktop => {
             let _ = win.set_size(PhysicalSize::new(w.mon.w, w.mon.h)); // no-op when already that size
-            desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32)
+            let result = desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32);
+            crate::diagnostics::event(format!("transition.place desktop_attach_result={:?}", result));
+            result
         }
         Layer::Top => {
             win.set_position(PhysicalPosition::new(w.work.x, w.work.y)).map_err(|e| e.to_string())?;
@@ -441,6 +447,10 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
             c.transition_persistent && c.transition_layer == Layer::Desktop,
         )
     };
+    crate::diagnostics::event(format!(
+        "transition.apply begin layer={:?} persistent={} close_gallery={} requested_native={}",
+        layer, persistent, close_gallery, kind == Transition::Native
+    ));
     let mut kind = resolve(kind);
     let mut ms = ms;
     let mut fallback_reason: Option<String> = None;
@@ -450,7 +460,13 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
         ms = 500;
     }
     if kind != Transition::Native {
-        let old = if persistent { shown_picture(app) } else { None }.or_else(|| current_picture(app));
+        let shown = if persistent { shown_picture(app) } else { None };
+        let old = shown.clone().or_else(|| current_picture(app));
+        crate::diagnostics::event(format!(
+            "transition.apply old_picture_present={} source={}",
+            old.is_some(),
+            if shown.is_some() { "permanent-layer" } else { "windows-or-playlist" }
+        ));
         if let Some(old) = old {
             if persistent && same(&old, path) {
                 if close_gallery {
@@ -460,8 +476,13 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
             }
             if !same(&old, path) {
                 match play(app, &old, path, fit, kind, ms, hold, layer, &guard, close_gallery, persistent, false) {
-                    Ok(result) => return result,
+                    Ok(result) => {
+                        crate::diagnostics::event(format!("transition.apply animated_result={:?}", result));
+                        crate::diagnostics::flush();
+                        return result;
+                    }
                     Err(error) => {
+                        crate::diagnostics::event(format!("transition.apply animation_error={}", error));
                         if close_gallery {
                             crate::hide_overlay_now(app);
                         }
@@ -480,7 +501,10 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     }
     // A plain change must not leave a permanent cover showing the old picture.
     detach_locked(app);
+    crate::diagnostics::event("transition.apply using plain wallpaper-set path");
     let result = wallpaper::set(path, fit);
+    crate::diagnostics::event(format!("transition.apply plain_set_result={:?}", result));
+    crate::diagnostics::flush();
     if result.is_ok() && fallback_reason.is_some() {
         let warning = "Animated transition unavailable; wallpaper changed normally.".to_string();
         *st.transition_warning.lock().unwrap() = Some(warning.clone());
@@ -608,11 +632,19 @@ fn play(
 ) -> Result<Result<(), String>, String> {
     let st = app.state::<AppState>();
     let low_memory = st.cfg.lock().unwrap().persistent_low_memory;
+    crate::diagnostics::event(format!(
+        "transition.play begin layer={:?} persistent={} skip_set={} low_memory={}",
+        layer, persistent, skip_set, low_memory
+    ));
     let (tx, rx) = mpsc::channel();
     *st.trans_tx.lock().unwrap() = Some(tx);
 
     let outcome = (|| -> Result<(Vec<Win>, Result<(), String>, Instant, u64), String> {
-        let (wins, _) = ensure_pool(app, &rx, layer)?;
+        let (wins, pool_created) = ensure_pool(app, &rx, layer)?;
+        crate::diagnostics::event(format!(
+            "transition.play ensure_pool windows={} newly_created={}",
+            wins.len(), pool_created
+        ));
         let generation = {
             let mut g = st.anim.lock().unwrap();
             let p = g.as_mut().ok_or("transition windows missing")?;
@@ -651,17 +683,25 @@ fn play(
 
         // 2. put the windows in place, let them paint both pictures once. A permanent layer is in place already.
         let already = persistent && st.anim.lock().unwrap().as_ref().is_some_and(|p| p.attached);
+        crate::diagnostics::event(format!(
+            "transition.play attachment_decision already_attached={} persistent={} generation={}",
+            already, persistent, generation
+        ));
         if !already {
+            crate::diagnostics::event("transition.play placement_begin");
             for w in &wins {
                 place(app, w, layer)?;
             }
+            crate::diagnostics::event("transition.play placement_end");
         }
         for w in &wins {
             let _ = app.emit_to(w.label.as_str(), "transition-show", ());
         }
-        let _ = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)); // start anyway
+        let painted_result = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)); // start anyway
+        crate::diagnostics::event(format!("transition.play painted_wait_result={:?}", painted_result));
         // the windows were attached fully transparent (their page is black until it has painted): show them now
         if layer == Layer::Desktop && !already {
+            crate::diagnostics::event("transition.play reveal_begin");
             for w in &wins {
                 if let Some(win) = app.get_webview_window(&w.label) {
                     if let Ok(raw) = raw_hwnd(&win) {
@@ -669,20 +709,25 @@ fn play(
                     }
                 }
             }
+            crate::diagnostics::event("transition.play reveal_end");
             if persistent {
                 if let Some(p) = st.anim.lock().unwrap().as_mut() {
                     p.attached = true;
                 }
+                crate::diagnostics::event("transition.play persistent_attached=true");
             }
         }
         // the animation window is up and painted: now the gallery can go
         if close_gallery {
+            crate::diagnostics::event("transition.play hide_gallery_begin");
             crate::hide_overlay_now(app);
+            crate::diagnostics::event("transition.play hide_gallery_returned");
         }
 
         // 3. change the real wallpaper NOW, hidden under the animation: Windows needs a moment to
         //    decode and fade, and that time is spent under cover instead of after the animation
         let started = Instant::now();
+        crate::diagnostics::event("transition.play animation_go_emitted");
         let result = std::thread::scope(|scope| {
             let setter = scope.spawn(|| if skip_set { Ok(()) } else { wallpaper::set(new, fit) });
             for w in &wins {
@@ -701,6 +746,8 @@ fn play(
 
     match outcome {
         Err(e) => {
+            crate::diagnostics::event(format!("transition.play outcome_error={}", e));
+            crate::diagnostics::flush();
             // nothing was changed: remove whatever is showing
             let wins = st.anim.lock().unwrap().as_mut().map(|p| {
                 p.busy = false;
@@ -715,6 +762,8 @@ fn play(
             Err(e)
         }
         Ok((_, result, _, generation)) if persistent => {
+            crate::diagnostics::event(format!("transition.play persistent_outcome result={:?} generation={}", result, generation));
+            crate::diagnostics::flush();
             // permanent layer: nothing is taken down. Remember what it shows and what Windows says it shows.
             let seen = wallpaper::current();
             if let Some(p) = st.anim.lock().unwrap().as_mut().filter(|p| p.generation == generation) {
@@ -729,6 +778,11 @@ fn play(
             Ok(result)
         }
         Ok((wins, result, started, generation)) => {
+            crate::diagnostics::event(format!(
+                "transition.play nonpersistent_outcome result={:?} generation={}",
+                result, generation
+            ));
+            crate::diagnostics::flush();
             if result.is_err() {
                 st.animated_failure.store(true, Ordering::SeqCst);
             } else if layer == Layer::Desktop {
