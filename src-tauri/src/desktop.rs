@@ -70,7 +70,7 @@ mod imp {
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, FindWindowExW, FindWindowW, GetParent, GetWindowLongPtrW, GetWindowRect,
         IsWindowVisible, SendMessageTimeoutW, SetLayeredWindowAttributes, SetParent,
-        SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, GWL_STYLE, LWA_ALPHA, SMTO_NORMAL,
+        SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, GWL_STYLE, HWND_BOTTOM, LWA_ALPHA, SMTO_NORMAL,
         SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
         WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME, WS_VISIBLE,
     };
@@ -104,6 +104,46 @@ mod imp {
         let mut r = RECT::default();
         unsafe { GetWindowRect(hwnd, &mut r) }.map_err(|e| e.message())?;
         Ok(r)
+    }
+
+    /// The raised desktop needs the wallpaper WorkerW behind every injected Progman child.
+    /// Keep the same z-order invariant used by Lively on Windows 11 24H2+.
+    fn ensure_workerw_z_order(progman: HWND) {
+        let Ok(workerw) = (unsafe {
+            FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null())
+        }) else {
+            crate::diagnostics::event("desktop.z_order WorkerW child not found");
+            return;
+        };
+
+        let child_after_workerw = unsafe {
+            FindWindowExW(Some(progman), Some(workerw), PCWSTR::null(), PCWSTR::null())
+        }.ok();
+        let already_bottom = child_after_workerw.is_none();
+        crate::diagnostics::event(format!(
+            "desktop.z_order workerw={:p} already_bottom={} child_after={:p}",
+            workerw.0,
+            already_bottom,
+            child_after_workerw.map_or(std::ptr::null_mut(), |hwnd| hwnd.0)
+        ));
+
+        if !already_bottom {
+            let result = unsafe {
+                SetWindowPos(
+                    workerw,
+                    Some(HWND_BOTTOM),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                )
+            };
+            crate::diagnostics::event(format!(
+                "desktop.z_order moved_workerw_to_bottom={}",
+                result.is_ok()
+            ));
+        }
     }
 
     /// WS_POPUP -> WS_CHILD (SetParent on a popup does not behave), no activation, no taskbar button.
@@ -237,6 +277,9 @@ mod imp {
             position_result.is_ok()
         ));
         position_result.map_err(|e| e.message())?;
+        if layout == "raised-desktop" {
+            ensure_workerw_z_order(progman);
+        }
         let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
         crate::diagnostics::event(format!("desktop.attach return visible={}", visible));
         if visible {
