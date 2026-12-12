@@ -65,6 +65,8 @@ pub fn attach(_hwnd: *mut c_void, _x: i32, _y: i32, _w: i32, _h: i32) -> Result<
 mod imp {
     use std::ffi::c_void;
     use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
     use windows::core::{w, BOOL, PCWSTR};
     use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -79,6 +81,8 @@ mod imp {
     const SPAWN_WORKERW: u32 = 0x052C;
     /// true while the wallpaper layer exists because *we* asked for it
     static SPAWNED: AtomicBool = AtomicBool::new(false);
+    /// Explorer can undo this layer if the 0x052C message is sent more than once.
+    static ENSURE_LOCK: Mutex<()> = Mutex::new(());
 
     fn icon_view_in(parent: HWND) -> Option<HWND> {
         unsafe { FindWindowExW(Some(parent), None, w!("SHELLDLL_DefView"), PCWSTR::null()).ok() }
@@ -125,16 +129,31 @@ mod imp {
         Ok(())
     }
 
+    fn has_wallpaper_layer(progman: HWND) -> bool {
+        unsafe { FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) }.is_ok()
+            || icon_host().is_some_and(|host| host != progman)
+    }
+
     fn ensure_layer_for(progman: HWND) {
-        // Ask Explorer for its wallpaper layer, once: repeating the message can undo it.
-        let has_layer = unsafe { FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) }.is_ok()
-            || icon_host().is_some_and(|host| host != progman);
-        if !has_layer {
-            unsafe {
-                SendMessageTimeoutW(progman, SPAWN_WORKERW, WPARAM(0xD), LPARAM(1), SMTO_NORMAL, 1000, None);
+        // Serialize startup preparation and first attachment. Sending 0x052C twice can undo the layer.
+        let _guard = ENSURE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if has_wallpaper_layer(progman) {
+            return;
+        }
+
+        unsafe {
+            SendMessageTimeoutW(progman, SPAWN_WORKERW, WPARAM(0xD), LPARAM(1), SMTO_NORMAL, 1000, None);
+        }
+        SPAWNED.store(true, Ordering::SeqCst);
+
+        // Explorer may need several frames to create the WorkerW. Do not attach to it after a
+        // fixed short sleep; wait until the expected window is actually present.
+        let deadline = Instant::now() + Duration::from_millis(750);
+        while Instant::now() < deadline {
+            if has_wallpaper_layer(progman) {
+                return;
             }
-            SPAWNED.store(true, Ordering::SeqCst);
-            std::thread::sleep(std::time::Duration::from_millis(60));
+            std::thread::sleep(Duration::from_millis(10));
         }
     }
 
@@ -212,6 +231,7 @@ mod imp {
     }
 
     pub fn release_layer() {
+        let _guard = ENSURE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         if !SPAWNED.swap(false, Ordering::SeqCst) {
             return;
         }

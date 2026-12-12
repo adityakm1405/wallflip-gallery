@@ -906,7 +906,9 @@ fn main() {
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(2500));
                 let c = h2.state::<AppState>().cfg.lock().unwrap().clone();
-                if c.transition_seamless && c.transition_layer == config::Layer::Desktop && c.transition != Transition::Native {
+                if c.transition_layer == config::Layer::Desktop
+                    && (c.transition_persistent || (c.transition_seamless && c.transition != Transition::Native))
+                {
                     desktop::ensure_layer();
                 }
             });
