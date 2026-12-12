@@ -378,23 +378,14 @@ pub fn warm(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let st = app.state::<AppState>();
-        let (kind, layer, persistent, seamless) = {
+        let (kind, layer) = {
             let c = st.cfg.lock().unwrap();
-            (c.transition, c.transition_layer, c.transition_persistent, c.transition_seamless)
+            (c.transition, c.transition_layer)
         };
-        let persistent = persistent && layer == Layer::Desktop;
-        if kind == Transition::Native && !persistent {
+        if kind == Transition::Native {
             return;
         }
-
         let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
-
-        // Prepare Explorer's wallpaper layer while the gallery covers the desktop. Otherwise its
-        // one-time creation can be visible immediately before the first wallpaper animation.
-        if layer == Layer::Desktop && (persistent || (seamless && kind != Transition::Native)) {
-            desktop::ensure_layer();
-        }
-
         let (tx, rx) = mpsc::channel();
         *st.trans_tx.lock().unwrap() = Some(tx);
         let created = match ensure_pool(&app, &rx, layer) {
@@ -407,35 +398,6 @@ pub fn warm(app: &AppHandle) {
             Err(_) => false,
         };
         *st.trans_tx.lock().unwrap() = None;
-
-        // With the permanent layer enabled, install the current wallpaper before the user
-        // chooses the next one. The first real change can then animate inside an already-attached
-        // layer instead of attaching a new desktop window at the start of that change.
-        if persistent && !st.anim.lock().unwrap().as_ref().is_some_and(|p| p.attached) {
-            if let Some(current) = current_picture(&app) {
-                let fit = st.cfg.lock().unwrap().fit;
-                let hold = Duration::from_millis(u64::from(st.cfg.lock().unwrap().transition_hold_ms));
-                let guard = crate::ChangeGuard::begin(&app);
-                if let Err(error) = play(
-                    &app,
-                    &current,
-                    &current,
-                    fit,
-                    Transition::Fade,
-                    150,
-                    hold,
-                    layer,
-                    &guard,
-                    false,
-                    true,
-                    true,
-                ) {
-                    #[cfg(debug_assertions)]
-                    eprintln!("wallflip: could not prepare the permanent wallpaper layer: {error}");
-                }
-            }
-        }
-
         drop(_turn);
         if created {
             refocus_gallery(&app);
