@@ -144,7 +144,8 @@ mod imp {
         if !has_layer {
             let sent = unsafe {
                 SendMessageTimeoutW(progman, SPAWN_WORKERW, WPARAM(0xD), LPARAM(1), SMTO_NORMAL, 1000, None)
-            }.is_ok();
+            };
+            let sent = sent.0 != 0;
             SPAWNED.store(true, Ordering::SeqCst);
             crate::diagnostics::event(format!(
                 "desktop.ensure_layer create_message_sent={} spawned_after={}",
