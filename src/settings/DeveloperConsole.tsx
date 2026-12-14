@@ -1,3 +1,4 @@
+import { openLogDirectory } from "../lib/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -255,7 +256,10 @@ export function DeveloperConsole() {
 
       <div className="console-footer">
         <span>Session: {snapshot?.session_id ?? "loading…"}</span>
-        <span title={snapshot?.log_file ?? ""}>Log file: {snapshot?.log_file ?? "loading…"}</span>
+        <div className="console-log-location">
+          <span title={snapshot?.log_file ?? ""}>Log file: {snapshot?.log_file ?? "loading…"}</span>
+          <button className="btn ghost" type="button" onClick={() => void openLogDirectory()}>Open folder</button>
+        </div>
       </div>
       {notice && <div className="console-notice" role="status">{notice}</div>}
     </section>

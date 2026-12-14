@@ -37,9 +37,10 @@ export function Overlay() {
   const [style, setStyle] = useState<StyleName>("carousel");
   const [shown, setShown] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_flat_cards">>({
+  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_fewer_cards_exclude_fan" | "memory_flat_cards">>({
     memory_lighter_cards: false,
     memory_fewer_cards: false,
+    memory_fewer_cards_exclude_fan: false,
     memory_flat_cards: false,
   });
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -64,6 +65,7 @@ export function Overlay() {
       setMemoryOptions({
         memory_lighter_cards: config.memory_lighter_cards,
         memory_fewer_cards: config.memory_fewer_cards,
+        memory_fewer_cards_exclude_fan: config.memory_fewer_cards_exclude_fan,
         memory_flat_cards: config.memory_flat_cards,
       });
     } catch {
@@ -246,7 +248,8 @@ export function Overlay() {
 
   const cards = useMemo(() => {
     if (style === "wall" || !metrics) return null;
-    const reach = memoryOptions.memory_fewer_cards ? 3 : REACH[style];
+    const limitCards = memoryOptions.memory_fewer_cards && !(style === "fan" && memoryOptions.memory_fewer_cards_exclude_fan);
+    const reach = limitCards ? 3 : REACH[style];
     const from = Math.max(0, active - reach);
     const to = Math.min(n - 1, active + reach);
     const out = [];
@@ -266,7 +269,7 @@ export function Overlay() {
       );
     }
     return out;
-  }, [style, metrics, active, n, items, apply, memoryOptions.memory_fewer_cards, memoryOptions.memory_flat_cards]);
+  }, [style, metrics, active, n, items, apply, memoryOptions.memory_fewer_cards, memoryOptions.memory_fewer_cards_exclude_fan, memoryOptions.memory_flat_cards]);
 
   const current = items[active];
 

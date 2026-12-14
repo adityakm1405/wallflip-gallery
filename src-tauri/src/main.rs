@@ -746,6 +746,18 @@ fn set_deep_diagnostics(app: AppHandle, enabled: bool) {
 }
 
 #[tauri::command]
+fn open_log_directory(app: AppHandle) -> Result<(), String> {
+    let snapshot = app.state::<AppState>().diagnostics.snapshot();
+    let log_path = PathBuf::from(snapshot.log_file);
+    let directory = log_path.parent().ok_or_else(|| "The log directory could not be determined.".to_string())?;
+    std::process::Command::new("explorer.exe")
+        .arg(directory)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the log directory: {error}"))
+}
+
+#[tauri::command]
 fn frontend_log(app: AppHandle, level: String, category: String, message: String, details: Option<String>) {
     let level = match level.to_ascii_uppercase().as_str() {
         "TRACE" => "TRACE",
@@ -937,6 +949,7 @@ fn main() {
             export_diagnostics,
             clear_diagnostics,
             set_deep_diagnostics,
+            open_log_directory,
             frontend_log,
             quit_app,
         ])

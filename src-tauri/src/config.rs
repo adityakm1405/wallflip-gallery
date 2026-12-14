@@ -133,6 +133,8 @@ pub struct Config {
     pub memory_lighter_cards: bool,
     /// Limit Carousel, Depth and Fan to three neighbouring cards on either side.
     pub memory_fewer_cards: bool,
+    /// When card limiting is enabled, keep the Fan layout at its full visible-card reach.
+    pub memory_fewer_cards_exclude_fan: bool,
     /// Remove rotation and depth transforms from the 3D gallery styles.
     pub memory_flat_cards: bool,
     /// Send a moderate experimental Chromium memory-pressure notification when the gallery closes.
@@ -164,6 +166,7 @@ impl Default for Config {
             gallery_low_memory_when_hidden: false,
             memory_lighter_cards: false,
             memory_fewer_cards: false,
+            memory_fewer_cards_exclude_fan: false,
             memory_flat_cards: false,
             memory_pressure_hint: false,
             interval_min: 0,
@@ -244,6 +247,7 @@ mod tests {
         assert!(v.get("canvas_thumbnails").is_none());
         assert!(!v["memory_lighter_cards"].as_bool().unwrap());
         assert!(!v["memory_fewer_cards"].as_bool().unwrap());
+        assert!(!v["memory_fewer_cards_exclude_fan"].as_bool().unwrap());
         assert!(!v["memory_flat_cards"].as_bool().unwrap());
         assert!(!v["memory_pressure_hint"].as_bool().unwrap());
         assert!(v["transition_seamless"].as_bool().unwrap());

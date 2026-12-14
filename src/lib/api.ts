@@ -30,6 +30,7 @@ export interface Config {
   gallery_low_memory_when_hidden: boolean;
   memory_lighter_cards: boolean;
   memory_fewer_cards: boolean;
+  memory_fewer_cards_exclude_fan: boolean;
   memory_flat_cards: boolean;
   memory_pressure_hint: boolean;
   interval_min: number;
@@ -64,6 +65,7 @@ export const chooseFolder = () => invoke<string | null>("choose_folder");
 export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 export const quitApp = () => invoke<void>("quit_app");
+export const openLogDirectory = () => invoke<void>("open_log_directory");
 
 /** URL served by the Rust `thumb` protocol (cached JPEG thumbnails). */
 export const thumbUrl = (item: Item) => convertFileSrc(item.id, "thumb");

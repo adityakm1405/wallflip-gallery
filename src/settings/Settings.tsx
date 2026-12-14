@@ -5,6 +5,7 @@ import {
   getAutostart,
   getConfig,
   quitApp,
+  openLogDirectory,
   saveConfig,
   setAutostart,
 } from "../lib/api";
@@ -262,7 +263,7 @@ export function Settings() {
         <nav className="sidebar-nav" aria-label="Settings sections">
           <a className="sidebar-link" href="#library"><span className="sidebar-icon">▤</span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon">▦</span><span>Gallery layout</span></a>
-          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon">◉</span><span>Performance</span></a>
+          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon">◉</span><span>Advanced</span></a>
           <a className="sidebar-link" href="#transitions"><span className="sidebar-icon">✧</span><span>Transitions</span></a>
           <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon">⌘</span><span>Shortcuts</span></a>
           <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Wallpaper rotation</span></a>
@@ -317,8 +318,8 @@ export function Settings() {
           <section className="panel panel-wide" id="advanced-settings">
             <div className="panel-heading">
               <div>
-                <h2>Performance</h2>
-                <p>Optional controls to reduce gallery memory use.</p>
+                <h2>Advanced</h2>
+                <p>Fine-tune how the gallery renders and manages resources. These optional settings let you balance visual effects with resource use.</p>
               </div>
             </div>
             <div className="advanced-settings-grid">
@@ -333,6 +334,10 @@ export function Settings() {
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Limit visible cards</strong><small>Show up to three neighbouring cards on each side in Carousel, Depth and Fan layouts.</small></span>
+              </label>
+              <label className={"advanced-setting-option" + (!cfg.memory_fewer_cards ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.memory_fewer_cards_exclude_fan} disabled={!cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards_exclude_fan", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Exclude Fan from card limit</strong><small>Keep the full Fan layout visible when Limit visible cards is enabled. This option is available only while the card limit is on.</small></span>
               </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
@@ -362,7 +367,6 @@ export function Settings() {
                 disabled={cfg.transition === "native"}
                 onChange={(e) => set("transition_ms", Number(e.target.value))} aria-label="Animation duration" />
             </div>
-            <div className="desktop-layer-note"><span className="status-dot" /><span>Animations play behind desktop icons and open windows.</span></div>
           </section>
 
           <div className="settings-columns">

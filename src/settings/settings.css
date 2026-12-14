@@ -1362,3 +1362,23 @@ input:focus-visible {
   .console-message { font-size:10px; }
   .console-footer { flex-direction:column; }
 }
+
+
+/* Settings polish: smooth section navigation and keep the action bar in view. */
+.settings-scroll { scroll-behavior: smooth; scroll-padding-top: 18px; }
+.settings-stack > section[id],
+.settings-stack > .settings-columns > section[id] { scroll-margin-top: 18px; }
+.advanced-setting-option.disabled { cursor: not-allowed; opacity: .48; }
+.advanced-setting-option input:disabled { cursor: not-allowed; }
+.console-log-location { display:flex; min-width:0; align-items:center; gap:10px; }
+.console-log-location > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.console-log-location .btn { min-height:34px; padding:6px 11px; font-size:12px; }
+@media (max-width:980px) {
+  .settings-page { min-height:0; flex:1 1 auto; overflow:hidden; }
+  .settings-main { min-height:0; flex:1 1 auto; overflow:hidden; }
+  .settings-scroll { min-height:0; flex:1 1 auto; }
+  .settings-footer { position:relative; flex:0 0 auto; background:#15171b; }
+}
+@media (max-width:560px) {
+  .console-log-location { align-items:flex-start; flex-direction:column; }
+}
