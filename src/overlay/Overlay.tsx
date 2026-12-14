@@ -9,6 +9,7 @@ import {
   reloadGallery,
 } from "../lib/api";
 import type { Config, Gallery, StyleName } from "../lib/api";
+import { logFrontend } from "../lib/diagnostics";
 import { Card } from "./Card";
 import { Wall } from "./Wall";
 import { cardLook, REACH, sizeFor } from "./layouts";
@@ -73,13 +74,16 @@ export function Overlay() {
   /** Load the folder listing and (re)focus the wallpaper that is on screen now. */
   const load = useCallback(
     async (fresh: boolean) => {
+      logFrontend("DEBUG", "Gallery", fresh ? "Refreshing gallery contents" : "Loading gallery contents");
       try {
         const g = await (fresh ? reloadGallery() : getGallery());
+        logFrontend("INFO", "Gallery", `Gallery data loaded: ${g.items.length} wallpapers`);
         setGallery(g);
         const cur = g.current ? g.items.findIndex((i) => i.id === g.current) : -1;
         setActive((prev) => (fresh ? Math.min(prev, Math.max(0, g.items.length - 1)) : Math.max(0, cur)));
         return g;
       } catch (e) {
+        logFrontend("ERROR", "Gallery", "Could not load gallery contents", String(e));
         say(String(e));
         return null;
       }
@@ -138,9 +142,12 @@ export function Overlay() {
     async (index: number) => {
       const item = items[index];
       if (!item) return;
+      logFrontend("INFO", "Gallery", `Wallpaper selected: ${item.name}`);
       try {
         await applyWallpaper(item.id); // Rust hides the overlay on success
+        logFrontend("INFO", "Gallery", `Wallpaper selection completed: ${item.name}`);
       } catch (e) {
+        logFrontend("ERROR", "Gallery", `Wallpaper selection failed: ${item.name}`, String(e));
         say(String(e));
       }
     },
@@ -150,6 +157,7 @@ export function Overlay() {
   const cycleStyle = useCallback(() => {
     setStyle((s) => {
       const next = STYLES[(STYLES.indexOf(s) + 1) % STYLES.length];
+      logFrontend("DEBUG", "Gallery", `Gallery layout changed: ${STYLE_LABEL[next]}`);
       say(`Style: ${STYLE_LABEL[next]}`);
       return next;
     });
@@ -189,21 +197,26 @@ export function Overlay() {
           setActive(Math.max(0, n - 1));
           break;
         case "Enter":
+          logFrontend("DEBUG", "Input", "Enter pressed to apply the selected wallpaper");
           void apply(active);
           break;
         case "Escape":
+          logFrontend("DEBUG", "Input", "Escape pressed to close the gallery");
           void hideOverlay();
           break;
         case "r":
         case "R":
+          logFrontend("DEBUG", "Input", "Reload shortcut pressed");
           say("Reloading…");
           void load(true).then((g) => g && say(`${g.items.length} images`));
           break;
         case "Tab":
+          logFrontend("DEBUG", "Input", "Tab pressed to cycle gallery layout");
           cycleStyle();
           break;
         case "s":
         case "S":
+          logFrontend("DEBUG", "Input", "Settings shortcut pressed from gallery");
           void openSettings();
           break;
         default:

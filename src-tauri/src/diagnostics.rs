@@ -224,13 +224,16 @@ fn writer_loop(receiver: mpsc::Receiver<WriterCommand>, path: PathBuf) {
                 if file.is_none() {
                     file = open_log(&path);
                 }
-                if let Some(current) = file.as_mut() {
-                    if current.write_all(&line).is_ok() {
-                        file_size = file_size.saturating_add(line.len() as u64);
-                    } else {
-                        file = None;
-                        file_size = 0;
-                    }
+                let write_ok = if let Some(current) = file.as_mut() {
+                    current.write_all(&line).is_ok()
+                } else {
+                    false
+                };
+                if write_ok {
+                    file_size = file_size.saturating_add(line.len() as u64);
+                } else {
+                    file = None;
+                    file_size = 0;
                 }
             }
         }

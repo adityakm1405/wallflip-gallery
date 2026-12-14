@@ -43,7 +43,12 @@ export function DeveloperConsole() {
     let active = true;
     const listener = listen<DiagnosticLogEntry>("diagnostic-log", (event) => {
       if (!active) return;
-      setEntries((current) => mergeEntries(current, [event.payload]));
+      setEntries((current) => {
+        const last = current.length ? current[current.length - 1].id : 0;
+        return event.payload.id > last
+          ? [...current, event.payload].slice(-5000)
+          : mergeEntries(current, [event.payload]);
+      });
       setSelectedId((current) => current ?? event.payload.id);
     });
 

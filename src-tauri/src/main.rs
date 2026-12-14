@@ -544,11 +544,13 @@ fn start_timer(app: AppHandle, rx: mpsc::Receiver<u32>, initial_minutes: u32) {
 
 #[tauri::command]
 async fn get_gallery(app: AppHandle) -> Gallery {
+    log_event(&app, "TRACE", "Gallery", "get_gallery invoked", None);
     build_gallery(&app)
 }
 
 #[tauri::command]
 async fn reload_gallery(app: AppHandle) -> Gallery {
+    log_event(&app, "DEBUG", "Gallery", "Gallery reload requested", None);
     build_gallery(&app)
 }
 
@@ -631,26 +633,31 @@ async fn preview_transition(app: AppHandle, kind: Transition, ms: u32) -> Result
 
 #[tauri::command]
 fn transition_up(app: AppHandle) {
+    log_event(&app, "TRACE", "Transition", "Transition page reported up", None);
     transition::page_up(&app);
 }
 
 #[tauri::command]
 fn transition_ready(app: AppHandle) {
+    log_event(&app, "TRACE", "Transition", "Transition page reported ready", None);
     transition::page_ready(&app);
 }
 
 #[tauri::command]
 fn transition_painted(app: AppHandle) {
+    log_event(&app, "TRACE", "Transition", "Transition page reported painted", None);
     transition::page_painted(&app);
 }
 
 #[tauri::command]
 fn transition_failed(app: AppHandle) {
+    log_event(&app, "WARN", "Transition", "Transition page reported a load failure", None);
     transition::page_failed(&app);
 }
 
 #[tauri::command]
 fn transition_done(app: AppHandle) {
+    log_event(&app, "TRACE", "Transition", "Transition page reported completion", None);
     transition::page_done(&app);
 }
 
@@ -666,6 +673,7 @@ fn open_settings_cmd(app: AppHandle) {
 
 #[tauri::command]
 fn get_config(app: AppHandle) -> Config {
+    log_event(&app, "TRACE", "Settings", "get_config invoked", None);
     app.state::<AppState>().cfg.lock().unwrap().clone()
 }
 
@@ -773,7 +781,7 @@ fn get_autostart(app: AppHandle) -> bool {
 #[tauri::command]
 fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     let al = app.autolaunch();
-    let result = if enabled { al.enable() } else { al.disable() }.map_err(|e| e.to_string());
+    let result = (if enabled { al.enable() } else { al.disable() }).map_err(|e| e.to_string());
     match &result {
         Ok(()) => log_event(&app, "INFO", "Settings", if enabled { "Start with Windows enabled" } else { "Start with Windows disabled" }, None),
         Err(error) => log_event(&app, "ERROR", "Settings", "Could not update startup preference", Some(error.clone())),
@@ -839,6 +847,7 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("thumb", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let id = request.uri().path().trim_start_matches('/').to_string();
+            log_event(&app, "TRACE", "Thumbnails", "Thumbnail protocol request", Some(format!("id={id}")));
             let worker = app.clone();
             app.state::<AppState>().pool.spawn(move || {
                 let st = worker.state::<AppState>();
@@ -846,6 +855,9 @@ fn main() {
                 let bytes = path
                     .ok_or_else(|| "unknown image".to_string())
                     .and_then(|p| thumbs::thumbnail(&p, &st.cache_dir));
+                if let Err(error) = &bytes {
+                    log_event(&worker, "TRACE", "Thumbnails", "Thumbnail generation or cache read failed", Some(error.clone()));
+                }
                 let response = match bytes {
                     Ok(b) => Response::builder()
                         .status(200)
@@ -876,12 +888,16 @@ fn main() {
                     .unwrap_or(0)
             };
             let (w, h) = (num("w"), num("h"));
+            log_event(&app, "TRACE", "Thumbnails", "Full-size transition image requested", Some(format!("size_cap={}x{}", w, h)));
             let worker = app.clone();
             app.state::<AppState>().pool.spawn(move || {
                 let _ = &worker;
                 let bytes = path
                     .ok_or_else(|| "bad path".to_string())
                     .and_then(|p| thumbs::fullsize(&p, w, h));
+                if let Err(error) = &bytes {
+                    log_event(&worker, "WARN", "Thumbnails", "Could not prepare a transition image", Some(error.clone()));
+                }
                 let response = match bytes {
                     Ok(b) => Response::builder()
                         .status(200)

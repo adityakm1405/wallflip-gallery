@@ -204,7 +204,10 @@ export function Settings() {
 
   if (!cfg) return <div className="loading">Loading…</div>;
 
-  const set = <K extends keyof Config>(key: K, value: Config[K]) => setCfg({ ...cfg, [key]: value });
+  const set = <K extends keyof Config>(key: K, value: Config[K]) => {
+    logFrontend("DEBUG", "Settings", `Setting changed: ${String(key)}`);
+    setCfg({ ...cfg, [key]: value });
+  };
   const dirty = JSON.stringify(cfg) !== JSON.stringify(saved);
 
   const browse = async () => {
