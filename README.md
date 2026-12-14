@@ -209,36 +209,6 @@ Build outputs:
 - NSIS installer: `src-tauri/target/release/bundle/nsis/`
 - Portable executable: `src-tauri/target/release/wallflip.exe`
 
-### Project structure
-
-```text
-src/
-  lib/                 Typed Tauri API and frontend diagnostics
-  overlay/             Gallery UI, cards, grid and gallery layouts
-  settings/            Settings window and Developer Console
-  transition/          Animated transition page and effects
-src-tauri/src/
-  main.rs               App state, tray, shortcuts, windows and commands
-  diagnostics.rs        Bounded asynchronous diagnostic logging
-  desktop.rs            Windows desktop-layer attachment
-  wallpaper.rs          Native Windows wallpaper API and fallback
-  playlist.rs            Sequential, shuffle and no-repeat rotation
-  scan.rs                Wallpaper library scanning
-  thumbs.rs              Thumbnail generation and disk cache
-  transition.rs          Animation windows and transition orchestration
-docs/media/
-  Carousel.png          Carousel layout screenshot
-  Depth.png             Depth layout screenshot
-  Fan.png               Fan layout screenshot
-  Grid.png              Grid layout screenshot
-  Settings.png          Settings screenshot
-media/
-  Carousel.gif          Animated Carousel layout preview (30 FPS)
-  Depth.gif             Animated Depth layout preview (30 FPS)
-  Fan.gif               Animated Fan layout preview (30 FPS)
-  Grid.gif              Animated Grid layout preview (30 FPS)
-```
-
 ## Data locations
 
 | Data | Location |
