@@ -1,10 +1,10 @@
-import { openLogDirectory } from "../lib/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   clearDiagnosticLogs,
   exportDiagnosticLogs,
   getDiagnosticLogs,
+  openLogDirectory,
   setDeepDiagnostics,
 } from "../lib/api";
 import type { DiagnosticLevel, DiagnosticLogEntry, DiagnosticsSnapshot } from "../lib/api";
@@ -154,6 +154,14 @@ export function DeveloperConsole() {
     }
   };
 
+  const openLogFolder = async () => {
+    try {
+      await openLogDirectory();
+    } catch (error) {
+      setNotice("Could not open log folder: " + String(error));
+    }
+  };
+
   const clearLogs = async () => {
     if (!window.confirm("Clear the current diagnostic history and log files?")) return;
     setBusy(true);
@@ -258,7 +266,7 @@ export function DeveloperConsole() {
         <span>Session: {snapshot?.session_id ?? "loading…"}</span>
         <div className="console-log-location">
           <span title={snapshot?.log_file ?? ""}>Log file: {snapshot?.log_file ?? "loading…"}</span>
-          <button className="btn ghost" type="button" onClick={() => void openLogDirectory()}>Open folder</button>
+          <button className="btn ghost" type="button" onClick={() => void openLogFolder()}>Open folder</button>
         </div>
       </div>
       {notice && <div className="console-notice" role="status">{notice}</div>}

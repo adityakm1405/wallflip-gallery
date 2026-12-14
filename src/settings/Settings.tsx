@@ -5,7 +5,6 @@ import {
   getAutostart,
   getConfig,
   quitApp,
-  openLogDirectory,
   saveConfig,
   setAutostart,
 } from "../lib/api";
