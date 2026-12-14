@@ -11,7 +11,8 @@
 use std::ffi::c_void;
 
 /// Re-parents the window `hwnd` onto the desktop layer and shows it at the given screen
-/// rectangle (physical pixels). Errors leave the window top-level and untouched.
+/// rectangle (physical pixels). Returns whether DWM successfully cloaked this HWND. If attachment
+/// fails after its styles have changed, the caller must run `detach` before reusing or destroying it.
 #[cfg(windows)]
 pub fn attach(hwnd: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<bool, String> {
     imp::attach(hwnd, x, y, w, h)
