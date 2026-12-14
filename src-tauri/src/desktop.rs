@@ -76,7 +76,7 @@ mod imp {
         IsWindowVisible, SendMessageTimeoutW, SetLayeredWindowAttributes, SetParent,
         SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, GWL_STYLE, LWA_ALPHA, SMTO_NORMAL,
         SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME, WS_VISIBLE,
     };
 
     /// Explorer message that creates the separate wallpaper layer; `(0xD, 1)` is what Lively sends.
@@ -116,7 +116,7 @@ mod imp {
             let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
             // Do not mark the new child visible here. It must remain hidden until DWM has
             // accepted the cloak (or alpha-zero fallback) and SetWindowPos explicitly shows it.
-            let style = (style & !(WS_POPUP.0 | WS_CAPTION.0 | WS_THICKFRAME.0 | 0x1000_0000)) | WS_CHILD.0;
+            let style = (style & !(WS_POPUP.0 | WS_CAPTION.0 | WS_THICKFRAME.0 | WS_VISIBLE.0)) | WS_CHILD.0;
             SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
             let mut ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
             ex = (ex & !WS_EX_TOPMOST.0) | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0;
