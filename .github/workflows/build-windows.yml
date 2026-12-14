@@ -146,6 +146,7 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item src-tauri/target/release/bundle/nsis/*.exe out/
           Copy-Item src-tauri/target/release/wallflip.exe out/WallFlip-portable.exe
+          Copy-Item RELEASE-README.txt out/README.txt
           Get-ChildItem out | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4

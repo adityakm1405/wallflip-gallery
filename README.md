@@ -3,7 +3,13 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest public release: [v2.4.1](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.1)**
+**Latest public release: [v2.4.2](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.2)**
+
+## What's new in 2.4.2
+
+- **Fixed first-change desktop flicker:** newly attached animation windows are cloaked from DWM while Windows performs their initial desktop-layer composition. WallFlip reveals each window only after its page has painted and the desktop layer has settled, then starts the animation after a short additional settling period.
+- **Per-window cloak handling:** each monitor window is revealed and detached independently, avoiding shared cloak state across multi-monitor setups. If DWM refuses to cloak a window, WallFlip logs the fallback and uses the transparent attachment path.
+- **No startup layer added:** the fix runs only when a desktop-layer animation window is attached; it does not create a permanent animation layer at application startup.
 
 ## What's new in 2.4.1
 
@@ -83,7 +89,7 @@ The desktop drawing mode and performance safeguards are intentionally automatic.
 - The animation window stays on the Windows desktop layer, between the wallpaper and desktop icons. Desktop icons, normal windows and the taskbar remain visible and interactive above it.
 - Windows' actual wallpaper is changed underneath the animation. The transition layer remains in place until the new wallpaper has finished applying, preventing the previous image from briefly returning.
 - The seamless ending keeps the desktop wallpaper layer available rather than handing it back during the transition, avoiding a black frame at the end.
-- The animation window is made visible only after the images have painted and the WebView covers the full screen. It is attached while transparent so its initial black page is not exposed.
+- A newly attached desktop-layer animation window is cloaked from DWM while its first frame is composed. WallFlip reveals it only after the page has painted and the desktop layer has settled, then starts the animation after an additional settling interval. If DWM cloaking is unavailable, it falls back to a fully transparent attachment.
 - The permanent animation layer stays attached while WallFlip runs. A wallpaper change plays inside that layer while Windows' own wallpaper is updated silently underneath. Changes made elsewhere are detected within a few seconds.
 - In low-memory mode, a single existing wallpaper layer is reused where possible, duplicate preload references are skipped, and temporary animation pieces are collapsed after the transition. Static wallpaper layers do not keep an unnecessary compositor promotion.
 - Gallery pictures are released about 0.4 seconds after the gallery closes. They are loaded again when the gallery next opens.
@@ -141,7 +147,7 @@ Keep all six version fields identical for every release:
 
 Use a patch increase for fixes (for example, 2.4.1 → 2.4.2), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
 
-The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.1.
+The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.2.
 
 ## Data locations
 

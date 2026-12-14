@@ -36,6 +36,12 @@ static RUN: AtomicU32 = AtomicU32::new(0);
 const READY_TIMEOUT: Duration = Duration::from_secs(6);
 /// How long a shown window may take to paint both pictures once before we start anyway.
 const PAINT_TIMEOUT: Duration = Duration::from_millis(1500);
+/// A new desktop-layer window blinks the desktop until it has presented its first frame (2-3 frames, a little more
+/// when the browser has been idle). Its page has painted by then, but Windows has not shown it yet: waiting this
+/// long before revealing keeps the blink out of sight.
+const ATTACH_SETTLE: Duration = Duration::from_millis(150);
+/// ... and the same again before the animation starts, so it never begins on a frame that is still being presented
+const REVEAL_SETTLE: Duration = Duration::from_millis(150);
 /// Windows stay alive this long after their last use, then are destroyed to free memory.
 /// Seamless ending: how long the cover stays after the picture is re-applied, so Explorer has painted it
 /// underneath before the cover goes away.
@@ -660,8 +666,9 @@ fn play(
             let _ = app.emit_to(w.label.as_str(), "transition-show", ());
         }
         let _ = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)); // start anyway
-        // the windows were attached fully transparent (their page is black until it has painted): show them now
+        // the windows were attached hidden (their page is black until it has painted): show them now
         if layer == Layer::Desktop && !already {
+            std::thread::sleep(ATTACH_SETTLE);
             for w in &wins {
                 if let Some(win) = app.get_webview_window(&w.label) {
                     if let Ok(raw) = raw_hwnd(&win) {
@@ -682,6 +689,9 @@ fn play(
 
         // 3. change the real wallpaper NOW, hidden under the animation: Windows needs a moment to
         //    decode and fade, and that time is spent under cover instead of after the animation
+        if layer == Layer::Desktop && !already {
+            std::thread::sleep(REVEAL_SETTLE);
+        }
         let started = Instant::now();
         let result = std::thread::scope(|scope| {
             let setter = scope.spawn(|| if skip_set { Ok(()) } else { wallpaper::set(new, fit) });

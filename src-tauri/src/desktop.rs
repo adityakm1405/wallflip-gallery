@@ -31,8 +31,9 @@ pub fn release_layer() {
     imp::release_layer()
 }
 
-/// Makes the (attached, still see-through) window visible. `attach` leaves it fully transparent so that
-/// its not-yet-painted black page never shows; call this once the page has painted.
+/// Makes the (attached, still hidden) window visible. `attach` leaves it cloaked (or, if Windows refuses, fully
+/// transparent) so that its not-yet-painted black page never shows; call this once the page has painted and
+/// `ATTACH_SETTLE` has passed.
 #[cfg(windows)]
 pub fn reveal(hwnd: *mut c_void) {
     imp::reveal(hwnd)
@@ -64,9 +65,9 @@ pub fn attach(_hwnd: *mut c_void, _x: i32, _y: i32, _w: i32, _h: i32) -> Result<
 #[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
-    use std::sync::atomic::{AtomicBool, Ordering};
     use windows::core::{w, BOOL, PCWSTR};
     use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM};
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, FindWindowExW, FindWindowW, GetParent, GetWindowLongPtrW, GetWindowRect,
         IsWindowVisible, SendMessageTimeoutW, SetLayeredWindowAttributes, SetParent,
@@ -144,14 +145,31 @@ mod imp {
         }
     }
 
+    /// Cloaks or un-cloaks a window: DWM keeps composing it but does not show it. Returns false when Windows refused.
+    fn set_cloak(hwnd: HWND, on: bool) -> bool {
+        let value = BOOL(i32::from(on));
+        unsafe { DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &value as *const BOOL as *const c_void, std::mem::size_of::<BOOL>() as u32) }
+            .is_ok()
+    }
+
     pub fn reveal(raw: *mut c_void) {
         unsafe {
             // fails (harmlessly) for a window that is not layered (classic layout)
             let _ = SetLayeredWindowAttributes(HWND(raw), COLORREF(0), 255, LWA_ALPHA);
         }
+        // Cloaking is a per-HWND DWM attribute; always uncloak this window independently.
+        set_cloak(HWND(raw), false);
     }
 
     pub fn attach(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<(), String> {
+        let result = attach_inner(raw, x, y, w, h);
+        if result.is_err() {
+            set_cloak(HWND(raw), false);
+        }
+        result
+    }
+
+    fn attach_inner(raw: *mut c_void, x: i32, y: i32, w: i32, h: i32) -> Result<(), String> {
         let hwnd = HWND(raw);
         let progman = unsafe { FindWindowW(w!("Progman"), PCWSTR::null()) }
             .map_err(|_| "desktop window (Progman) not found".to_string())?;
@@ -171,6 +189,18 @@ mod imp {
         };
 
         make_child_style(hwnd, layered)?;
+        // Windows blinks the desktop for 2-3 frames until a *new* desktop-layer window has presented its first frame.
+        // Attached cloaked (composed by DWM but not shown) the window goes through that unseen; `reveal` shows it,
+        // some time after its page has painted. If cloaking is refused the window stays fully transparent instead.
+        let cloaked = set_cloak(hwnd, true);
+        if !cloaked {
+            eprintln!("wallflip: DWM cloaking was unavailable; using transparent attach fallback");
+        }
+        if cloaked && layered {
+            unsafe {
+                let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA); // visible the moment it is un-cloaked
+            }
+        }
         // The return value is the *previous* parent (null for a top-level window), so it says nothing
         // about success: verify with GetParent instead.
         unsafe {
@@ -195,6 +225,8 @@ mod imp {
 
     pub fn detach(raw: *mut c_void) {
         let hwnd = HWND(raw);
+        // Always clear the cloak on this HWND; other monitors may have different DWM results.
+        set_cloak(hwnd, false);
         unsafe {
             let _ = SetWindowPos(
                 hwnd,
