@@ -1,17 +1,17 @@
-WALLFLIP GALLERY 2.4.2
+WALLFLIP GALLERY 2.4.3
 ======================
 
 Windows 11 wallpaper switcher with a full-screen animated gallery.
 
 RELEASE CONTENTS
 ----------------
-- WallFlip_2.4.2_x64-setup.exe  - Per-user Windows installer.
+- WallFlip_2.4.3_x64-setup.exe  - Per-user Windows installer.
 - WallFlip-portable.exe        - Standalone executable; no installer required.
 - README.txt                   - This file.
 
 INSTALLER
 ---------
-1. Download and run WallFlip_2.4.2_x64-setup.exe.
+1. Download and run WallFlip_2.4.3_x64-setup.exe.
 2. Follow the setup prompts. WallFlip installs for the current Windows user.
 3. Launch WallFlip from the Start menu or its installed shortcut.
 4. Select your wallpaper folder in Settings.
@@ -27,16 +27,23 @@ DEFAULT CONTROLS
 Alt+W          Open or close the wallpaper gallery.
 Alt+Shift+W    Apply the next wallpaper.
 
-FIXED IN 2.4.2
---------------
-- Fixes the brief black desktop flicker when a new desktop-layer animation window is
-  attached, including the first animated wallpaper change after startup.
-- Uses DWM cloaking while Windows performs the new window's initial desktop composition.
-  The window is revealed after its page has painted and the desktop layer has settled;
-  the animation begins after a further settling interval.
-- Handles cloak state independently for each monitor window. If DWM refuses to cloak
-  a window, WallFlip falls back to transparent attachment.
-- Does not create a permanent animation window at application startup.
+IMPROVED IN 2.4.3
+-----------------
+- Newly attached desktop-layer animation windows remain hidden while WallFlip establishes
+  DWM cloaking or the raised-desktop layered alpha-zero fallback. The window is shown only
+  after the protection step is ready, reducing the chance of exposing an unpainted frame.
+- If desktop-layer attachment fails partway through, WallFlip attempts to hide and detach
+  the modified window and restore its normal top-level style before using the ordinary
+  Windows wallpaper-change fallback.
+- DWM cloak results remain tracked independently for each monitor. When DWM cloaking is
+  unavailable, the raised-desktop layout can use layered transparency; the classic
+  WorkerW layout skips the animation and changes the wallpaper normally.
+
+RETAINED FROM 2.4.2
+------------------
+- DWM cloaking protects the first composition of newly attached animation windows.
+- Each monitor window is revealed and detached independently.
+- No permanent animation window is created at application startup.
 
 REQUIREMENTS
 ------------

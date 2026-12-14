@@ -3,7 +3,13 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest public release: [v2.4.2](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.2)**
+**Latest public release: [v2.4.3](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.3)**
+
+## What's new in 2.4.3
+
+- **Keep new desktop windows hidden until protected:** a newly attached animation window no longer receives the visible style before DWM cloaking or the layered alpha-zero fallback is established. WallFlip shows it explicitly only after the protection step is ready, preventing an unpainted first frame from being exposed during attachment.
+- **Clean up failed attachments:** if a desktop-layer attachment step fails after the window has been modified, WallFlip attempts to hide it, clear its cloak, detach it and restore its normal top-level style before using the ordinary Windows wallpaper-change fallback.
+- **Preserve per-monitor protection:** each animation window retains its own DWM cloak result. The raised-desktop layout can use layered transparency when DWM refuses cloaking; the classic WorkerW layout skips the animation and changes the wallpaper normally when it cannot be safely cloaked.
 
 ## What's new in 2.4.2
 
@@ -89,7 +95,7 @@ The desktop drawing mode and performance safeguards are intentionally automatic.
 - The animation window stays on the Windows desktop layer, between the wallpaper and desktop icons. Desktop icons, normal windows and the taskbar remain visible and interactive above it.
 - Windows' actual wallpaper is changed underneath the animation. The transition layer remains in place until the new wallpaper has finished applying, preventing the previous image from briefly returning.
 - The seamless ending keeps the desktop wallpaper layer available rather than handing it back during the transition, avoiding a black frame at the end.
-- A newly attached desktop-layer animation window is cloaked from DWM while its first frame is composed. WallFlip reveals it only after the page has painted and the desktop layer has settled, then starts the animation after an additional settling interval. If DWM cloaking is unavailable, the raised-desktop layered path stays transparent until reveal. The classic WorkerW path skips the animation and uses the normal wallpaper-change fallback rather than showing an unprotected window.
+- A newly attached desktop-layer animation window stays hidden while WallFlip establishes DWM cloaking or the raised-desktop layered transparency fallback. It is shown only after the protection step is ready, then revealed after its page has painted and the desktop layer has settled. If attachment fails partway through, WallFlip attempts to hide and detach the modified window before falling back to the normal wallpaper change. If DWM cloaking is unavailable, the raised-desktop layered path stays transparent until reveal; the classic WorkerW path skips the animation and uses the normal wallpaper-change fallback rather than showing an unprotected window.
 - The permanent animation layer stays attached while WallFlip runs. A wallpaper change plays inside that layer while Windows' own wallpaper is updated silently underneath. Changes made elsewhere are detected within a few seconds.
 - In low-memory mode, a single existing wallpaper layer is reused where possible, duplicate preload references are skipped, and temporary animation pieces are collapsed after the transition. Static wallpaper layers do not keep an unnecessary compositor promotion.
 - Gallery pictures are released about 0.4 seconds after the gallery closes. They are loaded again when the gallery next opens.
@@ -145,9 +151,9 @@ Keep all six version fields identical for every release:
 - src-tauri/Cargo.toml and the wallflip package entry in src-tauri/Cargo.lock
 - src-tauri/tauri.conf.json
 
-Use a patch increase for fixes (for example, 2.4.1 → 2.4.2), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
+Use a patch increase for fixes (for example, 2.4.2 → 2.4.3), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
 
-The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.2.
+The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.3.
 
 ## Data locations
 
