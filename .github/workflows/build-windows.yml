@@ -5,11 +5,11 @@ concurrency:
   group: wallflip-${{ github.workflow }}-${{ github.ref }}-ci-v2
   cancel-in-progress: true
 
-# Build Windows artifacts on the stable branch and the optimization branch.
+# Build Windows artifacts on main and the optimization / feature branches.
 # A release is published only by an explicit release: commit on main or manual dispatch.
 on:
   push:
-    branches: [main, "optimization/**"]
+    branches: [main, "optimization/**", "feature/**"]
     paths:
       - ".github/workflows/build-windows.yml"
       - "src/**"
