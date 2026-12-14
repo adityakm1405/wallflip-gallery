@@ -9,6 +9,7 @@
 
 mod config;
 mod desktop;
+mod diagnostics;
 mod focus;
 mod memory;
 mod playlist;
@@ -51,6 +52,7 @@ const TOGGLE_GRACE: Duration = Duration::from_millis(250);
 
 struct AppState {
     cfg: Mutex<Config>,
+    diagnostics: diagnostics::Diagnostics,
     cfg_path: PathBuf,
     cache_dir: PathBuf,
     playlist: Mutex<Playlist>,
@@ -80,6 +82,10 @@ struct AppState {
     pool: rayon::ThreadPool,
 }
 
+pub(crate) fn log_event(app: &AppHandle, level: &str, category: &str, message: &str, details: Option<String>) {
+    app.state::<AppState>().diagnostics.log(level, category, message, details);
+}
+
 fn seed() -> u64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     let t = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
@@ -100,6 +106,7 @@ enum Rescan {
 }
 
 fn rescan(app: &AppHandle, how: Rescan) {
+    log_event(app, "TRACE", "Library", "rescan entered", None);
     let st = app.state::<AppState>();
     let (folder, recursive, exts) = {
         let c = st.cfg.lock().unwrap();
@@ -117,7 +124,9 @@ fn rescan(app: &AppHandle, how: Rescan) {
         }
         pl.files().iter().map(|p| (thumbs::id_for(p), p.clone())).collect()
     };
+    let count = index.len();
     *st.index.lock().unwrap() = index;
+    log_event(app, "INFO", "Library", &format!("Library scan completed: {count} images indexed"), None);
 }
 
 /// Tells the playlist which wallpaper Windows is showing right now (it may have
@@ -134,6 +143,7 @@ fn sync_current(st: &AppState) -> Option<PathBuf> {
 /// Pre-builds thumbnails around the current wallpaper on one pool thread, so the
 /// first gallery open is instant.
 fn prewarm(app: &AppHandle) {
+    log_event(app, "TRACE", "Thumbnails", "thumbnail prewarm entered", None);
     let st = app.state::<AppState>();
     let files: Vec<PathBuf> = {
         let pl = st.playlist.lock().unwrap();
@@ -146,6 +156,7 @@ fn prewarm(app: &AppHandle) {
         all.iter().skip(from).take(25).cloned().collect()
     };
     let cache = st.cache_dir.clone();
+    log_event(app, "DEBUG", "Thumbnails", &format!("Prewarming up to {} nearby thumbnails", files.len()), None);
     st.pool.spawn(move || {
         for f in files {
             let _ = thumbs::thumbnail(&f, &cache);
@@ -187,12 +198,14 @@ fn build_gallery(app: &AppHandle) -> Gallery {
         })
         .collect();
     let current = current.filter(|id| items.iter().any(|i| &i.id == id));
+    log_event(app, "DEBUG", "Gallery", &format!("Gallery data ready: {} wallpapers", items.len()), None);
     Gallery { items, current, folder, style }
 }
 
 /// Instantly applies the next/previous wallpaper using the configured cycle mode.
 /// `over` replaces the configured animation (auto-change and the settings preview use it).
 fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Result<(), String> {
+    log_event(app, "INFO", "Wallpaper", if forward { "Next wallpaper requested" } else { "Previous wallpaper requested" }, None);
     let st = app.state::<AppState>();
     let (fit, has_folder, (kind, ms)) = {
         let c = st.cfg.lock().unwrap();
@@ -218,12 +231,15 @@ fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Res
             if forward { pl.next() } else { pl.prev() }
         };
         let Some(path) = pick else { return Ok(()) }; // start of history
+        let wallpaper_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         match transition::apply(app, &path, fit, kind, ms, false) {
             Ok(()) => {
+                log_event(app, "INFO", "Wallpaper", &format!("Wallpaper applied successfully: {wallpaper_name}"), None);
                 failure = None;
                 break;
             }
             Err(e) => {
+                log_event(app, "ERROR", "Wallpaper", &format!("Wallpaper change failed: {wallpaper_name}"), Some(e.clone()));
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 failure = Some(format!("Could not set \"{name}\": {e}"));
                 // an animation already played for this file: don't replay six more for the next ones
@@ -246,8 +262,13 @@ fn cycle(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) -> Res
 /// Runs a cycle off the UI thread and surfaces failures or animation fallbacks in the tray tooltip.
 fn cycle_async(app: &AppHandle, forward: bool, over: Option<(Transition, u32)>) {
     let app = app.clone();
+    log_event(&app, "DEBUG", "Wallpaper", "Queued wallpaper cycle worker", None);
     tauri::async_runtime::spawn_blocking(move || {
         let result = cycle(&app, forward, over);
+        match &result {
+            Ok(()) => log_event(&app, "DEBUG", "Wallpaper", "Wallpaper cycle worker completed", None),
+            Err(error) => log_event(&app, "ERROR", "Wallpaper", "Wallpaper cycle worker failed", Some(error.clone())),
+        }
         let warning = take_transition_warning(&app);
         let tip = match result {
             Ok(()) => tooltip(&app, warning.as_deref()),
@@ -312,7 +333,11 @@ fn hotkeys_locked(app: &AppHandle) -> bool {
 }
 
 fn show_overlay(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("main") else { return };
+    log_event(app, "INFO", "Gallery", "Gallery open requested", None);
+    let Some(win) = app.get_webview_window("main") else {
+        log_event(app, "ERROR", "Gallery", "Main gallery window is unavailable", None);
+        return;
+    };
     // cover the monitor the mouse is on
     if let Ok(pos) = app.cursor_position() {
         if let Ok(Some(m)) = app.monitor_from_point(pos.x, pos.y) {
@@ -329,7 +354,11 @@ fn show_overlay(app: &AppHandle) {
     // picture); while it is, our input state is tied to Explorer's and keystrokes would go to the desktop
     transition::release_now(app);
     st.hide_seq.fetch_add(1, Ordering::SeqCst); // cancels the pending hide of a closing animation
-    let _ = win.show();
+    if let Err(error) = win.show() {
+        log_event(app, "ERROR", "Gallery", "Could not show gallery window", Some(error.to_string()));
+    } else {
+        log_event(app, "INFO", "Gallery", "Gallery opened", None);
+    }
     let _ = win.set_ignore_cursor_events(false); // after show(): the GTK backend has no native window before that
     focus_window(app, win.clone());
     let _ = app.emit_to("main", "overlay-shown", ());
@@ -379,6 +408,7 @@ fn st_open(win: &tauri::WebviewWindow) -> bool {
 pub(crate) fn hide_overlay_now(app: &AppHandle) {
     let st = app.state::<AppState>();
     if st.overlay_open.swap(false, Ordering::SeqCst) {
+        log_event(app, "INFO", "Gallery", "Gallery close requested", None);
         *st.hidden_at.lock().unwrap() = Instant::now();
         // the page plays its opening animation backwards; only then is the window really hidden
         let _ = app.emit_to("main", "overlay-hidden", ());
@@ -428,6 +458,7 @@ fn toggle_overlay(app: &AppHandle) {
 
 /// Settings window is created on demand and destroyed on close, so it costs no memory while closed.
 fn open_settings(app: &AppHandle) {
+    log_event(app, "INFO", "Settings", "Settings window requested", None);
     hide_overlay_now(app);
     let app = app.clone();
     // building windows must not happen on the event-loop thread on Windows
@@ -465,6 +496,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
     gs.unregister_all().map_err(|e| e.to_string())?;
     gs.on_shortcut(gallery, |app, _, ev| {
         if ev.state() == ShortcutState::Pressed {
+            log_event(app, "DEBUG", "Input", "Gallery shortcut pressed", None);
             focus::mask_alt_tap();
             if !hotkeys_locked(app) {
                 toggle_overlay(app);
@@ -474,6 +506,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
     .map_err(|_| format!("{} is already used by another program.", cfg.gallery_hotkey))?;
     gs.on_shortcut(quick, |app, _, ev| {
         if ev.state() == ShortcutState::Pressed {
+            log_event(app, "DEBUG", "Input", "Next-wallpaper shortcut pressed", None);
             focus::mask_alt_tap();
             if !hotkeys_locked(app) {
                 cycle_async(app, true, None);
@@ -481,6 +514,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
         }
     })
     .map_err(|_| format!("{} is already used by another program.", cfg.cycle_hotkey))?;
+    log_event(app, "INFO", "Input", "Global shortcuts registered", Some(format!("gallery={}, next={}", cfg.gallery_hotkey, cfg.cycle_hotkey)));
     Ok(())
 }
 
@@ -527,6 +561,8 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         (path, c.fit, c.transition, c.transition_ms)
     };
     let path = path.ok_or_else(|| "That image is gone — press R to reload.".to_string())?;
+    let wallpaper_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    log_event(&app, "INFO", "Wallpaper", &format!("Wallpaper change requested: {wallpaper_name}"), Some(format!("transition={}, duration={}ms, fit={:?}", kind.key(), ms, fit)));
     // The gallery is closed by the animation code once the animation window is in place and painted:
     // putting that window on the desktop makes the desktop blink for a frame or two, which must happen
     // while the gallery still covers the screen, not on the bare desktop.
@@ -537,6 +573,7 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     match res {
         Ok(()) => {
+            log_event(&app, "INFO", "Wallpaper", &format!("Wallpaper command completed: {wallpaper_name}"), None);
             let warning = take_transition_warning(&app);
             let tip = tooltip(&app, warning.as_deref());
             if let Some(tray) = app.tray_by_id("tray") {
@@ -546,6 +583,7 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
             Ok(())
         }
         Err(e) => {
+            log_event(&app, "ERROR", "Wallpaper", &format!("Wallpaper command failed: {wallpaper_name}"), Some(e.clone()));
             show_overlay(&app);
             Err(format!("Could not set wallpaper: {e}"))
         }
@@ -633,6 +671,7 @@ fn get_config(app: AppHandle) -> Config {
 
 #[tauri::command]
 async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
+    log_event(&app, "INFO", "Settings", "Saving settings", None);
     let mut new = config;
     new.normalize()?;
     if let Some(f) = &new.folder {
@@ -673,7 +712,41 @@ async fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
         let _ = tray.set_tooltip(Some(tooltip(&app, None)));
     }
     let _ = app.emit("config-changed", ());
+    log_event(&app, "INFO", "Settings", "Settings saved successfully", None);
     Ok(())
+}
+
+
+#[tauri::command]
+fn get_diagnostics(app: AppHandle) -> diagnostics::DiagnosticsSnapshot {
+    app.state::<AppState>().diagnostics.snapshot()
+}
+
+#[tauri::command]
+fn export_diagnostics(app: AppHandle) -> String {
+    app.state::<AppState>().diagnostics.export_jsonl()
+}
+
+#[tauri::command]
+fn clear_diagnostics(app: AppHandle) {
+    app.state::<AppState>().diagnostics.clear();
+}
+
+#[tauri::command]
+fn set_deep_diagnostics(app: AppHandle, enabled: bool) {
+    app.state::<AppState>().diagnostics.set_deep_enabled(enabled);
+}
+
+#[tauri::command]
+fn frontend_log(app: AppHandle, level: String, category: String, message: String, details: Option<String>) {
+    let level = match level.to_ascii_uppercase().as_str() {
+        "TRACE" => "TRACE",
+        "DEBUG" => "DEBUG",
+        "WARN" | "WARNING" => "WARN",
+        "ERROR" => "ERROR",
+        _ => "INFO",
+    };
+    log_event(&app, level, &category, &message, details);
 }
 
 #[tauri::command]
@@ -700,11 +773,17 @@ fn get_autostart(app: AppHandle) -> bool {
 #[tauri::command]
 fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     let al = app.autolaunch();
-    if enabled { al.enable() } else { al.disable() }.map_err(|e| e.to_string())
+    let result = if enabled { al.enable() } else { al.disable() }.map_err(|e| e.to_string());
+    match &result {
+        Ok(()) => log_event(&app, "INFO", "Settings", if enabled { "Start with Windows enabled" } else { "Start with Windows disabled" }, None),
+        Err(error) => log_event(&app, "ERROR", "Settings", "Could not update startup preference", Some(error.clone())),
+    }
+    result
 }
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
+    log_event(&app, "INFO", "Application", "Quit requested from Settings", None);
     app.exit(0);
 }
 
@@ -838,6 +917,11 @@ fn main() {
             choose_folder,
             get_autostart,
             set_autostart,
+            get_diagnostics,
+            export_diagnostics,
+            clear_diagnostics,
+            set_deep_diagnostics,
+            frontend_log,
             quit_app,
         ])
         .on_window_event(|window, event| {
@@ -856,6 +940,8 @@ fn main() {
             let handle = app.handle().clone();
             let cfg_path = app.path().app_config_dir()?.join("config.json");
             let cache_dir = app.path().app_local_data_dir()?.join("thumbs");
+            let log_dir = app.path().app_local_data_dir()?.join("logs");
+            let diagnostics = diagnostics::Diagnostics::new(handle.clone(), log_dir);
             let (cfg, warning) = Config::load(&cfg_path);
 
             let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(2, 4);
@@ -867,6 +953,7 @@ fn main() {
 
             app.manage(AppState {
                 cfg: Mutex::new(cfg.clone()),
+                diagnostics: diagnostics.clone(),
                 cfg_path,
                 cache_dir: cache_dir.clone(),
                 playlist: Mutex::new(Playlist::new(cfg.mode, seed())),
@@ -886,6 +973,10 @@ fn main() {
                 pool,
             });
 
+            log_event(&handle, "INFO", "Application", "WallFlip started", Some(format!("version={}, process_id={}", env!("CARGO_PKG_VERSION"), std::process::id())));
+            if let Some(message) = warning.as_deref() {
+                log_event(&handle, "WARN", "Configuration", "Configuration could not be loaded cleanly", Some(message.to_string()));
+            }
             // The main gallery starts hidden. Honour the opt-in low-memory preference.
             memory::set_gallery_memory_level(&handle, cfg.gallery_low_memory_when_hidden);
 

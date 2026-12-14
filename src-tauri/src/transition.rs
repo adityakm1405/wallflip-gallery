@@ -289,11 +289,23 @@ fn raw_hwnd(_win: &WebviewWindow) -> Result<*mut std::ffi::c_void, String> {
 
 /// Moves a ready window into place and shows it.
 fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<bool, String> {
+    crate::log_event(app, "TRACE", "Desktop", &format!("Attaching transition window for {}", w.label), Some(format!("monitor={}x{} at {},{}", w.mon.w, w.mon.h, w.mon.x, w.mon.y)));
     let win = app.get_webview_window(&w.label).ok_or("transition window vanished")?;
     match layer {
         Layer::Desktop => {
             let _ = win.set_size(PhysicalSize::new(w.mon.w, w.mon.h)); // no-op when already that size
-            desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32)
+            match desktop::attach(raw_hwnd(&win)?, w.mon.x, w.mon.y, w.mon.w as i32, w.mon.h as i32) {
+                Ok(cloaked) => {
+                    crate::log_event(app, if cloaked { "INFO" } else { "WARN" }, "Desktop",
+                        if cloaked { "Desktop window attached and DWM-cloaked" } else { "Desktop window attached using layered transparency fallback" },
+                        Some(format!("window={}, monitor={}x{} at {},{}", w.label, w.mon.w, w.mon.h, w.mon.x, w.mon.y)));
+                    Ok(cloaked)
+                }
+                Err(error) => {
+                    crate::log_event(app, "ERROR", "Desktop", "Desktop window attachment failed", Some(format!("window={}, error={error}", w.label)));
+                    Err(error)
+                }
+            }
         }
         Layer::Top => {
             win.set_position(PhysicalPosition::new(w.work.x, w.work.y)).map_err(|e| e.to_string())?;
@@ -309,6 +321,7 @@ fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<bool, String> {
 /// Removes the animation from the screen. Desktop layer: raw Win32 detach (see `desktop::detach`) and
 /// give Explorer's wallpaper layer back; top layer: ordinary hide. The page frees its textures afterwards.
 fn hide_all(app: &AppHandle, wins: &[Win], layer: Layer) {
+    crate::log_event(app, "DEBUG", "Desktop", "Hiding and detaching transition windows", Some(format!("windows={}, layer={:?}", wins.len(), layer)));
     for w in wins {
         if let Some(win) = app.get_webview_window(&w.label) {
             match layer {
@@ -433,6 +446,8 @@ pub fn start_reaper(app: AppHandle) {
 /// `close_gallery`: close the gallery overlay as soon as the animation is on screen (or right before a plain
 /// change), so the desktop work needed to start the animation happens underneath the gallery.
 pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, close_gallery: bool) -> Result<(), String> {
+    let started_at = Instant::now();
+    crate::log_event(app, "TRACE", "Transition", "transition::apply entered", None);
     let st = app.state::<AppState>();
     // one change at a time: a second hotkey press waits for the running animation
     let _turn = st.apply_lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -449,6 +464,8 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     };
     let mut kind = resolve(kind);
     let mut ms = ms;
+    let wallpaper_name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    crate::log_event(app, "INFO", "Transition", &format!("Transition started for {wallpaper_name}"), Some(format!("effect={}, duration={}ms, fit={:?}, layer={:?}, persistent={persistent}", kind.key(), ms, fit, layer)));
     let mut fallback_reason: Option<String> = None;
     if persistent && kind == Transition::Native {
         // the permanent layer must show every change, including the timed ones: a short fade
@@ -466,8 +483,15 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
             }
             if !same(&old, path) {
                 match play(app, &old, path, fit, kind, ms, hold, layer, &guard, close_gallery, persistent, false) {
-                    Ok(result) => return result,
+                    Ok(result) => {
+                        match &result {
+                            Ok(()) => crate::log_event(app, "INFO", "Transition", "Animated transition completed", Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis()))),
+                            Err(error) => crate::log_event(app, "ERROR", "Transition", "Wallpaper setter failed after animation", Some(error.clone())),
+                        }
+                        return result;
+                    }
                     Err(error) => {
+                        crate::log_event(app, "WARN", "Transition", "Animated transition unavailable; using normal wallpaper change", Some(error.clone()));
                         if close_gallery {
                             crate::hide_overlay_now(app);
                         }
@@ -486,7 +510,12 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     }
     // A plain change must not leave a permanent cover showing the old picture.
     detach_locked(app);
+    crate::log_event(app, "DEBUG", "Wallpaper", "Applying wallpaper through the Windows wallpaper API", Some(wallpaper_name.clone()));
     let result = wallpaper::set(path, fit);
+    match &result {
+        Ok(()) => crate::log_event(app, "INFO", "Wallpaper", "Windows wallpaper API completed successfully", Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis()))),
+        Err(error) => crate::log_event(app, "ERROR", "Wallpaper", "Windows wallpaper API failed", Some(error.clone())),
+    }
     if result.is_ok() && fallback_reason.is_some() {
         let warning = "Animated transition unavailable; wallpaper changed normally.".to_string();
         *st.transition_warning.lock().unwrap() = Some(warning.clone());
@@ -617,8 +646,10 @@ fn play(
     let (tx, rx) = mpsc::channel();
     *st.trans_tx.lock().unwrap() = Some(tx);
 
+    crate::log_event(app, "DEBUG", "Transition", "Preparing transition pool and pages", Some(format!("old={}, new={}", old.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), new.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())));
     let outcome = (|| -> Result<(Vec<Win>, Result<(), String>, Instant, u64), String> {
-        let (wins, _) = ensure_pool(app, &rx, layer)?;
+        let (wins, created) = ensure_pool(app, &rx, layer)?;
+        crate::log_event(app, "DEBUG", "Transition", &format!("Transition pool ready: {} monitor windows", wins.len()), Some(format!("new_pool={created}")));
         let generation = {
             let mut g = st.anim.lock().unwrap();
             let p = g.as_mut().ok_or("transition windows missing")?;
@@ -653,7 +684,11 @@ fn play(
             };
             app.emit_to(w.label.as_str(), "transition-load", &job).map_err(|e| e.to_string())?;
         }
-        wait_for(&rx, wins.len(), READY_TIMEOUT, |m| matches!(m, Msg::Ready))?;
+        if let Err(error) = wait_for(&rx, wins.len(), READY_TIMEOUT, |m| matches!(m, Msg::Ready)) {
+            crate::log_event(app, "ERROR", "Transition", "Transition pages did not become ready", Some(error.clone()));
+            return Err(error);
+        }
+        crate::log_event(app, "DEBUG", "Transition", "All transition pages reported ready", None);
 
         // 2. put the windows in place, let them paint both pictures once. A permanent layer is in place already.
         let already = persistent && st.anim.lock().unwrap().as_ref().is_some_and(|p| p.attached);
@@ -668,7 +703,11 @@ fn play(
         for w in &wins {
             let _ = app.emit_to(w.label.as_str(), "transition-show", ());
         }
-        let _ = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)); // start anyway
+        if let Err(error) = wait_for(&rx, wins.len(), PAINT_TIMEOUT, |m| matches!(m, Msg::Painted)) {
+            crate::log_event(app, "WARN", "Transition", "Transition paint acknowledgement timed out; continuing", Some(error));
+        } else {
+            crate::log_event(app, "DEBUG", "Transition", "All transition pages painted", None);
+        }
         // the windows were attached hidden (their page is black until it has painted): show them now
         if layer == Layer::Desktop && !already {
             std::thread::sleep(ATTACH_SETTLE);
@@ -677,7 +716,11 @@ fn play(
                     .get_webview_window(&w.label)
                     .ok_or_else(|| format!("transition window {} vanished before reveal", w.label))?;
                 let raw = raw_hwnd(&win)?;
-                desktop::reveal(raw, was_cloaked)?;
+                if let Err(error) = desktop::reveal(raw, was_cloaked) {
+                    crate::log_event(app, "ERROR", "Desktop", "Desktop window reveal failed", Some(format!("window={}, error={error}", w.label)));
+                    return Err(error);
+                }
+                crate::log_event(app, "INFO", "Desktop", "Desktop window revealed after page paint", Some(format!("window={}, previously_cloaked={was_cloaked}", w.label)));
             }
             if persistent {
                 if let Some(p) = st.anim.lock().unwrap().as_mut() {
@@ -707,6 +750,7 @@ fn play(
             });
             setter.join().unwrap_or_else(|_| Err("wallpaper thread crashed".into()))
         });
+        crate::log_event(app, "DEBUG", "Transition", "Transition animation sequence finished", Some(format!("elapsed={}ms", started.elapsed().as_millis())));
         Ok((wins, result, started, generation))
     })();
 
@@ -714,6 +758,7 @@ fn play(
 
     match outcome {
         Err(e) => {
+            crate::log_event(app, "ERROR", "Transition", "Transition setup or animation failed", Some(e.clone()));
             // nothing was changed: remove whatever is showing
             let wins = st.anim.lock().unwrap().as_mut().map(|p| {
                 p.busy = false;
