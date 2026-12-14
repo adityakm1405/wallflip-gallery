@@ -65,6 +65,7 @@ pub fn attach(_hwnd: *mut c_void, _x: i32, _y: i32, _w: i32, _h: i32) -> Result<
 #[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use windows::core::{w, BOOL, PCWSTR};
     use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM};
     use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
