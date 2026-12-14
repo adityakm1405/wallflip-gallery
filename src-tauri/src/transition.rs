@@ -288,7 +288,7 @@ fn raw_hwnd(_win: &WebviewWindow) -> Result<*mut std::ffi::c_void, String> {
 }
 
 /// Moves a ready window into place and shows it.
-fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<(), String> {
+fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<bool, String> {
     let win = app.get_webview_window(&w.label).ok_or("transition window vanished")?;
     match layer {
         Layer::Desktop => {
@@ -301,7 +301,7 @@ fn place(app: &AppHandle, w: &Win, layer: Layer) -> Result<(), String> {
             win.show().map_err(|e| e.to_string())?;
             // after show(): the GTK backend has no native window to configure before that
             let _ = win.set_ignore_cursor_events(true);
-            Ok(())
+            Ok(false)
         }
     }
 }
@@ -657,9 +657,12 @@ fn play(
 
         // 2. put the windows in place, let them paint both pictures once. A permanent layer is in place already.
         let already = persistent && st.anim.lock().unwrap().as_ref().is_some_and(|p| p.attached);
+        // Keep the DWM cloak result for each HWND separately. A monitor may use the layered
+        // alpha fallback while another successfully uses DWM cloaking.
+        let mut cloak_states = Vec::with_capacity(wins.len());
         if !already {
             for w in &wins {
-                place(app, w, layer)?;
+                cloak_states.push(place(app, w, layer)?);
             }
         }
         for w in &wins {
@@ -669,12 +672,12 @@ fn play(
         // the windows were attached hidden (their page is black until it has painted): show them now
         if layer == Layer::Desktop && !already {
             std::thread::sleep(ATTACH_SETTLE);
-            for w in &wins {
-                if let Some(win) = app.get_webview_window(&w.label) {
-                    if let Ok(raw) = raw_hwnd(&win) {
-                        desktop::reveal(raw);
-                    }
-                }
+            for (w, was_cloaked) in wins.iter().zip(cloak_states.iter().copied()) {
+                let win = app
+                    .get_webview_window(&w.label)
+                    .ok_or_else(|| format!("transition window {} vanished before reveal", w.label))?;
+                let raw = raw_hwnd(&win)?;
+                desktop::reveal(raw, was_cloaked)?;
             }
             if persistent {
                 if let Some(p) = st.anim.lock().unwrap().as_mut() {
