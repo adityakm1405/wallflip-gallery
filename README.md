@@ -125,7 +125,7 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 ## Settings
 
 <p align="center">
-  <img src="media/settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+  <img src="docs/media/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive navigation sidebar. Its main sections cover:
@@ -226,16 +226,17 @@ src-tauri/src/
   scan.rs                Wallpaper library scanning
   thumbs.rs              Thumbnail generation and disk cache
   transition.rs          Animation windows and transition orchestration
+docs/media/
+  Carousel.png          Carousel layout screenshot
+  Depth.png             Depth layout screenshot
+  Fan.png               Fan layout screenshot
+  Grid.png              Grid layout screenshot
+  Settings.png          Settings screenshot
 media/
   Carousel.gif          Animated Carousel layout preview (30 FPS)
   Depth.gif             Animated Depth layout preview (30 FPS)
   Fan.gif               Animated Fan layout preview (30 FPS)
   Grid.gif              Animated Grid layout preview (30 FPS)
-  carousel.png          Carousel layout screenshot
-  depth.png             Depth layout screenshot
-  fan.png               Fan layout screenshot
-  grid.png              Grid layout screenshot
-  settings.png          Settings screenshot
 ```
 
 ## Data locations
