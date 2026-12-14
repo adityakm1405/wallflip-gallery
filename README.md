@@ -24,42 +24,36 @@
 
 ## Preview
 
-WallFlip turns a folder of wallpapers into an interactive, full-screen gallery. Browse your collection with animated card layouts, preview the next image, and apply it without leaving the desktop. The screenshots below are stored in the repository's `media/` folder.
-
-<p align="center">
-  <img src="media/grid.png" width="100%" alt="WallFlip wallpaper gallery in Grid layout" />
-</p>
-
-## Gallery layouts
-
-Switch layouts from the gallery with **Tab**. Random chooses a different layout when the gallery opens.
+WallFlip's gallery layouts are best experienced in motion. The four 30 FPS GIFs below show how each layout presents and navigates your wallpaper collection. All previews are stored in the repository's root-level `media/` folder.
 
 <table>
   <tr>
     <td align="center" width="50%">
       <strong>Carousel</strong><br />
-      <img src="media/carousel.png" width="100%" alt="WallFlip Carousel layout" />
-      <sub>One focused card with neighbouring wallpapers on either side.</sub>
+      <img src="media/Carousel.gif" width="100%" alt="Animated preview of the WallFlip Carousel layout" />
+      <sub>One focused wallpaper with neighbouring cards arranged on either side.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Depth</strong><br />
-      <img src="media/depth.png" width="100%" alt="WallFlip Depth layout" />
-      <sub>Layered cards recede into the background.</sub>
+      <img src="media/Depth.gif" width="100%" alt="Animated preview of the WallFlip Depth layout" />
+      <sub>Layered wallpaper cards recede into the background.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <strong>Fan</strong><br />
-      <img src="media/fan.png" width="100%" alt="WallFlip Fan layout" />
+      <img src="media/Fan.gif" width="100%" alt="Animated preview of the WallFlip Fan layout" />
       <sub>Cards follow a curved arc around the focused wallpaper.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Grid</strong><br />
-      <img src="media/grid.png" width="100%" alt="WallFlip Grid layout" />
+      <img src="media/Grid.gif" width="100%" alt="Animated preview of the WallFlip Grid layout" />
       <sub>Browse the collection in a scrolling grid.</sub>
     </td>
   </tr>
 </table>
+
+Switch layouts from the gallery with **Tab**. Random chooses a different layout when the gallery opens.
 
 ## Features
 
@@ -233,6 +227,10 @@ src-tauri/src/
   thumbs.rs              Thumbnail generation and disk cache
   transition.rs          Animation windows and transition orchestration
 media/
+  Carousel.gif          Animated Carousel layout preview (30 FPS)
+  Depth.gif             Animated Depth layout preview (30 FPS)
+  Fan.gif               Animated Fan layout preview (30 FPS)
+  Grid.gif              Animated Grid layout preview (30 FPS)
   carousel.png          Carousel layout screenshot
   depth.png             Depth layout screenshot
   fan.png               Fan layout screenshot
