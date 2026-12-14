@@ -1,311 +1,277 @@
-<!--
-  WallFlip Gallery — project documentation
-  Animated previews are compact GIFs captured from the project's own gallery demos.
--->
+<!-- WallFlip Gallery repository README -->
 
 <div align="center">
-
-# WallFlip Gallery
-
-### Your wallpapers. One beautiful, animated space.
-
-A lightweight Windows 11 wallpaper switcher with a full-screen gallery, fluid browsing layouts and native desktop wallpaper transitions.
-
-<p>
-  <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/github/v/release/adityakm1405/wallflip-gallery?style=for-the-badge&color=8b78c8&label=LATEST%20RELEASE" alt="Latest release"></a>
-  <a href="https://github.com/adityakm1405/wallflip-gallery/releases"><img src="https://img.shields.io/github/downloads/adityakm1405/wallflip-gallery/total?style=for-the-badge&color=596f9e" alt="GitHub downloads"></a>
-  <img src="https://img.shields.io/badge/Platform-Windows%2011-3776ab?style=for-the-badge" alt="Windows 11">
-  <img src="https://img.shields.io/badge/Built%20with-Tauri%20%2B%20React-9b83d5?style=for-the-badge" alt="Tauri and React">
-</p>
-
-<a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><strong>Download the latest release</strong></a>
-&nbsp;·&nbsp;
-<a href="#screenshots--motion">See WallFlip in motion</a>
-&nbsp;·&nbsp;
-<a href="#getting-started">Get started</a>
-
+  <img src="src-tauri/icons/icon.png" width="76" alt="WallFlip app icon" />
+  <h1>WallFlip Gallery</h1>
+  <p><strong>Your wallpaper collection, in motion.</strong></p>
+  <p>A lightweight Windows 11 wallpaper switcher with a full-screen animated gallery, expressive layouts and seamless desktop transitions.</p>
+  <p>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/github/v/release/adityakm1405/wallflip-gallery?style=for-the-badge&label=LATEST%20RELEASE" alt="Latest release" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/actions/workflows/build-windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/adityakm1405/wallflip-gallery/build-windows.yml?branch=main&style=for-the-badge&label=WINDOWS%20BUILD" alt="Windows build status" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE"><img src="https://img.shields.io/github/license/adityakm1405/wallflip-gallery?style=for-the-badge" alt="License" /></a>
+  </p>
+  <p>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest">Download</a> ·
+    <a href="#preview">Preview</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#controls">Controls</a> ·
+    <a href="#settings">Settings</a> ·
+    <a href="#build-from-source">Build from source</a>
+  </p>
 </div>
 
 ---
 
-## Screenshots & motion
+## Preview
 
-WallFlip opens as a focused gallery over your desktop. Browse your collection with animated card layouts, preview a wallpaper, and apply it without leaving what you are doing.
+WallFlip turns a folder of wallpapers into an interactive, full-screen gallery. Browse your collection with animated card layouts, preview the next image, and apply it without leaving the desktop. The screenshots below are stored in the repository's `media/` folder.
 
-<div align="center">
-  <img src="docs/media/gallery-layouts.webp" alt="WallFlip gallery showing multiple wallpaper layout styles" width="92%">
-  <p><em>A quick look at the gallery and its different visual arrangements.</em></p>
-</div>
-
-### The gallery, in motion
-
-<div align="center">
-  <table>
-    <tr>
-      <td width="50%" align="center">
-        <strong>Gallery preview 01</strong><br>
-        <img src="docs/media/gallery-carousel.gif" alt="WallFlip animated gallery preview 1" width="100%">
-      </td>
-      <td width="50%" align="center">
-        <strong>Gallery preview 02</strong><br>
-        <img src="docs/media/gallery-depth.gif" alt="WallFlip animated gallery preview 2" width="100%">
-      </td>
-    </tr>
-    <tr>
-      <td width="50%" align="center">
-        <strong>Gallery preview 03</strong><br>
-        <img src="docs/media/gallery-fan.gif" alt="WallFlip animated gallery preview 3" width="100%">
-      </td>
-      <td width="50%" align="center">
-        <strong>Gallery preview 04</strong><br>
-        <img src="docs/media/gallery-grid.gif" alt="WallFlip animated gallery preview 4" width="100%">
-      </td>
-    </tr>
-  </table>
-  <sub>Animated previews are short, optimized loops derived from the supplied gallery recordings.</sub>
-</div>
-
-## What is WallFlip?
-
-WallFlip is a native-feeling wallpaper switcher for Windows 11. It combines a React gallery interface with a Rust/Tauri backend and native Windows wallpaper APIs. The gallery stays out of your way until you call it, while wallpaper changes can play through a dedicated desktop-layer animation.
-
-### Highlights
-
-| | Feature | What it does |
-|:--:|---|---|
-| ✦ | **Full-screen gallery** | Open your wallpaper library in a focused overlay and browse with the keyboard or mouse. |
-| ◫ | **Five gallery layouts** | Choose Carousel, Depth, Fan, Grid or Random. Press **Tab** while browsing to switch styles. |
-| ↗ | **Animated transitions** | Apply wallpapers with 13 animated effects, plus the native Windows fade. |
-| ⌘ | **Global shortcuts** | Open the gallery or switch wallpaper without interrupting your workflow. |
-| ◷ | **Automatic rotation** | Let WallFlip change wallpapers on a schedule, with repeat and ordering controls. |
-| ⚙ | **Modern Settings** | Configure your library, layout, transitions, shortcuts, rotation and startup behavior. |
-| ⌁ | **Developer Console** | Inspect live diagnostics, search logs and export troubleshooting data. |
-| ⌑ | **Portable option** | Use the standalone executable without running the installer. |
+<p align="center">
+  <img src="media/grid.png" width="100%" alt="WallFlip wallpaper gallery in Grid layout" />
+</p>
 
 ## Gallery layouts
 
-WallFlip includes five ways to explore a wallpaper collection:
+Switch layouts from the gallery with **Tab**. Random chooses a different layout when the gallery opens.
 
-- **Carousel** — one focused card with neighbouring wallpapers on either side.
-- **Depth** — cards recede into the background to create a layered perspective.
-- **Fan** — cards are arranged in a curved arc around the selection.
-- **Grid** — browse the library in a scrolling grid.
-- **Random** — choose a different layout each time the gallery opens.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Carousel</strong><br />
+      <img src="media/carousel.png" width="100%" alt="WallFlip Carousel layout" />
+      <sub>One focused card with neighbouring wallpapers on either side.</sub>
+    </td>
+    <td align="center" width="50%">
+      <strong>Depth</strong><br />
+      <img src="media/depth.png" width="100%" alt="WallFlip Depth layout" />
+      <sub>Layered cards recede into the background.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Fan</strong><br />
+      <img src="media/fan.png" width="100%" alt="WallFlip Fan layout" />
+      <sub>Cards follow a curved arc around the focused wallpaper.</sub>
+    </td>
+    <td align="center" width="50%">
+      <strong>Grid</strong><br />
+      <img src="media/grid.png" width="100%" alt="WallFlip Grid layout" />
+      <sub>Browse the collection in a scrolling grid.</sub>
+    </td>
+  </tr>
+</table>
 
-Browse with **← / →**, **H / L**, the mouse wheel, **Page Up / Page Down**, or **Home / End**. Press **Tab** to cycle layouts and **Enter** or click to apply the selected wallpaper.
+## Features
 
-## Settings
+| Feature | What it does |
+|---|---|
+| **Animated gallery** | A full-screen overlay for browsing your wallpaper folder without opening a separate image viewer. |
+| **Five gallery styles** | Carousel, Depth, Fan, Grid and Random. Use **Tab** to cycle styles. |
+| **Wallpaper transitions** | 13 animated transition effects, plus the native Windows fade. Transition duration is configurable from 0.2 to 3 seconds. |
+| **Desktop integration** | Borderless animation windows run on the Windows desktop layer, behind desktop icons and normal application windows. |
+| **Wallpaper rotation** | Choose No repeats, Shuffle or In order, and configure timed wallpaper changes. |
+| **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
+| **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
+| **Built-in diagnostics** | The Developer Console captures useful frontend and backend events, errors and transition diagnostics. |
+| **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
+| **Portable build** | Run the standalone executable without installing the app. |
 
-WallFlip uses a dark, compact Settings window with a custom title bar and a navigation sidebar. The sections are grouped around everyday tasks rather than internal implementation details.
+## Download
 
 <div align="center">
-  <img src="docs/media/gallery-layouts.webp" alt="WallFlip interface and layout preview" width="92%">
+  <h3>WallFlip Gallery 2.5.0</h3>
+  <p>For 64-bit Windows 11</p>
+  <p>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip_2.5.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip-portable.exe"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
+  </p>
+  <p><a href="https://github.com/adityakm1405/wallflip-gallery/releases">View all releases and release notes</a></p>
 </div>
 
-| Section | Options |
+| Package | Details |
 |---|---|
-| **Wallpaper library** | Choose the wallpaper folder and scan subfolders. |
-| **Gallery layout** | Set the default gallery presentation. |
-| **Performance** | Optional gallery rendering and memory-related controls. |
-| **Transitions** | Select an animated effect and duration. |
-| **Shortcuts** | Customize the gallery and next-wallpaper hotkeys. |
-| **Wallpaper rotation** | Choose ordering, wallpaper fit and timed changes. |
-| **Startup** | Optionally launch WallFlip with Windows. |
-| **Developer Console** | Inspect diagnostics and export logs. |
+| **Windows installer** | Per-user installation; no system-wide installation is required. |
+| **Portable executable** | Run `WallFlip-portable.exe` directly without installing the app. |
 
-### Developer Console — new in 2.5.0
+The installer and portable executable are built by GitHub Actions from the `main` branch. Check the [latest release](https://github.com/adityakm1405/wallflip-gallery/releases/latest) for the newest build and its release notes.
 
-The built-in console brings troubleshooting tools directly into Settings:
+## Quick start
 
-- Live diagnostics from the Rust backend and React WebViews.
-- Severity and category filters, full-text search and a virtualized log list.
-- A detail inspector for individual log entries.
-- Automatic capture of uncaught frontend errors and unhandled promise rejections.
-- Copy the current session's retained history or export it as JSONL.
-- Clear the current history and log files.
-- Optional **Deep Tracing** for more detailed diagnostics. It is off by default and resets when WallFlip restarts.
+1. Download the Windows installer or portable executable above.
+2. Launch WallFlip. Open **Settings → Wallpaper library** and choose the folder containing your wallpapers.
+3. Press **Alt+W** to open the gallery.
+4. Browse with the arrow keys or mouse wheel, then press **Enter** or click a card to apply the selected wallpaper.
+5. Press **Tab** to try another gallery style.
 
-Logging is bounded to keep normal use responsive: the in-memory history retains up to 5,000 entries, file writes run on a background thread, and diagnostic files rotate at 5 MB with three archived files retained. Logs are stored in `%LOCALAPPDATA%\com.wallflip.app\logs`.
-
-## Wallpaper transitions
-
-WallFlip applies wallpapers through the native Windows `IDesktopWallpaper` API, with `SystemParametersInfo` as a fallback if the COM interface cannot be created.
-
-The transition renderer runs in a borderless animation window on the Windows desktop layer, between the wallpaper and desktop icons. Your taskbar, desktop icons and normal application windows remain above it and interactive. Windows' actual wallpaper is updated underneath the animation, and the transition layer stays in place until the new wallpaper is ready.
-
-Other safeguards include per-window desktop-layer protection, a normal Windows fade fallback when safe attachment is unavailable, and cleanup of temporary animation surfaces after a transition. The renderer and permanent desktop layer remain enabled; these behaviors are managed automatically.
-
-WallFlip's gallery uses cached 960 px JPEG thumbnails rather than decoding every full-resolution wallpaper into the gallery at once. Optional performance controls are disabled by default. Their WebView2 and Chromium memory hints are best-effort requests and do not guarantee GPU-memory reclamation.
-
-## Keyboard shortcuts
+## Controls
 
 ### Global shortcuts
 
-| Default shortcut | Action |
+| Shortcut | Action |
 |---|---|
-| **Alt + W** | Open or close the gallery |
-| **Alt + Shift + W** | Instantly apply the next wallpaper, using the selected rotation mode |
+| `Alt+W` | Open or close the gallery. |
+| `Alt+Shift+W` | Apply the next wallpaper immediately, using the selected rotation mode. |
 
-### While the gallery is open
+### Inside the gallery
 
-| Key | Action |
+| Key / input | Action |
 |---|---|
-| **← / →** or **H / L** | Browse wallpapers |
-| **Mouse wheel** | Browse wallpapers |
-| **Page Up / Page Down** | Move through the library |
-| **Home / End** | Jump to the first or last wallpaper |
-| **Enter** or **Click** | Apply the selected wallpaper |
-| **Tab** | Cycle gallery layout |
-| **R** | Reload the wallpaper folder |
-| **S** | Open Settings |
-| **Esc** | Close the gallery |
+| `←` / `→` or `H` / `L` | Browse wallpapers. |
+| Mouse wheel | Browse wallpapers. |
+| `PageUp` / `PageDown` | Move through the collection by page. |
+| `Home` / `End` | Jump to the first or last wallpaper. |
+| `Enter` or click | Apply the selected wallpaper. |
+| `Tab` | Cycle gallery styles. |
+| `R` | Reload the wallpaper folder. |
+| `S` | Open Settings. |
+| `Esc` | Close the gallery. |
 
-The tray icon can also open or close the gallery. Its context menu includes Next, Settings and Quit.
+The system-tray icon can also toggle the gallery. Its menu includes **Next**, **Settings** and **Quit**.
 
-## Getting started
+## Settings
 
-### Download
+<p align="center">
+  <img src="media/settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+</p>
 
-Choose the package that suits how you use Windows:
+Settings uses a dark, custom-framed window with grouped panels and a responsive navigation sidebar. Its main sections cover:
 
-<div align="center">
+- **Wallpaper library:** choose the wallpaper folder and enable or disable subfolder scanning.
+- **Gallery layout:** select Carousel, Depth, Fan, Grid or Random.
+- **Performance:** optional gallery memory and visual-quality controls. All five optional controls are off by default.
+- **Transitions:** choose from 13 animated effects or the Windows fade, and adjust the duration.
+- **Shortcuts:** customize the gallery and next-wallpaper hotkeys.
+- **Wallpaper rotation:** choose No repeats, Shuffle or In order, set the wallpaper fit mode and configure the timed interval.
+- **Startup:** optionally launch WallFlip when Windows starts.
 
-| Package | Use it when | Download |
-|---|---|---|
-| **Windows installer** | You want WallFlip installed in your user profile. | [WallFlip 2.5.0 Setup](https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip_2.5.0_x64-setup.exe) |
-| **Portable executable** | You prefer a standalone app without installation. | [WallFlip Portable](https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip-portable.exe) |
+## Developer Console
 
-</div>
+WallFlip 2.5.0 adds a live diagnostics console under **Settings → Developer Console**.
 
-<a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><strong>View all releases →</strong></a>
+- Inspect application, gallery, wallpaper, transition, desktop-layer and Settings events.
+- Filter by severity and category, or search messages and diagnostic details.
+- Select an entry to inspect its details. The virtualized list keeps larger histories responsive.
+- Capture uncaught frontend errors and unhandled promise rejections, including source locations and available stack traces.
+- Copy the current session's retained history or export it as JSONL.
+- Clear the current history and diagnostic log files.
+- Enable **Deep Tracing** temporarily when more detailed troubleshooting information is needed. It is off by default and resets when WallFlip restarts.
 
-The installer is built for 64-bit Windows 11 and uses a per-user installation, so a system-wide install is not required.
+### Logging safeguards
 
-### First launch
+The in-memory console retains up to 5,000 entries. File writes run on a dedicated background thread with a bounded queue; log files rotate at 5 MB and retain three archived files. High-frequency trace points are opt-in, so ordinary gallery movement and animation frames are not written as routine log events.
 
-1. Start WallFlip from the installed app or portable executable.
-2. Open **Settings → Wallpaper library** and choose the folder that contains your wallpapers.
-3. Open the gallery with **Alt + W**.
-4. Browse, choose a layout with **Tab**, and apply a wallpaper with **Enter**.
+Diagnostic files are stored in `%LOCALAPPDATA%\com.wallflip.app\logs`. Copy and Export use the current session's retained in-memory history.
 
-## Requirements
+## How wallpaper transitions work
 
-- 64-bit Windows 11.
-- Microsoft Edge WebView2 Runtime (included with Windows 11).
-- For building from source: Node.js 20+, stable Rust with the MSVC toolchain, and Visual Studio Build Tools with **Desktop development with C++**.
+WallFlip combines native Windows wallpaper control with a dedicated animation layer:
+
+1. A borderless animation window is prepared for each monitor and attached to the Windows desktop layer, behind desktop icons and regular application windows.
+2. The selected transition is rendered in that layer while Windows applies the new wallpaper underneath it.
+3. The animation layer remains in place until the new wallpaper has been applied, avoiding a flash back to the previous image at the end of the change.
+4. WallFlip protects a newly attached window before revealing it. If a safe desktop-layer attachment cannot be established, it falls back to a normal Windows wallpaper change rather than exposing an unprotected animation window.
+
+The actual wallpaper is applied through Windows `IDesktopWallpaper`, including Fill, Fit, Stretch, Tile, Center and Span. `SystemParametersInfo` is used only if the COM interface cannot be created. Timed automatic changes use the native Windows fade.
+
+## Performance and reliability
+
+WallFlip uses cached **960 px JPEG thumbnails** in the gallery rather than decoding every source wallpaper at full resolution. The Grid layout virtualizes off-screen rows, keeping only visible content and a small amount of overscan mounted. Gallery images are released shortly after the overlay closes and loaded again when it opens.
+
+The five optional controls under **Settings → Performance** are all disabled by default:
+
+- **Reduce memory while hidden** — asks the gallery WebView to target lower memory use while the gallery is closed.
+- **Reduce card shadows** — uses simpler shadows around gallery cards.
+- **Limit visible cards** — limits neighbouring cards in Carousel, Depth and Fan layouts.
+- **Flat gallery cards** — removes rotation and depth transforms from those layouts.
+- **Request memory cleanup on close** — sends an experimental Chromium memory-pressure hint after the gallery closes.
+
+The memory target and Chromium hint are best-effort requests; neither guarantees GPU-memory reclamation. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
 
 ## Build from source
 
-Clone the repository, then run:
+### Requirements
 
-```bash
+- Windows 11, 64-bit.
+- [Node.js 20 or later](https://nodejs.org/).
+- [Rust stable with the MSVC toolchain](https://rustup.rs/).
+- Visual Studio Build Tools with **Desktop development with C++**.
+- WebView2 Runtime (included with Windows 11).
+
+### Build
+
+```powershell
 npm ci
 npm run tauri dev
 ```
 
 Create a production build:
 
-```bash
+```powershell
 npm run tauri build
 ```
 
-Build outputs are created under `src-tauri/target/release/bundle/nsis/` for the installer and `src-tauri/target/release/wallflip.exe` for the portable executable.
+Build outputs:
 
-### Tech stack
+- NSIS installer: `src-tauri/target/release/bundle/nsis/`
+- Portable executable: `src-tauri/target/release/wallflip.exe`
 
-| Layer | Technology |
-|---|---|
-| Desktop shell / native integration | Tauri v2, Rust |
-| UI | React, TypeScript, Vite |
-| Wallpaper application | Windows `IDesktopWallpaper` API |
-| Gallery thumbnails | Rust image processing and local disk cache |
-| Diagnostics | Bounded in-memory history and asynchronous JSONL logging |
-
-## Project structure
+### Project structure
 
 ```text
 src/
-  lib/             Typed Tauri API and frontend diagnostics
-  overlay/         Gallery UI, cards, layouts and styling
-  settings/        Settings window and Developer Console
-  transition/      Animated transition renderer
-
-src-tauri/
-  src/
-    config.rs      Settings and persisted configuration
-    desktop.rs     Windows desktop-layer integration
-    diagnostics.rs Bounded asynchronous diagnostics and log writer
-    main.rs        App state, tray, shortcuts, windows and commands
-    memory.rs      Gallery memory controls
-    playlist.rs    Sequential, shuffle and no-repeat logic
-    scan.rs        Wallpaper library scanning
-    thumbs.rs      Thumbnail generation and cache
-    transition.rs  Transition windows and job flow
-    wallpaper.rs   Native Windows wallpaper APIs
+  lib/                 Typed Tauri API and frontend diagnostics
+  overlay/             Gallery UI, cards, grid and gallery layouts
+  settings/            Settings window and Developer Console
+  transition/          Animated transition page and effects
+src-tauri/src/
+  main.rs               App state, tray, shortcuts, windows and commands
+  diagnostics.rs        Bounded asynchronous diagnostic logging
+  desktop.rs            Windows desktop-layer attachment
+  wallpaper.rs          Native Windows wallpaper API and fallback
+  playlist.rs            Sequential, shuffle and no-repeat rotation
+  scan.rs                Wallpaper library scanning
+  thumbs.rs              Thumbnail generation and disk cache
+  transition.rs          Animation windows and transition orchestration
+media/
+  carousel.png          Carousel layout screenshot
+  depth.png             Depth layout screenshot
+  fan.png               Fan layout screenshot
+  grid.png              Grid layout screenshot
+  settings.png          Settings screenshot
 ```
 
 ## Data locations
 
 | Data | Location |
 |---|---|
-| Configuration | `%APPDATA%\com.wallflip.app\config.json` |
+| Settings and configuration | `%APPDATA%\com.wallflip.app\config.json` |
 | Thumbnail cache | `%LOCALAPPDATA%\com.wallflip.app\thumbs` |
 | Diagnostic logs | `%LOCALAPPDATA%\com.wallflip.app\logs` |
 
 The thumbnail cache is pruned after 60 days.
 
-## Release notes
+## Release history
 
-### 2.5.0
+<details>
+  <summary><strong>WallFlip Gallery 2.5.0</strong> — Developer Console</summary>
 
-- Added the built-in Developer Console with live backend and frontend diagnostics.
-- Added search, severity/category filters, virtualized log display, entry details, Copy, JSONL export, Refresh and Clear.
-- Added session-only Deep Tracing, disabled by default.
-- Added bounded asynchronous log writing and rotating log files.
+  - Added a live, searchable and filterable diagnostics console to Settings.
+  - Added frontend exception and unhandled promise rejection capture.
+  - Added JSONL export, copy, refresh, clear and session-only Deep Tracing.
+  - Added bounded asynchronous logging with a 5,000-entry memory history and rotating log files.
+</details>
 
-### 2.4.3
+<details>
+  <summary><strong>Earlier releases</strong></summary>
 
-- Kept newly attached desktop animation windows hidden until DWM cloaking or the layered alpha-zero fallback was established.
-- Improved cleanup and ordinary Windows wallpaper-change fallback after failed attachment.
+  - **2.4.3:** improved protection and cleanup when attaching new desktop animation windows, with safer fallbacks.
+  - **2.4.2:** fixed first-change desktop flicker by cloaking newly attached animation windows until the desktop layer is ready.
+  - **2.4.1:** clarified Settings names and descriptions without changing behavior.
+  - **2.4.0:** virtualized the Grid gallery, reduced thumbnail-generation memory peaks and prioritized the selected wallpaper.
+  - **2.3.0:** redesigned Settings with a custom title bar, responsive navigation and a fixed scrolling/footer layout.
+  - **2.2.0:** reduced duplicate transition image loads and temporary compositor surfaces while preserving the transition experience.
+</details>
 
-### 2.4.2
+## License
 
-- Fixed first-change desktop flicker by protecting newly attached animation windows until the desktop layer and page were ready.
-- Preserved per-window cloak handling and multi-monitor behavior.
-
-### 2.4.1
-
-- Clarified Settings labels and descriptions without changing preferences, defaults or wallpaper behavior.
-
-### 2.4.0
-
-- Virtualized the scrolling Grid gallery and reduced avoidable thumbnail-generation memory peaks.
-- Prioritized the selected gallery card while retaining existing thumbnail dimensions and quality.
-- Kept optional memory-related controls disabled by default.
-
-### 2.3.0
-
-- Modernized the Settings layout, navigation, custom title bar and scrolling behavior.
-
-### 2.2.0
-
-- Reduced duplicate image loads and temporary compositor surfaces in the transition renderer.
-- Improved cleanup after transitions and gallery close.
-
-## Contributing & feedback
-
-Bug reports, feature requests and practical feedback are welcome. When reporting a problem, include your Windows version, WallFlip version, steps to reproduce and relevant exported diagnostics from **Settings → Developer Console**.
-
-- **Issues:** [Report a bug or request a feature](https://github.com/adityakm1405/wallflip-gallery/issues)
-- **Releases:** [Get the latest build](https://github.com/adityakm1405/wallflip-gallery/releases/latest)
-- **Source:** [Browse the repository](https://github.com/adityakm1405/wallflip-gallery)
-
----
-
-<div align="center">
-
-**WallFlip Gallery** · A calmer way to change your desktop.
-
-<sub>Built for Windows 11 · Tauri + Rust · React + TypeScript</sub>
-
-</div>
+See [LICENSE](LICENSE) for license details.
