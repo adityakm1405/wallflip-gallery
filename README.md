@@ -125,7 +125,7 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 ## Settings
 
 <p align="center">
-  <img src="docs/media/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+  <img src="media/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive navigation sidebar. Its main sections cover:
