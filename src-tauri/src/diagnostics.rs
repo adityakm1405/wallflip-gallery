@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 
 pub const MAX_ENTRIES: usize = 5_000;
@@ -22,6 +22,7 @@ const ROTATED_FILES: usize = 3;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct LogEntry {
+    pub session_id: String,
     pub id: u64,
     pub timestamp_ms: u64,
     pub level: String,
@@ -94,12 +95,13 @@ impl Diagnostics {
         }
 
         let entry = LogEntry {
+            session_id: self.inner.session_id.clone(),
             id: self.inner.sequence.fetch_add(1, Ordering::Relaxed) + 1,
             timestamp_ms: now_ms(),
             level,
             category: category.chars().take(48).collect(),
             message: message.chars().take(2_000).collect(),
-            details: details.map(|value| value.chars().take(8_000).collect()),
+            details: details.map(|value| value.chars().take(2_048).collect()),
         };
 
         {
@@ -110,7 +112,7 @@ impl Diagnostics {
             }
         }
 
-        let _ = self.inner.app.emit("diagnostic-log", &entry);
+        let _ = self.inner.app.emit_to("settings", "diagnostic-log", &entry);
 
         match self.inner.sender.try_send(WriterCommand::Write(entry)) {
             Ok(()) => {}
@@ -241,5 +243,34 @@ fn writer_loop(receiver: mpsc::Receiver<WriterCommand>, path: PathBuf) {
 
     if let Some(mut current) = file {
         let _ = current.flush();
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_rotation_keeps_only_the_configured_history() {
+        let dir = std::env::temp_dir().join(format!("wallflip-diagnostics-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("diagnostics.jsonl");
+        fs::write(&path, "current").unwrap();
+        fs::write(rotated_path(&path, 1), "previous-1").unwrap();
+        fs::write(rotated_path(&path, 2), "previous-2").unwrap();
+        fs::write(rotated_path(&path, 3), "previous-3").unwrap();
+
+        rotate(&path);
+
+        assert_eq!(fs::read_to_string(rotated_path(&path, 1)).unwrap(), "current");
+        assert_eq!(fs::read_to_string(rotated_path(&path, 2)).unwrap(), "previous-1");
+        assert_eq!(fs::read_to_string(rotated_path(&path, 3)).unwrap(), "previous-2");
+        assert!(!path.exists());
+
+        clear_files(&path);
+        assert!(!rotated_path(&path, 1).exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -92,6 +92,11 @@ export function DeveloperConsole() {
     if (followTail && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [entries.length, filtered.length, followTail]);
 
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+    setScrollTop(0);
+  }, [query, level, category]);
+
   const refreshSnapshot = async () => {
     try {
       const value = await getDiagnosticLogs();

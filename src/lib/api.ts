@@ -72,6 +72,7 @@ export const thumbUrl = (item: Item) => convertFileSrc(item.id, "thumb");
 export type DiagnosticLevel = "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
 
 export interface DiagnosticLogEntry {
+  session_id: string;
   id: number;
   timestamp_ms: number;
   level: DiagnosticLevel;
