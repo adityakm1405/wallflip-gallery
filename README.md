@@ -8,7 +8,7 @@ Tauri v2 (Rust backend) + React/TypeScript overlay.
 ## What's new in 2.4.2
 
 - **Fixed first-change desktop flicker:** newly attached animation windows are cloaked from DWM while Windows performs their initial desktop-layer composition. WallFlip reveals each window only after its page has painted and the desktop layer has settled, then starts the animation after a short additional settling period.
-- **Per-window cloak handling:** each monitor window is revealed and detached independently, avoiding shared cloak state across multi-monitor setups. Explorer's desktop-layer creation state remains tracked separately, and a failed DWM cloak falls back to transparent attachment.
+- **Per-window cloak handling:** each monitor window is revealed and detached independently, avoiding shared cloak state across multi-monitor setups. Explorer's desktop-layer creation state remains tracked separately. If DWM cloaking is unavailable, the raised-desktop layered path uses transparent attachment; the classic WorkerW path skips the animation and uses the normal wallpaper-change fallback.
 - **No startup layer added:** the fix runs only when a desktop-layer animation window is attached; it does not create a permanent animation layer at application startup.
 
 ## What's new in 2.4.1
@@ -89,7 +89,7 @@ The desktop drawing mode and performance safeguards are intentionally automatic.
 - The animation window stays on the Windows desktop layer, between the wallpaper and desktop icons. Desktop icons, normal windows and the taskbar remain visible and interactive above it.
 - Windows' actual wallpaper is changed underneath the animation. The transition layer remains in place until the new wallpaper has finished applying, preventing the previous image from briefly returning.
 - The seamless ending keeps the desktop wallpaper layer available rather than handing it back during the transition, avoiding a black frame at the end.
-- A newly attached desktop-layer animation window is cloaked from DWM while its first frame is composed. WallFlip reveals it only after the page has painted and the desktop layer has settled, then starts the animation after an additional settling interval. If DWM cloaking is unavailable, it falls back to a fully transparent attachment.
+- A newly attached desktop-layer animation window is cloaked from DWM while its first frame is composed. WallFlip reveals it only after the page has painted and the desktop layer has settled, then starts the animation after an additional settling interval. If DWM cloaking is unavailable, the raised-desktop layered path stays transparent until reveal. The classic WorkerW path skips the animation and uses the normal wallpaper-change fallback rather than showing an unprotected window.
 - The permanent animation layer stays attached while WallFlip runs. A wallpaper change plays inside that layer while Windows' own wallpaper is updated silently underneath. Changes made elsewhere are detected within a few seconds.
 - In low-memory mode, a single existing wallpaper layer is reused where possible, duplicate preload references are skipped, and temporary animation pieces are collapsed after the transition. Static wallpaper layers do not keep an unnecessary compositor promotion.
 - Gallery pictures are released about 0.4 seconds after the gallery closes. They are loaded again when the gallery next opens.
