@@ -146,7 +146,6 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item src-tauri/target/release/bundle/nsis/*.exe out/
           Copy-Item src-tauri/target/release/wallflip.exe out/WallFlip-portable.exe
-          Copy-Item RELEASE-README.txt out/README.txt
           Get-ChildItem out | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
@@ -162,6 +161,29 @@ jobs:
           tag_name: ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
-          generate_release_notes: true
-          files: out/*
+          body: |
+            ## WallFlip Gallery 2.5.0
+
+            This release introduces the built-in Developer Console in Settings, bringing live application diagnostics and troubleshooting tools into WallFlip.
+
+            ### Developer Console
+            - Live logs from the Rust backend and React WebViews, covering application startup, library scanning, gallery activity, wallpaper changes, transition stages, desktop-layer attachment and Settings operations.
+            - Severity and category filters, full-text search, a virtualized log list, and a detail inspector for individual entries.
+            - Automatic capture of uncaught frontend errors and unhandled promise rejections, including source locations and available stack traces.
+            - Copy the current session's retained log history or export it as JSON Lines (JSONL). Clear the current history and diagnostic log files from Settings.
+            - A session-only Deep Tracing switch for more detailed function and transition diagnostics. It is disabled by default and resets after restart.
+
+            ### Logging safeguards
+            - The in-memory console retains up to 5,000 entries.
+            - Log file writes run on a dedicated background thread with a bounded queue, avoiding synchronous disk writes in wallpaper and UI operations.
+            - Diagnostic files rotate at 5 MB, retaining the active file and three archived files.
+            - The standard logging path avoids per-frame animation and scrolling events. High-frequency trace points are opt-in.
+
+            Diagnostic files are stored under `%LOCALAPPDATA%\\com.wallflip.app\\logs`. The Copy and Export actions contain the current session's retained in-memory history.
+
+            ### Build contents
+            - **Windows installer:** per-user NSIS installer for 64-bit Windows.
+            - **Portable build:** standalone `WallFlip-portable.exe`.
+            - No separate README text file is included; these notes describe the 2.5.0 build.
+          files: out/*.exe
           fail_on_unmatched_files: true

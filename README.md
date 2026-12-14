@@ -3,7 +3,18 @@
 Lightweight Windows 11 wallpaper switcher with a full-screen animated gallery.
 Tauri v2 (Rust backend) + React/TypeScript overlay.
 
-**Latest public release: [v2.4.3](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.4.3)**
+**Latest public release: [v2.5.0](https://github.com/adityakm1405/wallflip-gallery/releases/tag/v2.5.0)**
+
+## What's new in 2.5.0
+
+- **New Developer Console:** Settings now includes a live diagnostics console for application, gallery, wallpaper, transition, desktop-layer and Settings events.
+- **Searchable, filterable logs:** inspect entries by severity (TRACE, DEBUG, INFO, WARN and ERROR), category, message or detail text. The log list is virtualized to keep large histories responsive.
+- **Useful error details:** uncaught JavaScript errors and rejected promises are captured with their source location and available stack trace. Important backend failures include the relevant operation and error details.
+- **Export and management:** copy the current session's log history, export it as JSONL, refresh the live view, or clear the current history and log files.
+- **Bounded asynchronous logging:** the in-memory history retains up to 5,000 entries. File writes happen on a background thread, with a bounded queue and rotating 5 MB log files (three archived files are retained).
+- **Optional deep tracing:** function-level and high-frequency diagnostics can be enabled from the console for the current session. It is off by default and resets when WallFlip restarts.
+
+Diagnostic log files are stored in `%LOCALAPPDATA%\\com.wallflip.app\\logs`. The console's Copy and Export actions operate on the current session's retained in-memory history. Deep tracing is intended for troubleshooting and can generate substantially more entries than normal logging.
 
 ## What's new in 2.4.3
 
@@ -113,11 +124,13 @@ The gallery displays cached 960 px JPEG thumbnails rather than full-size source 
 ```
 package.json, vite.config.ts, index.html (overlay), settings.html
 src/lib/api.ts              typed Tauri command wrappers
+src/lib/diagnostics.ts      frontend diagnostics and WebView error capture
 src/overlay/                gallery UI (Overlay, Card, Wall, layouts, css)
-src/settings/               settings window and styles
+src/settings/               settings window, Developer Console and styles
 src/transition/             animation page (13 effects, Web Animations API)
 src-tauri/Cargo.toml         Rust package and dependencies
 src-tauri/src/main.rs       app state, tray, hotkeys, overlay window and commands
+src-tauri/src/diagnostics.rs bounded asynchronous diagnostics and rotating log writer
 src-tauri/src/wallpaper.rs  IDesktopWallpaper + SPI fallback
 src-tauri/src/playlist.rs   sequential / shuffle / no-repeat engine
 src-tauri/src/thumbs.rs     thumbnail generation + disk cache
@@ -151,9 +164,9 @@ Keep all six version fields identical for every release:
 - src-tauri/Cargo.toml and the wallflip package entry in src-tauri/Cargo.lock
 - src-tauri/tauri.conf.json
 
-Use a patch increase for fixes (for example, 2.4.2 → 2.4.3), a minor increase for new features, and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
+Use a patch increase for fixes (for example, 2.4.2 → 2.4.3), a minor increase for new features (for example, 2.4.3 → 2.5.0), and a major increase for breaking changes. Do not increase the version just to rebuild or retest the same code.
 
-The Windows workflow checks that all six version fields match. Normal pushes to main and optimization/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.3.
+The Windows workflow checks that all six version fields match. Normal pushes to main, optimization/** and feature/** build the installer and portable executable and upload them as a GitHub Actions artifact; they do not publish a release. A GitHub Release is published after a successful build only when a commit pushed to main starts with release:, or when a manual Actions run has publish_release explicitly enabled. For an intentional release, synchronize the version fields and use a commit such as release: WallFlip Gallery 2.4.3.
 
 ## Data locations
 

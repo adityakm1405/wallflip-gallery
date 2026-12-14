@@ -147,7 +147,20 @@ impl Diagnostics {
 
     pub fn clear(&self) {
         self.inner.entries.lock().unwrap_or_else(|e| e.into_inner()).clear();
-        let _ = self.inner.sender.send(WriterCommand::Clear);
+        match self.inner.sender.try_send(WriterCommand::Clear) {
+            Ok(()) => {}
+            Err(TrySendError::Full(command)) => {
+                // The UI command must not wait for the writer. A small helper thread
+                // waits for queue space only in this rare saturated-queue case.
+                let sender = self.inner.sender.clone();
+                let _ = thread::Builder::new()
+                    .name("diagnostics-clear".into())
+                    .spawn(move || {
+                        let _ = sender.send(command);
+                    });
+            }
+            Err(TrySendError::Disconnected(_)) => {}
+        }
         self.inner.dropped_file_entries.store(0, Ordering::Relaxed);
     }
 
