@@ -8,7 +8,7 @@ Tauri v2 (Rust backend) + React/TypeScript overlay.
 ## What's new in 2.4.2
 
 - **Fixed first-change desktop flicker:** newly attached animation windows are cloaked from DWM while Windows performs their initial desktop-layer composition. WallFlip reveals each window only after its page has painted and the desktop layer has settled, then starts the animation after a short additional settling period.
-- **Per-window cloak handling:** each monitor window is revealed and detached independently, avoiding shared cloak state across multi-monitor setups. If DWM refuses to cloak a window, WallFlip logs the fallback and uses the transparent attachment path.
+- **Per-window cloak handling:** each monitor window is revealed and detached independently, avoiding shared cloak state across multi-monitor setups. Explorer's desktop-layer creation state remains tracked separately, and a failed DWM cloak falls back to transparent attachment.
 - **No startup layer added:** the fix runs only when a desktop-layer animation window is attached; it does not create a permanent animation layer at application startup.
 
 ## What's new in 2.4.1
