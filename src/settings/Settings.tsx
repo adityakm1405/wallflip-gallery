@@ -9,6 +9,8 @@ import {
   setAutostart,
 } from "../lib/api";
 import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
+import { logFrontend } from "../lib/diagnostics";
+import { DeveloperConsole } from "./DeveloperConsole";
 import { recordHotkey } from "./hotkey";
 
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
@@ -190,7 +192,9 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    logFrontend("INFO", "Settings", "Settings view initialized");
     void getConfig().then((c) => {
+      logFrontend("DEBUG", "Settings", "Configuration loaded into Settings");
       setCfg(c);
       setSaved(c);
     });
@@ -204,11 +208,16 @@ export function Settings() {
   const dirty = JSON.stringify(cfg) !== JSON.stringify(saved);
 
   const browse = async () => {
+    logFrontend("INFO", "Settings", "Wallpaper folder picker opened");
     const f = await chooseFolder();
-    if (f) set("folder", f);
+    if (f) {
+      logFrontend("INFO", "Settings", "Wallpaper folder selected", f.split(/[\\/]/).pop());
+      set("folder", f);
+    }
   };
 
   const save = async () => {
+    logFrontend("INFO", "Settings", "Save changes requested");
     setBusy(true);
     setStatus(null);
     try {
@@ -217,7 +226,9 @@ export function Settings() {
       setCfg(nextConfig);
       setSaved(nextConfig);
       setStatus({ ok: true, text: "All changes saved" });
+      logFrontend("INFO", "Settings", "Settings saved successfully");
     } catch (e) {
+      logFrontend("ERROR", "Settings", "Settings save failed", String(e));
       setStatus({ ok: false, text: String(e) });
     } finally {
       setBusy(false);
@@ -225,6 +236,7 @@ export function Settings() {
   };
 
   const toggleAutostart = async (on: boolean) => {
+    logFrontend("INFO", "Settings", on ? "Start with Windows enabled" : "Start with Windows disabled");
     setAuto(on);
     try {
       await setAutostart(on);
@@ -252,6 +264,7 @@ export function Settings() {
           <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon">⌘</span><span>Shortcuts</span></a>
           <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Wallpaper rotation</span></a>
           <a className="sidebar-link" href="#startup"><span className="sidebar-icon">◷</span><span>Startup</span></a>
+          <a className="sidebar-link" href="#developer-console"><span className="sidebar-icon">⌁</span><span>Developer Console</span></a>
         </nav>
       </aside>
 
@@ -402,6 +415,7 @@ export function Settings() {
               <input type="checkbox" checked={autostart} onChange={(e) => void toggleAutostart(e.target.checked)} />
             </label>
           </section>
+          <DeveloperConsole />
         </div>
 
         </div>

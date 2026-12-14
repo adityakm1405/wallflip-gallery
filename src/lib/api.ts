@@ -67,3 +67,30 @@ export const quitApp = () => invoke<void>("quit_app");
 
 /** URL served by the Rust `thumb` protocol (cached JPEG thumbnails). */
 export const thumbUrl = (item: Item) => convertFileSrc(item.id, "thumb");
+
+
+export type DiagnosticLevel = "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+
+export interface DiagnosticLogEntry {
+  id: number;
+  timestamp_ms: number;
+  level: DiagnosticLevel;
+  category: string;
+  message: string;
+  details: string | null;
+}
+
+export interface DiagnosticsSnapshot {
+  entries: DiagnosticLogEntry[];
+  session_id: string;
+  log_file: string;
+  dropped_file_entries: number;
+  max_entries: number;
+  deep_enabled: boolean;
+}
+
+export const getDiagnosticLogs = () => invoke<DiagnosticsSnapshot>("get_diagnostics");
+export const exportDiagnosticLogs = () => invoke<string>("export_diagnostics");
+export const clearDiagnosticLogs = () => invoke<void>("clear_diagnostics");
+export const setDeepDiagnostics = (enabled: boolean) =>
+  invoke<void>("set_deep_diagnostics", { enabled });
