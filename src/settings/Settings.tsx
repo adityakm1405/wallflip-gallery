@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getVersion } from "@tauri-apps/api/app";
 import {
   chooseFolder,
   getAutostart,
@@ -53,6 +54,36 @@ const FITS: { id: Fit; label: string }[] = [
   { id: "center", label: "Center" },
   { id: "span", label: "Span (all monitors)" },
 ];
+
+type StableRelease = {
+  version: string;
+  releaseUrl: string;
+  installerUrl: string | null;
+};
+
+type GitHubReleaseResponse = {
+  tag_name: string;
+  html_url: string;
+  draft: boolean;
+  prerelease: boolean;
+  assets?: { name: string; browser_download_url: string }[];
+};
+
+function stableVersionParts(value: string): [number, number, number] | null {
+  const match = value.trim().replace(/^v/i, "").match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+[^-]+)?$/);
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function compareStableVersions(left: string, right: string): number | null {
+  const a = stableVersionParts(left);
+  const b = stableVersionParts(right);
+  if (!a || !b) return null;
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+  }
+  return 0;
+}
 
 const INTERVALS = [0, 1, 5, 15, 30, 60, 180, 720];
 const intervalLabel = (m: number) =>
@@ -191,6 +222,73 @@ export function Settings() {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
+  const [updateMessage, setUpdateMessage] = useState("");
+  const [latestRelease, setLatestRelease] = useState<StableRelease | null>(null);
+
+  const checkForUpdates = async (knownVersion?: string) => {
+    setUpdateState("checking");
+    setUpdateMessage("Checking GitHub for the latest stable release…");
+    setLatestRelease(null);
+
+    try {
+      const currentVersion = knownVersion ?? appVersion ?? await getVersion();
+      const response = await fetch("https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest", {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error(response.status === 404
+          ? "No stable GitHub release is available yet."
+          : `GitHub update check failed (HTTP ${response.status}).`);
+      }
+
+      const release = await response.json() as GitHubReleaseResponse;
+      if (release.draft || release.prerelease) {
+        throw new Error("GitHub did not return a stable release.");
+      }
+
+      const comparison = compareStableVersions(release.tag_name, currentVersion);
+      if (comparison === null) {
+        throw new Error("Could not compare the installed and GitHub release versions.");
+      }
+
+      if (comparison <= 0) {
+        setUpdateState("current");
+        setUpdateMessage(`You're up to date. Installed version: v${currentVersion}.`);
+        return;
+      }
+
+      const installer = release.assets?.find((asset) =>
+        /^WallFlip_\\d+\\.\\d+\\.\\d+_x64-setup\\.exe$/i.test(asset.name)
+      );
+      const installerUrl = installer?.browser_download_url ?? null;
+      if (installerUrl && !installerUrl.startsWith("https://github.com/adityakm1405/wallflip-gallery/releases/download/")) {
+        throw new Error("GitHub returned an unexpected installer URL.");
+      }
+      if (!release.html_url.startsWith("https://github.com/adityakm1405/wallflip-gallery/releases/tag/")) {
+        throw new Error("GitHub returned an unexpected release page URL.");
+      }
+
+      const version = release.tag_name.replace(/^v/i, "");
+      setLatestRelease({
+        version,
+        releaseUrl: release.html_url,
+        installerUrl,
+      });
+      setUpdateState("available");
+      setUpdateMessage(`WallFlip v${version} is available. You're using v${currentVersion}.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setUpdateState("error");
+      setUpdateMessage(message);
+      logFrontend("WARN", "Updates", "Stable update check failed", message);
+    }
+  };
 
   useEffect(() => {
     logFrontend("INFO", "Settings", "Settings view initialized");
@@ -198,6 +296,12 @@ export function Settings() {
       logFrontend("DEBUG", "Settings", "Configuration loaded into Settings");
       setCfg(c);
       setSaved(c);
+      void getVersion().then((version) => {
+        setAppVersion(version);
+        if (c.auto_check_updates) void checkForUpdates(version);
+      }).catch((error) => {
+        logFrontend("WARN", "Updates", "Could not read the installed application version", String(error));
+      });
     });
     void getAutostart().then(setAuto).catch(() => undefined);
 
@@ -302,6 +406,7 @@ export function Settings() {
           <a className="sidebar-link" href="#automation"><span className="sidebar-icon">↻</span><span>Wallpaper rotation</span></a>
           <a className="sidebar-link" href="#startup"><span className="sidebar-icon">◷</span><span>Startup</span></a>
           <a className="sidebar-link" href="#developer-console"><span className="sidebar-icon">⌁</span><span>Developer Console</span></a>
+          <a className="sidebar-link" href="#about"><span className="sidebar-icon">ⓘ</span><span>About WallFlip</span></a>
         </nav>
       </aside>
           <div className="settings-content">
@@ -362,12 +467,12 @@ export function Settings() {
                 <input type="checkbox" checked={cfg.memory_lighter_cards} onChange={(e) => set("memory_lighter_cards", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Reduce card shadows</strong><small>Use simpler, lighter shadows around gallery cards.</small></span>
               </label>
-              <label className="advanced-setting-option">
-                <input type="checkbox" checked={cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
-                <span className="advanced-setting-option-copy"><strong>Limit visible cards</strong><small>Show up to three neighbouring cards on each side in Carousel, Depth and Fan layouts.</small></span>
+              <label className={"advanced-setting-option" + (cfg.style === "wall" ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.memory_fewer_cards} disabled={cfg.style === "wall"} onChange={(e) => set("memory_fewer_cards", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Limit visible cards</strong><small>Show up to three neighbouring cards on each side in Carousel, Depth and Fan layouts. This option is unavailable in Grid.</small></span>
               </label>
-              <label className={"advanced-setting-option" + (!cfg.memory_fewer_cards ? " disabled" : "")}>
-                <input type="checkbox" checked={cfg.memory_fewer_cards_exclude_fan} disabled={!cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards_exclude_fan", e.target.checked)} />
+              <label className={"advanced-setting-option" + (!cfg.memory_fewer_cards || cfg.style === "wall" ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.memory_fewer_cards_exclude_fan} disabled={!cfg.memory_fewer_cards || cfg.style === "wall"} onChange={(e) => set("memory_fewer_cards_exclude_fan", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Exclude Fan from card limit</strong><small>Keep the full Fan layout visible when Limit visible cards is enabled. This option is available only while the card limit is on.</small></span>
               </label>
               <label className={"advanced-setting-option" + (cfg.style !== "random" ? " disabled" : "")}>
@@ -462,6 +567,71 @@ export function Settings() {
             </label>
           </section>
           <DeveloperConsole />
+
+          <section className="panel panel-wide about-panel" id="about">
+            <div className="panel-heading">
+              <div>
+                <h2>About WallFlip</h2>
+                <p>A lightweight Windows wallpaper gallery with animated wallpaper changes and practical desktop controls.</p>
+              </div>
+            </div>
+
+            <div className="about-overview">
+              <div className="about-identity">
+                <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+                <div>
+                  <strong>WallFlip</strong>
+                  <small>Desktop wallpaper gallery</small>
+                </div>
+              </div>
+              <div className="about-version">
+                <span>Installed version</span>
+                <strong>{appVersion ? `v${appVersion}` : "Loading…"}</strong>
+              </div>
+            </div>
+
+            <div className="about-links">
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
+            </div>
+
+            <div className="about-updates">
+              <div className="about-update-heading">
+                <div>
+                  <h3>Application updates</h3>
+                  <p>Check GitHub for the latest stable Windows release. Updates are never installed without your action.</p>
+                </div>
+                <label className="about-auto-update">
+                  <input
+                    type="checkbox"
+                    checked={cfg.auto_check_updates}
+                    onChange={(e) => {
+                      set("auto_check_updates", e.target.checked);
+                      if (e.target.checked) void checkForUpdates(appVersion ?? undefined);
+                    }}
+                  />
+                  <span>Check automatically</span>
+                </label>
+              </div>
+
+              <div className="about-update-actions">
+                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
+                  {updateState === "checking" ? "Checking…" : "Check for updates"}
+                </button>
+                {updateState === "available" && latestRelease && (
+                  <>
+                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)}>
+                      {latestRelease.installerUrl ? `Download v${latestRelease.version}` : "View release"}
+                    </button>
+                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
+                  </>
+                )}
+              </div>
+              {updateMessage && <p className={"about-update-status " + updateState} role="status">{updateMessage}</p>}
+            </div>
+          </section>
         </div>
           </div>
         </div>

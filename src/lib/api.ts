@@ -35,6 +35,7 @@ export interface Config {
   random_exclude_grid: boolean;
   random_no_repeat: boolean;
   memory_pressure_hint: boolean;
+  auto_check_updates: boolean;
   interval_min: number;
   extensions: string[];
 }
@@ -68,6 +69,7 @@ export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 export const quitApp = () => invoke<void>("quit_app");
 export const openLogDirectory = () => invoke<void>("open_log_directory");
+export const openExternalUrl = (url: string) => invoke<void>("open_external_url", { url });
 
 /** URL served by the Rust `thumb` protocol (cached JPEG thumbnails). */
 export const thumbUrl = (item: Item) => convertFileSrc(item.id, "thumb");

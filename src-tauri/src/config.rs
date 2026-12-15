@@ -143,6 +143,8 @@ pub struct Config {
     pub memory_flat_cards: bool,
     /// Send a moderate experimental Chromium memory-pressure notification when the gallery closes.
     pub memory_pressure_hint: bool,
+    /// Automatically check GitHub for stable updates when Settings opens.
+    pub auto_check_updates: bool,
     /// Auto-change interval in minutes; 0 = off.
     pub interval_min: u32,
     /// Lower-case extensions without the dot.
@@ -167,14 +169,15 @@ impl Default for Config {
             transition_persistent: true,
             persistent_low_memory: true,
             gallery_free_memory: true,
-            gallery_low_memory_when_hidden: false,
-            memory_lighter_cards: false,
-            memory_fewer_cards: false,
-            memory_fewer_cards_exclude_fan: false,
-            random_exclude_grid: false,
-            random_no_repeat: false,
+            gallery_low_memory_when_hidden: true,
+            memory_lighter_cards: true,
+            memory_fewer_cards: true,
+            memory_fewer_cards_exclude_fan: true,
+            random_exclude_grid: true,
+            random_no_repeat: true,
             memory_flat_cards: false,
-            memory_pressure_hint: false,
+            memory_pressure_hint: true,
+            auto_check_updates: true,
             interval_min: 0,
             extensions: DEFAULT_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
         }
@@ -249,15 +252,16 @@ mod tests {
         assert!(v["transition_persistent"].as_bool().unwrap());
         assert!(v["persistent_low_memory"].as_bool().unwrap());
         assert!(v["gallery_free_memory"].as_bool().unwrap());
-        assert!(!v["gallery_low_memory_when_hidden"].as_bool().unwrap());
+        assert!(v["gallery_low_memory_when_hidden"].as_bool().unwrap());
         assert!(v.get("canvas_thumbnails").is_none());
-        assert!(!v["memory_lighter_cards"].as_bool().unwrap());
-        assert!(!v["memory_fewer_cards"].as_bool().unwrap());
-        assert!(!v["memory_fewer_cards_exclude_fan"].as_bool().unwrap());
-        assert!(!v["random_exclude_grid"].as_bool().unwrap());
-        assert!(!v["random_no_repeat"].as_bool().unwrap());
+        assert!(v["memory_lighter_cards"].as_bool().unwrap());
+        assert!(v["memory_fewer_cards"].as_bool().unwrap());
+        assert!(v["memory_fewer_cards_exclude_fan"].as_bool().unwrap());
+        assert!(v["random_exclude_grid"].as_bool().unwrap());
+        assert!(v["random_no_repeat"].as_bool().unwrap());
         assert!(!v["memory_flat_cards"].as_bool().unwrap());
-        assert!(!v["memory_pressure_hint"].as_bool().unwrap());
+        assert!(v["auto_check_updates"].as_bool().unwrap());
+        assert!(v["memory_pressure_hint"].as_bool().unwrap());
         assert!(v["transition_seamless"].as_bool().unwrap());
         assert_eq!(serde_json::to_value(Transition::Zoomout).unwrap(), "zoomout");
         assert_eq!(Transition::Flip.key(), "flip");

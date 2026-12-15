@@ -1688,3 +1688,32 @@ body,
     width: 100%;
   }
 }
+
+
+/* About panel and stable GitHub update check. */
+.about-panel { display:flex; flex-direction:column; gap:18px; }
+.about-overview { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:16px; border:1px solid var(--outline-soft); border-radius:12px; background:var(--surface-control); }
+.about-identity { display:flex; min-width:0; align-items:center; gap:12px; }
+.about-identity > div:last-child { display:flex; min-width:0; flex-direction:column; gap:3px; }
+.about-identity strong { color:#eef1f4; font-size:15px; font-weight:650; }
+.about-identity small { color:var(--muted); font-size:12px; }
+.about-version { display:flex; flex:0 0 auto; flex-direction:column; gap:3px; text-align:right; }
+.about-version span { color:var(--muted); font-size:11px; }
+.about-version strong { color:#dce7f8; font-size:14px; font-variant-numeric:tabular-nums; }
+.about-links { display:flex; flex-wrap:wrap; gap:8px; }
+.about-updates { display:flex; flex-direction:column; gap:14px; padding-top:18px; border-top:1px solid var(--outline-soft); }
+.about-update-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.about-update-heading h3 { margin:0; color:#edf0f3; font-size:15px; font-weight:620; }
+.about-update-heading p { margin:5px 0 0; color:var(--muted); font-size:12px; line-height:1.5; }
+.about-auto-update { display:inline-flex; flex:0 0 auto; align-items:center; gap:8px; color:#cbd2dc; font-size:12px; cursor:pointer; }
+.about-auto-update input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
+.about-update-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.about-update-status { margin:0; padding:10px 12px; border:1px solid var(--outline-soft); border-radius:9px; background:#191c21; color:var(--muted); font-size:12px; line-height:1.5; }
+.about-update-status.available { border-color:#3a4d68; background:#1e2938; color:#c5d9f5; }
+.about-update-status.current { border-color:#354a42; background:#202b27; color:#c2d8cb; }
+.about-update-status.error { border-color:#554047; background:#2c2227; color:#e8b9c0; }
+@media (max-width:680px) {
+  .about-overview, .about-update-heading { align-items:flex-start; flex-direction:column; }
+  .about-version { text-align:left; }
+  .about-auto-update { align-self:flex-start; }
+}

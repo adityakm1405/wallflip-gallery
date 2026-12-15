@@ -758,6 +758,29 @@ fn open_log_directory(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    const PROFILE: &str = "https://github.com/adityakm1405";
+    const REPOSITORY: &str = "https://github.com/adityakm1405/wallflip-gallery";
+
+    let allowed = url == PROFILE
+        || url == REPOSITORY
+        || url == format!("{REPOSITORY}/releases")
+        || url == format!("{REPOSITORY}/blob/main/LICENSE")
+        || url.starts_with(&format!("{REPOSITORY}/releases/tag/"))
+        || url.starts_with(&format!("{REPOSITORY}/releases/download/"));
+
+    if !allowed {
+        return Err("Only official WallFlip GitHub links can be opened from Settings.".into());
+    }
+
+    std::process::Command::new("explorer.exe")
+        .arg(&url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the link: {error}"))
+}
+
+#[tauri::command]
 fn frontend_log(app: AppHandle, level: String, category: String, message: String, details: Option<String>) {
     let level = match level.to_ascii_uppercase().as_str() {
         "TRACE" => "TRACE",
@@ -950,6 +973,7 @@ fn main() {
             clear_diagnostics,
             set_deep_diagnostics,
             open_log_directory,
+            open_external_url,
             frontend_log,
             quit_app,
         ])
