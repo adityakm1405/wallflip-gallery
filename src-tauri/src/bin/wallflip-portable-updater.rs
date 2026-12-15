@@ -15,7 +15,7 @@ fn decode_tauri_signature(encoded: &str) -> Result<String, String> {
 
 fn trusted_comment_has_version(trusted_comment: &str, version: &str) -> bool {
     let expected = format!("version:{version}");
-    trusted_comment.split('\\t').any(|field| field.trim() == expected)
+    trusted_comment.split('\t').any(|field| field.trim() == expected)
 }
 
 fn fail(message: &str) -> ! {

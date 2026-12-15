@@ -30,11 +30,11 @@ mod signature_tests {
     #[test]
     fn requires_the_signed_version_in_the_trusted_comment() {
         assert!(trusted_comment_has_version(
-            "timestamp:123\\tfile:WallFlip.exe\\tversion:2.7.1",
+            "timestamp:123\tfile:WallFlip.exe\tversion:2.7.1",
             "2.7.1"
         ));
         assert!(!trusted_comment_has_version(
-            "timestamp:123\\tfile:WallFlip.exe\\tversion:2.6.0",
+            "timestamp:123\tfile:WallFlip.exe\tversion:2.6.0",
             "2.7.1"
         ));
     }
