@@ -38,6 +38,18 @@ mod signature_tests {
             "2.7.1"
         ));
     }
+
+    #[test]
+    fn versioned_readme_urls_use_the_installed_version_tag() {
+        assert_eq!(
+            versioned_readme_page_url("2.8.0"),
+            "https://github.com/adityakm1405/wallflip-gallery/blob/v2.8.0/README.md"
+        );
+        assert_eq!(
+            versioned_readme_api_url("2.7.0"),
+            "https://api.github.com/repos/adityakm1405/wallflip-gallery/contents/README.md?ref=v2.7.0"
+        );
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -58,7 +70,6 @@ pub struct ReleaseNotes {
 struct GitHubRelease {
     tag_name: String,
     html_url: String,
-    body: Option<String>,
     draft: bool,
     prerelease: bool,
     assets: Vec<ReleaseAsset>,
@@ -124,6 +135,50 @@ fn release_asset(release: &GitHubRelease, name: &str) -> Result<String, String> 
     Ok(url)
 }
 
+fn versioned_readme_page_url(version: &str) -> String {
+    format!("https://github.com/adityakm1405/wallflip-gallery/blob/v{version}/README.md")
+}
+
+fn versioned_readme_api_url(version: &str) -> String {
+    format!("https://api.github.com/repos/adityakm1405/wallflip-gallery/contents/README.md?ref=v{version}")
+}
+
+async fn readme_for_version(version: &str) -> Result<ReleaseNotes, String> {
+    let parsed = semver::Version::parse(version.trim_start_matches('v'))
+        .map_err(|error| format!("Invalid installed version for README lookup: {error}"))?;
+    let version = parsed.to_string();
+    let client = reqwest::Client::builder()
+        .user_agent("WallFlip-README")
+        .build()
+        .map_err(|error| error.to_string())?;
+    let response = client
+        .get(versioned_readme_api_url(&version))
+        .header("Accept", "application/vnd.github.html+json")
+        .send()
+        .await
+        .map_err(|error| format!("Could not fetch the installed version README: {error}"))?
+        .error_for_status()
+        .map_err(|error| format!("Could not fetch README for WallFlip v{version}: {error}"))?;
+    let html = response.text().await.map_err(|error| error.to_string())?;
+    if html.trim().is_empty() {
+        return Err(format!("The README for WallFlip v{version} is empty."));
+    }
+
+    Ok(ReleaseNotes {
+        version: version.clone(),
+        notes: html,
+        release_url: versioned_readme_page_url(&version),
+    })
+}
+
+fn pending_readme_marker(version: String) -> ReleaseNotes {
+    ReleaseNotes {
+        release_url: versioned_readme_page_url(&version),
+        version,
+        notes: String::new(),
+    }
+}
+
 fn pending_release_notes_path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_local_data_dir()
@@ -167,27 +222,23 @@ pub async fn take_post_update_release_notes(app: AppHandle) -> Result<Option<Rel
         Err(error) => return Err(error.to_string()),
     };
 
-    let notes = match serde_json::from_str::<ReleaseNotes>(&content) {
-        Ok(notes) if notes.version == env!("CARGO_PKG_VERSION") => notes,
+    let marker = match serde_json::from_str::<ReleaseNotes>(&content) {
+        Ok(marker) if marker.version == env!("CARGO_PKG_VERSION") => marker,
         _ => {
             let _ = fs::remove_file(path);
             return Ok(None);
         }
     };
 
+    // Keep the marker until the tagged README has been fetched successfully.
+    let readme = readme_for_version(&marker.version).await?;
     fs::remove_file(path).map_err(|error| error.to_string())?;
-    Ok(Some(notes))
+    Ok(Some(readme))
 }
 
 #[tauri::command]
-pub async fn get_latest_release_notes() -> Result<ReleaseNotes, String> {
-    let release = latest_release().await?;
-    let version = release_manifest_version(&release).await?.to_string();
-    Ok(ReleaseNotes {
-        version,
-        notes: release.body.unwrap_or_default(),
-        release_url: release.html_url,
-    })
+pub async fn get_installed_version_readme() -> Result<ReleaseNotes, String> {
+    readme_for_version(env!("CARGO_PKG_VERSION")).await
 }
 
 async fn check(app: &AppHandle) -> Result<Option<UpdateNotice>, String> {
@@ -293,11 +344,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
 
     let helper_path: PathBuf = env::temp_dir().join(format!("WallFlip-portable-updater-{}.exe", std::process::id()));
     fs::write(&helper_path, &helper_bytes).map_err(|e| e.to_string())?;
-    let pending_notes = ReleaseNotes {
-        version: latest.to_string(),
-        notes: release.body.clone().unwrap_or_default(),
-        release_url: release.html_url.clone(),
-    };
+    let pending_notes = pending_readme_marker(latest.to_string());
     save_pending_release_notes(app, &pending_notes)?;
     let mut command = Command::new(&helper_path);
     command.args([
@@ -338,11 +385,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     if release_version != installed_update_version {
         return Err("The updater version does not match the latest release notes.".into());
     }
-    let pending_notes = ReleaseNotes {
-        version: release_version.to_string(),
-        notes: release.body.clone().unwrap_or_default(),
-        release_url: release.html_url.clone(),
-    };
+    let pending_notes = pending_readme_marker(release_version.to_string());
     save_pending_release_notes(&app, &pending_notes)?;
     if let Err(error) = update.download_and_install(|_, _| {}, || {}).await {
         discard_pending_release_notes(&app);

@@ -990,7 +990,7 @@ fn main() {
             updates::check_for_update,
             updates::install_update,
             updates::take_post_update_release_notes,
-            updates::get_latest_release_notes,
+            updates::get_installed_version_readme,
         ])
         .on_window_event(|window, event| {
             // click-away closes the gallery

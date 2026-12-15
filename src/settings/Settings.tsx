@@ -20,42 +20,6 @@ import { recordHotkey } from "./hotkey";
 
 type ReleaseNotes = { version: string; notes: string; releaseUrl: string };
 
-function formatReleaseNoteText(value: string) {
-  return value.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**")
-      ? <strong key={index}>{part.slice(2, -2)}</strong>
-      : part
-  );
-}
-
-function renderReleaseNotes(markdown: string) {
-  if (!markdown.trim()) {
-    return <p className="release-note-empty">No release notes were provided for this version.</p>;
-  }
-
-  return markdown.split(/\r?\n/).map((line, index) => {
-    const value = line.trim();
-    if (!value) return <div className="release-note-spacer" key={index} />;
-
-    const heading = /^(#{1,3})\s+(.+)$/.exec(value);
-    if (heading) {
-      return <h3 className="release-note-heading" key={index}>{formatReleaseNoteText(heading[2])}</h3>;
-    }
-
-    const bullet = /^[-*]\s+(.+)$/.exec(value);
-    if (bullet) {
-      return <div className="release-note-bullet" key={index}><span aria-hidden="true">•</span><span>{formatReleaseNoteText(bullet[1])}</span></div>;
-    }
-
-    const numbered = /^\d+\.\s+(.+)$/.exec(value);
-    if (numbered) {
-      return <div className="release-note-bullet numbered" key={index}><span aria-hidden="true">{value.match(/^\d+/)?.[0]}.</span><span>{formatReleaseNoteText(numbered[1])}</span></div>;
-    }
-
-    return <p key={index}>{formatReleaseNoteText(value)}</p>;
-  });
-}
-
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
   { id: "carousel", label: "Carousel", hint: "One focused card with neighbours on either side" },
   { id: "depth", label: "Depth", hint: "Cards recede into the background" },
@@ -242,13 +206,14 @@ export function Settings() {
   const [releaseNotesLoading, setReleaseNotesLoading] = useState(false);
   const [releaseNotesError, setReleaseNotesError] = useState("");
 
-  const showLatestReleaseNotes = async () => {
+  const showInstalledVersionReadme = async () => {
     setReleaseNotesOpen(true);
     setReleaseNotesLoading(true);
     setReleaseNotesError("");
     try {
-      const result = await invoke<ReleaseNotes>("get_latest_release_notes");
+      const result = await invoke<ReleaseNotes>("get_installed_version_readme");
       setReleaseNotes(result);
+      logFrontend("INFO", "Updates", "Loaded README for the installed version", result.version);
     } catch (error) {
       setReleaseNotesError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -636,7 +601,7 @@ export function Settings() {
                 <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
-                <button className="btn" type="button" disabled={releaseNotesLoading} onClick={() => void showLatestReleaseNotes()}>
+                <button className="btn" type="button" disabled={releaseNotesLoading} onClick={() => void showInstalledVersionReadme()}>
                   {releaseNotesLoading ? "Loading notes…" : "Release notes"}
                 </button>
                 {updateState === "available" && latestRelease && (
@@ -673,26 +638,41 @@ export function Settings() {
           <section className="release-notes-dialog" role="dialog" aria-modal="true" aria-labelledby="release-notes-title">
             <header className="release-notes-header">
               <div>
-                <span className="release-notes-eyebrow">WALLFLIP · RELEASE NOTES</span>
+                <span className="release-notes-eyebrow">WALLFLIP · INSTALLED VERSION README</span>
                 <h2 id="release-notes-title">
-                  {releaseNotes ? `What’s new in v${releaseNotes.version}` : "What’s new"}
+                  {releaseNotes ? `WallFlip v${releaseNotes.version}` : "Installed version README"}
                 </h2>
-                <p>Changes and improvements in the latest release.</p>
+                <p>This is the README for the version currently installed on this PC.</p>
               </div>
               <button className="release-notes-close" type="button" aria-label="Close release notes" onClick={() => setReleaseNotesOpen(false)}>×</button>
             </header>
 
             <div className="release-notes-content">
-              {releaseNotesLoading && <p className="release-note-loading">Loading the latest release notes…</p>}
+              {releaseNotesLoading && <p className="release-note-loading">Loading the README for your installed version…</p>}
               {!releaseNotesLoading && releaseNotesError && <p className="release-note-error">{releaseNotesError}</p>}
-              {!releaseNotesLoading && !releaseNotesError && releaseNotes && renderReleaseNotes(releaseNotes.notes)}
+              {!releaseNotesLoading && !releaseNotesError && releaseNotes && (
+                <div
+                  className="release-notes-readme"
+                  onClick={(event) => {
+                    const target = event.target;
+                    if (!(target instanceof HTMLElement)) return;
+                    const link = target.closest("a");
+                    const href = link?.getAttribute("href");
+                    if (href && /^https?:\/\//i.test(href)) {
+                      event.preventDefault();
+                      void openExternalUrl(href);
+                    }
+                  }}
+                  dangerouslySetInnerHTML={{ __html: releaseNotes.notes }}
+                />
+              )}
             </div>
 
             <footer className="release-notes-footer">
               {releaseNotes?.releaseUrl && (
-                <button className="btn ghost" type="button" onClick={() => void openExternalUrl(releaseNotes.releaseUrl)}>View on GitHub</button>
+                <button className="btn ghost" type="button" onClick={() => void openExternalUrl(releaseNotes.releaseUrl)}>View README on GitHub</button>
               )}
-              <button className="btn primary" type="button" onClick={() => setReleaseNotesOpen(false)}>Done</button>
+              <button className="btn primary release-notes-done" type="button" onClick={() => setReleaseNotesOpen(false)}>Done</button>
             </footer>
           </section>
         </div>
