@@ -71,7 +71,7 @@ type GitHubReleaseResponse = {
 };
 
 function stableVersionParts(value: string): [number, number, number] | null {
-  const match = value.trim().replace(/^v/i, "").match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+[^-]+)?$/);
+  const match = value.trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)(?:\+[^-]+)?$/);
   if (!match) return null;
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
@@ -265,7 +265,7 @@ export function Settings() {
       }
 
       const installer = release.assets?.find((asset) =>
-        /^WallFlip_\\d+\\.\\d+\\.\\d+_x64-setup\\.exe$/i.test(asset.name)
+        /^WallFlip_\d+\.\d+\.\d+_x64-setup\.exe$/i.test(asset.name)
       );
       const installerUrl = installer?.browser_download_url ?? null;
       if (installerUrl && !installerUrl.startsWith("https://github.com/adityakm1405/wallflip-gallery/releases/download/")) {
