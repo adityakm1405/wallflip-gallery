@@ -143,10 +143,15 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build
 
+      - name: Build portable updater helper
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml --bin wallflip-portable-updater
+
       - name: Collect output
         shell: pwsh
         env:
           PROJECT_VERSION: ${{ steps.version.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
@@ -155,7 +160,17 @@ jobs:
           if (!(Test-Path $signature)) { throw "Signed updater artifact was not produced: $signature" }
           Copy-Item $installer.FullName out/
           Copy-Item $signature out/
-          Copy-Item src-tauri/target/release/wallflip.exe out/WallFlip-portable.exe
+          $portable = Join-Path (Resolve-Path out) "WallFlip-portable.exe"
+          Copy-Item src-tauri/target/release/wallflip.exe $portable
+          $helper = (Resolve-Path "src-tauri/target/release/wallflip-portable-updater.exe").Path
+          npx tauri signer sign --app-version $env:PROJECT_VERSION $portable
+          if ($LASTEXITCODE -ne 0) { throw "Could not sign portable executable." }
+          npx tauri signer sign --app-version $env:PROJECT_VERSION $helper
+          if ($LASTEXITCODE -ne 0) { throw "Could not sign portable updater helper." }
+          Copy-Item $portable out/WallFlip-portable.exe
+          Copy-Item "$portable.sig" out/WallFlip-portable.exe.sig
+          Copy-Item $helper out/WallFlip-portable-updater.exe
+          Copy-Item "$helper.sig" out/WallFlip-portable-updater.exe.sig
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
