@@ -74,7 +74,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.8.0</h3>
+  <h3>WallFlip Gallery 2.8.1</h3>
   <p>For 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
