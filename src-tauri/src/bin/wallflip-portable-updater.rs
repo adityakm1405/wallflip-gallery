@@ -1,6 +1,7 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use minisign_verify::{PublicKey, Signature};
 use reqwest::blocking::Client;
-#![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::{env, fs, path::PathBuf, process::Command, thread, time::Duration};
 
