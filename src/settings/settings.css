@@ -2459,3 +2459,26 @@ body,
   width: 21px;
   height: 21px;
 }
+
+/* Keep the expanded Preferences panel clear of the fixed Quit / Save action bar. */
+.settings-main {
+  --settings-sidebar-footer-clearance: 92px;
+}
+
+.settings-main > .settings-sidebar:hover,
+.settings-main > .settings-sidebar:focus-within {
+  bottom: var(--settings-sidebar-footer-clearance) !important;
+  max-height: calc(100% - var(--settings-sidebar-footer-clearance)) !important;
+  overflow-y: auto !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar {
+  max-height: calc(100% - var(--settings-sidebar-footer-clearance)) !important;
+  overflow-y: auto !important;
+}
+
+@media (max-width: 420px) {
+  .settings-main {
+    --settings-sidebar-footer-clearance: 124px;
+  }
+}
