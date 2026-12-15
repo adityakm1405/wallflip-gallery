@@ -16,6 +16,7 @@ mod playlist;
 mod scan;
 mod thumbs;
 mod transition;
+mod updates;
 mod wallpaper;
 
 use std::borrow::Cow;
@@ -886,6 +887,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| show_overlay(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![])))
         .register_asynchronous_uri_scheme_protocol("thumb", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -985,6 +987,8 @@ fn main() {
             open_external_url,
             frontend_log,
             quit_app,
+            updates::check_for_update,
+            updates::install_update,
         ])
         .on_window_event(|window, event| {
             // click-away closes the gallery
@@ -1036,6 +1040,7 @@ fn main() {
             });
 
             log_event(&handle, "INFO", "Application", "WallFlip started", Some(format!("version={}, process_id={}", env!("CARGO_PKG_VERSION"), std::process::id())));
+            updates::check_on_startup(handle.clone());
             if let Some(message) = warning.as_deref() {
                 log_event(&handle, "WARN", "Configuration", "Configuration could not be loaded cleanly", Some(message.to_string()));
             }
