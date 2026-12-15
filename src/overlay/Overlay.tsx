@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
 import {
   applyWallpaper,
   getConfig,
@@ -10,6 +11,7 @@ import {
 } from "../lib/api";
 import type { Config, Gallery, StyleName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
+import { checkLatestStableUpdate } from "../lib/updates";
 import { Card } from "./Card";
 import { Wall } from "./Wall";
 import { cardLook, REACH, sizeFor } from "./layouts";
@@ -170,6 +172,40 @@ export function Overlay() {
     },
     [say],
   );
+
+  // The hidden main WebView is created at application launch. Run the optional
+  // stable-release check here so it starts before the user opens Settings.
+  useEffect(() => {
+    let cancelled = false;
+    const checkAtStartup = async () => {
+      try {
+        const config = await getConfig();
+        if (!config.auto_check_updates) return;
+
+        const currentVersion = await getVersion();
+        const result = await checkLatestStableUpdate(currentVersion);
+        if (cancelled) return;
+
+        if (result.updateAvailable) {
+          logFrontend(
+            "WARN",
+            "Updates",
+            `Stable update v${result.latestVersion} is available at startup`,
+            result.releaseUrl,
+          );
+        } else {
+          logFrontend("INFO", "Updates", `Startup update check complete; v${currentVersion} is current`);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          logFrontend("WARN", "Updates", "Startup stable update check failed", String(error));
+        }
+      }
+    };
+
+    void checkAtStartup();
+    return () => { cancelled = true; };
+  }, []);
 
   // First load + show/hide events from the Rust side.
   useEffect(() => {

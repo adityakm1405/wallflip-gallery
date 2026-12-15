@@ -12,6 +12,7 @@ import {
 } from "../lib/api";
 import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
+import { checkLatestStableUpdate } from "../lib/updates";
 import { DeveloperConsole } from "./DeveloperConsole";
 import { recordHotkey } from "./hotkey";
 
@@ -55,36 +56,6 @@ const FITS: { id: Fit; label: string }[] = [
   { id: "center", label: "Center" },
   { id: "span", label: "Span (all monitors)" },
 ];
-
-type StableRelease = {
-  version: string;
-  releaseUrl: string;
-  installerUrl: string | null;
-};
-
-type GitHubReleaseResponse = {
-  tag_name: string;
-  html_url: string;
-  draft: boolean;
-  prerelease: boolean;
-  assets?: { name: string; browser_download_url: string }[];
-};
-
-function stableVersionParts(value: string): [number, number, number] | null {
-  const match = value.trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)(?:\+[^-]+)?$/);
-  if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
-}
-
-function compareStableVersions(left: string, right: string): number | null {
-  const a = stableVersionParts(left);
-  const b = stableVersionParts(right);
-  if (!a || !b) return null;
-  for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
-  }
-  return 0;
-}
 
 const INTERVALS = [0, 1, 5, 15, 30, 60, 180, 720];
 const intervalLabel = (m: number) =>
@@ -226,7 +197,7 @@ export function Settings() {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");
-  const [latestRelease, setLatestRelease] = useState<StableRelease | null>(null);
+  const [latestRelease, setLatestRelease] = useState<Awaited<ReturnType<typeof checkLatestStableUpdate>> | null>(null);
 
   const checkForUpdates = async (knownVersion?: string) => {
     setUpdateState("checking");
@@ -235,53 +206,17 @@ export function Settings() {
 
     try {
       const currentVersion = knownVersion ?? appVersion ?? await getVersion();
-      const response = await fetch("https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest", {
-        headers: {
-          Accept: "application/vnd.github+json",
-        },
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        throw new Error(response.status === 404
-          ? "No stable GitHub release is available yet."
-          : `GitHub update check failed (HTTP ${response.status}).`);
-      }
+      const result = await checkLatestStableUpdate(currentVersion);
 
-      const release = await response.json() as GitHubReleaseResponse;
-      if (release.draft || release.prerelease) {
-        throw new Error("GitHub did not return a stable release.");
-      }
-
-      const comparison = compareStableVersions(release.tag_name, currentVersion);
-      if (comparison === null) {
-        throw new Error("Could not compare the installed and GitHub release versions.");
-      }
-
-      if (comparison <= 0) {
+      if (!result.updateAvailable) {
         setUpdateState("current");
         setUpdateMessage(`You're up to date. Installed version: v${currentVersion}.`);
         return;
       }
 
-      const installer = release.assets?.find((asset) =>
-        /^WallFlip_\d+\.\d+\.\d+_x64-setup\.exe$/i.test(asset.name)
-      );
-      const installerUrl = installer?.browser_download_url ?? null;
-      if (installerUrl && !installerUrl.startsWith("https://github.com/adityakm1405/wallflip-gallery/releases/download/")) {
-        throw new Error("GitHub returned an unexpected installer URL.");
-      }
-      if (!release.html_url.startsWith("https://github.com/adityakm1405/wallflip-gallery/releases/tag/")) {
-        throw new Error("GitHub returned an unexpected release page URL.");
-      }
-
-      const version = release.tag_name.replace(/^v/i, "");
-      setLatestRelease({
-        version,
-        releaseUrl: release.html_url,
-        installerUrl,
-      });
+      setLatestRelease(result);
       setUpdateState("available");
-      setUpdateMessage(`WallFlip v${version} is available. You're using v${currentVersion}.`);
+      setUpdateMessage(`WallFlip v${result.latestVersion} is available. You're using v${currentVersion}.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setUpdateState("error");
@@ -623,7 +558,7 @@ export function Settings() {
                 {updateState === "available" && latestRelease && (
                   <>
                     <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)}>
-                      {latestRelease.installerUrl ? `Download v${latestRelease.version}` : "View release"}
+                      {latestRelease.installerUrl ? `Download v${latestRelease.latestVersion}` : "View release"}
                     </button>
                     <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
                   </>
