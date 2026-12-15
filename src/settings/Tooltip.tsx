@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { FocusEvent, MouseEvent, ReactNode } from "react";
+import type { FocusEvent, ReactNode } from "react";
 
 type TooltipPosition = {
   left: number;
@@ -49,7 +49,7 @@ export function Tooltip({ content, children }: TooltipProps) {
     if (shouldOpen) updatePosition();
   }, [updatePosition]);
 
-  const handleMouseEnter = (_event: MouseEvent<HTMLSpanElement>) => {
+  const handleMouseEnter = () => {
     hoveredRef.current = true;
     syncVisibility();
   };
