@@ -2459,3 +2459,39 @@ body,
   width: 21px;
   height: 21px;
 }
+
+/* In restored Settings, hovering expands the sidebar as a real grid column.
+   This keeps the menu readable without covering the settings panels or footer. */
+.settings-main:not(.is-maximized) {
+  transition: grid-template-columns .2s ease, column-gap .2s ease;
+}
+
+.settings-main:not(.is-maximized):has(> .settings-sidebar:hover),
+.settings-main:not(.is-maximized):has(> .settings-sidebar:focus-within) {
+  --settings-rail-width: min(240px, calc(100vw - 72px)) !important;
+  --settings-rail-gap: 16px !important;
+  grid-template-columns: var(--settings-rail-width) minmax(0, 1fr) !important;
+}
+
+.settings-main:not(.is-maximized) > .settings-sidebar:hover,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
+  position: relative !important;
+  inset: auto !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: var(--settings-rail-width) !important;
+  min-width: 0 !important;
+  max-width: var(--settings-rail-width) !important;
+  height: fit-content !important;
+  max-height: calc(100% - 8px) !important;
+  align-self: start;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.28);
+}
+
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-link,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-link {
+  width: 100% !important;
+  min-width: 0 !important;
+}
