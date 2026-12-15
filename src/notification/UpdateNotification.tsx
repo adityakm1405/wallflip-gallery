@@ -46,7 +46,7 @@ export function UpdateNotification() {
       </div>
       {error && <p className="notification-error">{error}</p>}
       <div className="notification-actions">
-        <button className="notification-dismiss" type="button" onClick={close} disabled={busy}>Close</button>
+        <button className="notification-dismiss" type="button" onClick={() => void close()} disabled={busy}>Close</button>
         <button className="notification-update" type="button" onClick={() => void install()} disabled={busy || !update}>{busy ? "Please wait…" : "Update"}</button>
       </div>
     </main>
