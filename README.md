@@ -194,7 +194,7 @@ All Advanced settings except **Flat gallery cards** are enabled by default on a 
 
 ## Application updates
 
-When automatic checks are enabled, WallFlip checks for a newer signed stable release at application startup. If an update is available, a custom notification appears in the top-right corner of the desktop with **Update** and **Close** actions. The installed edition downloads and installs the signed update through the Tauri updater; the portable edition uses a separate signed helper to replace the running executable and relaunch WallFlip. After a successful update, WallFlip opens Settings automatically and displays the new version's release notes. The About section provides a manual **Check for updates** action and a **Release notes** button that can reopen the latest notes at any time. Release notes are shown inside a themed WallFlip dialog, with an option to view the release on GitHub. Updates are never installed silently. Version 2.6.0 does not contain the self-updater, so users upgrading from 2.6.0 must install 2.7.0 once manually; subsequent releases can update automatically.
+When automatic checks are enabled, WallFlip checks for a newer signed stable release at application startup. If an update is available, a custom notification appears in the top-right corner of the desktop with **Update** and **Close** actions. The installed edition downloads and installs the signed update through the Tauri updater; the portable edition uses a separate signed helper to replace the running executable and relaunch WallFlip. After a successful update, WallFlip opens Settings automatically and displays the release description for the newly installed version. The About section provides a manual **Check for updates** action and a **Release notes** button that reopens the release description for the version currently installed on this PC, rather than the newest available update. The original formatted release-description content is shown inside the themed WallFlip dialog, with an option to view that release on GitHub; the repository README is not used as the popup content. Updates are never installed silently. Version 2.6.0 does not contain the self-updater, so users upgrading from 2.6.0 must install 2.7.0 once manually; subsequent releases can update automatically.
 
 ## Build from source
 
@@ -235,6 +235,15 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.8.1</strong> — Installed-version release notes fix</summary>
+
+  - The **Release notes** button now shows the GitHub release description for the version currently installed, not the newest available update.
+  - Restored the original formatted release-description content in the in-app popup; the repository README is not displayed there.
+  - After updating, the automatic popup shows the release description for the newly installed version.
+  - Fixed the **Done** button hover styling so its purple background and white text remain readable.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.8.0</strong> — Post-update Settings and release notes</summary>
