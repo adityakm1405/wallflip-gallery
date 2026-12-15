@@ -326,8 +326,7 @@ export function Settings() {
 
 
       <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
-        <div className="settings-scroll">
-      <aside className="settings-sidebar">
+        <aside className="settings-sidebar">
         <div className="sidebar-brand">
           <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
@@ -345,6 +344,8 @@ export function Settings() {
           <a className="sidebar-link" href="#about"><span className="sidebar-icon">ⓘ</span><span>About WallFlip</span></a>
         </nav>
       </aside>
+        <div className="settings-scroll">
+      
           <div className="settings-content">
         <header className="settings-header">
           <div className="settings-title-copy">
