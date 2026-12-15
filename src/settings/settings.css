@@ -2271,3 +2271,108 @@ body,
 .settings-main > .settings-sidebar:focus-within .sidebar-link span:last-child {
   display: inline-block !important;
 }
+
+/* Maximized Settings uses a permanently expanded Preferences sidebar.
+   Restored Settings keeps the compact rail that expands on hover. */
+.settings-main.is-maximized {
+  --settings-rail-width: clamp(184px, 19vw, 224px) !important;
+  --settings-rail-gap: 18px !important;
+  grid-template-columns: var(--settings-rail-width) minmax(0, 1fr) !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar,
+.settings-main.is-maximized > .settings-sidebar:hover,
+.settings-main.is-maximized > .settings-sidebar:focus-within {
+  position: relative !important;
+  inset: auto !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  box-sizing: border-box;
+  width: var(--settings-rail-width) !important;
+  min-width: var(--settings-rail-width) !important;
+  max-width: var(--settings-rail-width) !important;
+  height: fit-content !important;
+  max-height: calc(100% - 8px) !important;
+  align-self: start;
+  justify-self: stretch;
+  padding: 14px 12px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border-color: #303640;
+  box-shadow: none !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand {
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  padding: 2px 4px 18px !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand-copy {
+  display: flex !important;
+  width: auto !important;
+  max-width: 160px !important;
+  opacity: 1 !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-label {
+  display: block !important;
+  height: auto !important;
+  margin: 20px 10px 10px !important;
+  opacity: 1 !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  padding: 8px 10px !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-link span:last-child {
+  display: inline-block !important;
+  max-width: 180px !important;
+  opacity: 1 !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-bottom {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+/* Keep the expanded layout even when the maximized window is compact. */
+@media (max-width: 980px) {
+  .settings-main.is-maximized {
+    --settings-rail-width: clamp(168px, 25vw, 210px) !important;
+    --settings-rail-gap: 14px !important;
+    grid-template-columns: var(--settings-rail-width) minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .settings-main.is-maximized {
+    --settings-rail-width: 156px !important;
+    --settings-rail-gap: 10px !important;
+  }
+
+  .settings-main.is-maximized > .settings-sidebar {
+    padding: 10px 7px !important;
+  }
+
+  .settings-main.is-maximized > .settings-sidebar .sidebar-link {
+    gap: 8px !important;
+    padding: 7px 6px !important;
+  }
+}
