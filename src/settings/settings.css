@@ -2544,7 +2544,7 @@ body,
 .wallflip-tooltip.above::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: clamp(14px, calc(50% + var(--tooltip-arrow-offset, 0px)), calc(100% - 14px));
   bottom: -7px;
   width: 0;
   height: 0;
@@ -2562,7 +2562,7 @@ body,
 .wallflip-tooltip.below::before {
   content: "";
   position: absolute;
-  left: 50%;
+  left: clamp(14px, calc(50% + var(--tooltip-arrow-offset, 0px)), calc(100% - 14px));
   top: -7px;
   width: 0;
   height: 0;
