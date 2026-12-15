@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   clearDiagnosticLogs,
+  deleteDiagnosticLogFiles,
   exportDiagnosticLogs,
   getDiagnosticLogs,
   openLogDirectory,
@@ -38,6 +39,7 @@ export function DeveloperConsole() {
   const [deepEnabled, setDeepEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -163,16 +165,31 @@ export function DeveloperConsole() {
   };
 
   const clearLogs = async () => {
-    if (!window.confirm("Clear the current diagnostic history and log files?")) return;
     setBusy(true);
     try {
       await clearDiagnosticLogs();
       setEntries([]);
       setSelectedId(null);
-      setNotice("Diagnostic history cleared.");
-      await refreshSnapshot();
+      setSnapshot((current) => current
+        ? { ...current, entries: [], dropped_file_entries: 0 }
+        : current);
+      setScrollTop(0);
+      setNotice("Console cleared. Stored log files were kept.");
     } catch (error) {
-      setNotice("Could not clear logs: " + String(error));
+      setNotice("Could not clear the console: " + String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteStoredLogs = async () => {
+    setBusy(true);
+    try {
+      await deleteDiagnosticLogFiles();
+      setDeleteConfirmOpen(false);
+      setNotice("Stored diagnostic log files and archives were deleted. The current console view was kept.");
+    } catch (error) {
+      setNotice("Could not delete stored logs: " + String(error));
     } finally {
       setBusy(false);
     }
@@ -211,16 +228,16 @@ export function DeveloperConsole() {
           <span><strong>Deep tracing</strong><small>More function and timing details; off by default.</small></span>
         </label>
         <div className="console-action-buttons">
-          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()}>Copy</button>
-          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()}>Export</button>
-          <button className="btn ghost" type="button" disabled={busy} onClick={() => void refreshSnapshot()}>Refresh</button>
-          <button className="btn danger" type="button" disabled={busy} onClick={() => void clearLogs()}>Clear</button>
+          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()} title="Copy the current console entries to the clipboard.">Copy</button>
+          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()} title="Download the current console entries as a JSONL file.">Export</button>
+          <button className="btn ghost" type="button" disabled={busy} onClick={() => void refreshSnapshot()} title="Reload the current in-memory diagnostic entries.">Refresh</button>
+          <button className="btn danger" type="button" disabled={busy} onClick={() => void clearLogs()} title="Clear the visible console only; keep stored log files.">Clear</button>
         </div>
       </div>
 
       <div className="console-log-meta">
         <span>{filtered.length.toLocaleString()} matching entries · latest {entries.length.toLocaleString()} retained in memory</span>
-        <button type="button" className={"console-follow" + (followTail ? " on" : "")} onClick={() => setFollowTail((value) => !value)}>
+        <button type="button" className={"console-follow" + (followTail ? " on" : "")} onClick={() => setFollowTail((value) => !value)} title={followTail ? "Stop following the newest log entries." : "Scroll to and follow the newest log entries."}>
           {followTail ? "Following latest" : "Follow latest"}
         </button>
       </div>
@@ -242,7 +259,7 @@ export function DeveloperConsole() {
                 <button key={entry.id} type="button" role="option" aria-selected={entry.id === selected?.id}
                   className={"console-log-row" + (entry.id === selected?.id ? " selected" : "")}
                   style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
-                  onClick={() => setSelectedId(entry.id)}>
+                  onClick={() => setSelectedId(entry.id)} title={`Inspect log entry ${entry.id}.`}>
                   <time>{timeLabel(entry.timestamp_ms)}</time>
                   <span className={"console-level level-" + entry.level.toLowerCase()}>{entry.level}</span>
                   <span className="console-category">{entry.category}</span>
@@ -266,10 +283,29 @@ export function DeveloperConsole() {
         <span>Session: {snapshot?.session_id ?? "loading…"}</span>
         <div className="console-log-location">
           <span title={snapshot?.log_file ?? ""}>Log file: {snapshot?.log_file ?? "loading…"}</span>
-          <button className="btn ghost" type="button" onClick={() => void openLogFolder()}>Open folder</button>
+          <button className="btn ghost" type="button" onClick={() => void openLogFolder()} title="Open the folder containing diagnostic log files.">Open folder</button>
+          <button className="btn danger" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)} title="Permanently delete stored diagnostic log files and rotated archives.">Delete logs</button>
         </div>
       </div>
       {notice && <div className="console-notice" role="status">{notice}</div>}
+
+      {deleteConfirmOpen && (
+        <div className="settings-confirm-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !busy) setDeleteConfirmOpen(false);
+        }}>
+          <section className="settings-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-logs-title" aria-describedby="delete-logs-description">
+            <div className="settings-confirm-icon" aria-hidden="true">!</div>
+            <div className="settings-confirm-copy">
+              <h3 id="delete-logs-title">Delete stored diagnostic logs?</h3>
+              <p id="delete-logs-description">This permanently removes the active log file and its rotated archives from your computer. Entries currently visible in the console will remain until you clear them separately.</p>
+            </div>
+            <div className="settings-confirm-actions">
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(false)} title="Close this dialog without deleting log files.">Cancel</button>
+              <button className="btn danger" type="button" disabled={busy} onClick={() => void deleteStoredLogs()} title="Permanently delete the stored diagnostic log files.">{busy ? "Deleting…" : "Delete logs"}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

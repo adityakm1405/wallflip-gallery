@@ -174,6 +174,7 @@ function HotkeyField({
         type="button"
         className={"keybox" + (recording ? " recording" : "")}
         aria-label={label}
+        title={recording ? "Press a key combination to assign this shortcut." : `Change the ${label.toLowerCase()}.`}
         onClick={() => {
           setRecording(true);
           setNote(null);
@@ -360,7 +361,7 @@ export function Settings() {
             </div>
             <div className="folder-row">
               <div className="path" title={cfg.folder ?? ""}>{cfg.folder ?? "No folder selected"}</div>
-              <button className="btn" type="button" onClick={() => void browse()}>Browse…</button>
+              <button className="btn" type="button" onClick={() => void browse()} title="Choose the folder containing your wallpapers.">Browse…</button>
             </div>
             <label className="check">
               <input type="checkbox" checked={cfg.recursive} onChange={(e) => set("recursive", e.target.checked)} />
@@ -437,7 +438,7 @@ export function Settings() {
             <div className="chips transition-chips">
               {TRANSITIONS.map((t) => (
                 <button key={t.id} type="button" className={"chip" + (cfg.transition === t.id ? " on" : "")}
-                  aria-pressed={cfg.transition === t.id} onClick={() => set("transition", t.id)}>{t.label}</button>
+                  aria-pressed={cfg.transition === t.id} onClick={() => set("transition", t.id)} title={`Use the ${t.label.toLowerCase()} effect for wallpaper changes.`}>{t.label}</button>
               ))}
             </div>
             <div className="duration-control">
@@ -526,10 +527,10 @@ export function Settings() {
             </div>
 
             <div className="about-links">
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")} title="Open the developer GitHub profile.">GitHub profile</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")} title="Open the WallFlip source repository.">Source repository</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")} title="View all published WallFlip releases.">All releases</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")} title="Read the WallFlip MIT licence.">MIT license</button>
             </div>
 
             <div className="about-updates">
@@ -552,15 +553,15 @@ export function Settings() {
               </div>
 
               <div className="about-update-actions">
-                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
+                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()} title="Check GitHub for the latest stable WallFlip release.">
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
                 {updateState === "available" && latestRelease && (
                   <>
-                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)}>
+                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)} title="Open the official installer download for the latest stable release.">
                       {latestRelease.installerUrl ? `Download v${latestRelease.latestVersion}` : "View release"}
                     </button>
-                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
+                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)} title="Open the release notes for this update.">Release notes</button>
                   </>
                 )}
               </div>
@@ -572,9 +573,9 @@ export function Settings() {
         </div>
 
         <footer className="settings-footer">
-          <button className="btn ghost danger" type="button" onClick={() => void quitApp()}>Quit WallFlip</button>
+          <button className="btn ghost danger" type="button" onClick={() => void quitApp()} title="Quit WallFlip completely.">Quit WallFlip</button>
           <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">{status?.text}</span>
-          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()}>
+          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()} title="Save all pending settings changes.">
             {busy ? "Saving…" : "Save changes"}
           </button>
         </footer>

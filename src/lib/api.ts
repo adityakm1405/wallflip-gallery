@@ -99,5 +99,6 @@ export interface DiagnosticsSnapshot {
 export const getDiagnosticLogs = () => invoke<DiagnosticsSnapshot>("get_diagnostics");
 export const exportDiagnosticLogs = () => invoke<string>("export_diagnostics");
 export const clearDiagnosticLogs = () => invoke<void>("clear_diagnostics");
+export const deleteDiagnosticLogFiles = () => invoke<void>("delete_diagnostic_logs");
 export const setDeepDiagnostics = (enabled: boolean) =>
   invoke<void>("set_deep_diagnostics", { enabled });

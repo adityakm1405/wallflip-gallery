@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
@@ -43,7 +44,7 @@ pub struct DiagnosticsSnapshot {
 
 enum WriterCommand {
     Write(LogEntry),
-    Clear,
+    DeleteFiles(mpsc::Sender<Result<(), String>>),
 }
 
 struct Inner {
@@ -145,23 +146,20 @@ impl Diagnostics {
             .join("\n")
     }
 
+    /// Clears only the in-memory console view. Persisted JSONL files are left untouched.
     pub fn clear(&self) {
         self.inner.entries.lock().unwrap_or_else(|e| e.into_inner()).clear();
-        match self.inner.sender.try_send(WriterCommand::Clear) {
-            Ok(()) => {}
-            Err(TrySendError::Full(command)) => {
-                // The UI command must not wait for the writer. A small helper thread
-                // waits for queue space only in this rare saturated-queue case.
-                let sender = self.inner.sender.clone();
-                let _ = thread::Builder::new()
-                    .name("diagnostics-clear".into())
-                    .spawn(move || {
-                        let _ = sender.send(command);
-                    });
-            }
-            Err(TrySendError::Disconnected(_)) => {}
-        }
         self.inner.dropped_file_entries.store(0, Ordering::Relaxed);
+    }
+
+    /// Deletes the active diagnostic file and its rotated archives through the writer
+    /// thread, so files are closed before removal (required on Windows).
+    pub fn delete_files(&self) -> Result<(), String> {
+        let (reply, result) = mpsc::channel();
+        self.inner.sender.send(WriterCommand::DeleteFiles(reply))
+            .map_err(|error| format!("Could not queue diagnostic file deletion: {error}"))?;
+        result.recv_timeout(Duration::from_secs(15))
+            .map_err(|error| format!("Timed out deleting diagnostic files: {error}"))?
     }
 
     pub fn set_deep_enabled(&self, enabled: bool) {
@@ -199,11 +197,17 @@ fn rotate(path: &Path) {
     }
 }
 
-fn clear_files(path: &Path) {
-    let _ = fs::remove_file(path);
-    for index in 1..=ROTATED_FILES {
-        let _ = fs::remove_file(rotated_path(path, index));
+fn clear_files(path: &Path) -> Result<(), String> {
+    for target in std::iter::once(path.to_path_buf())
+        .chain((1..=ROTATED_FILES).map(|index| rotated_path(path, index)))
+    {
+        match fs::remove_file(&target) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Could not delete {}: {error}", target.display())),
+        }
     }
+    Ok(())
 }
 
 fn open_log(path: &Path) -> Option<File> {
@@ -217,13 +221,14 @@ fn writer_loop(receiver: mpsc::Receiver<WriterCommand>, path: PathBuf) {
 
     while let Ok(command) = receiver.recv() {
         match command {
-            WriterCommand::Clear => {
+            WriterCommand::DeleteFiles(reply) => {
                 if let Some(mut current) = file.take() {
                     let _ = current.flush();
                 }
-                clear_files(&path);
+                let deletion = clear_files(&path);
                 file = open_log(&path);
-                file_size = 0;
+                file_size = file.as_ref().and_then(|current| current.metadata().ok()).map_or(0, |metadata| metadata.len());
+                let _ = reply.send(deletion);
             }
             WriterCommand::Write(entry) => {
                 let Ok(mut line) = serde_json::to_vec(&entry) else { continue };
@@ -282,7 +287,7 @@ mod tests {
         assert_eq!(fs::read_to_string(rotated_path(&path, 3)).unwrap(), "previous-2");
         assert!(!path.exists());
 
-        clear_files(&path);
+        clear_files(&path).unwrap();
         assert!(!rotated_path(&path, 1).exists());
         let _ = fs::remove_dir_all(&dir);
     }

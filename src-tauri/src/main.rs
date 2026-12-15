@@ -741,6 +741,14 @@ fn clear_diagnostics(app: AppHandle) {
 }
 
 #[tauri::command]
+async fn delete_diagnostic_logs(app: AppHandle) -> Result<(), String> {
+    let diagnostics = app.state::<AppState>().diagnostics.clone();
+    tauri::async_runtime::spawn_blocking(move || diagnostics.delete_files())
+        .await
+        .map_err(|error| format!("Diagnostic file deletion task failed: {error}"))?
+}
+
+#[tauri::command]
 fn set_deep_diagnostics(app: AppHandle, enabled: bool) {
     app.state::<AppState>().diagnostics.set_deep_enabled(enabled);
 }
@@ -971,6 +979,7 @@ fn main() {
             get_diagnostics,
             export_diagnostics,
             clear_diagnostics,
+            delete_diagnostic_logs,
             set_deep_diagnostics,
             open_log_directory,
             open_external_url,
