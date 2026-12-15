@@ -162,16 +162,30 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.5.0
+            ## WallFlip Gallery 2.6.0
 
-            This release introduces the built-in Developer Console in Settings, bringing live application diagnostics and troubleshooting tools into WallFlip.
+            This release refines the Settings experience, expands diagnostics and adds stable-release update checks.
+
+            ### Settings and navigation
+            - Added a responsive Preferences sidebar with larger vector icons. It stays expanded when Settings is maximized and uses a compact hover-to-expand rail in a restored window.
+            - Added an About WallFlip section with the installed version and links to the developer profile, source repository, releases and MIT license.
+            - Added contextual custom tooltips with an opaque background, a pointer notch, edge-aware pointer alignment and fade-in/fade-out transitions. Tooltips are reserved for compact controls whose purpose is not already clear.
 
             ### Developer Console
-            - Live logs from the Rust backend and React WebViews, covering application startup, library scanning, gallery activity, wallpaper changes, transition stages, desktop-layer attachment and Settings operations.
-            - Severity and category filters, full-text search, a virtualized log list, and a detail inspector for individual entries.
-            - Automatic capture of uncaught frontend errors and unhandled promise rejections, including source locations and available stack traces.
-            - Copy the current session's retained log history or export it as JSON Lines (JSONL). Clear the current history and diagnostic log files from Settings.
-            - A session-only Deep Tracing switch for more detailed function and transition diagnostics. It is disabled by default and resets after restart.
+            - Added **Open folder** to open the diagnostic log directory.
+            - **Clear** now clears only the visible in-memory console and does not delete stored logs.
+            - Added **Delete logs** beside Open folder, with a custom WallFlip-themed confirmation. It deletes the active diagnostic file and rotated archives while keeping the visible console history.
+            - Kept the existing severity/category filters, search, virtualized log list, entry inspector, Copy, Export and session-only Deep Tracing.
+
+            ### Application updates
+            - Added automatic checks for the latest stable GitHub release at application startup and whenever Settings opens.
+            - Added a manual **Check for updates** action in About.
+            - Updates are never installed silently; users can open the official installer download and release notes.
+
+            ### Defaults and Advanced settings
+            - Fresh configurations now start with **Carousel**, **Circle reveal** and a **0.9-second** transition.
+            - Advanced settings are enabled by default except **Flat gallery cards**.
+            - Grid-incompatible card-limit controls are disabled while Grid is selected. Random-only controls are available when Random is selected.
 
             ### Logging safeguards
             - The in-memory console retains up to 5,000 entries.
@@ -179,11 +193,11 @@ jobs:
             - Diagnostic files rotate at 5 MB, retaining the active file and three archived files.
             - The standard logging path avoids per-frame animation and scrolling events. High-frequency trace points are opt-in.
 
-            Diagnostic files are stored under `%LOCALAPPDATA%\\com.wallflip.app\\logs`. The Copy and Export actions contain the current session's retained in-memory history.
+            Diagnostic files are stored under `%LOCALAPPDATA%\\com.wallflip.app\\logs`. Copy and Export contain the current session's retained in-memory history. Clear keeps stored files; Delete logs removes stored files.
 
             ### Build contents
             - **Windows installer:** per-user NSIS installer for 64-bit Windows.
             - **Portable build:** standalone `WallFlip-portable.exe`.
-            - No separate README text file is included; these notes describe the 2.5.0 build.
+            - No separate README text file is included; these notes describe the 2.6.0 build.
           files: out/*.exe
           fail_on_unmatched_files: true

@@ -66,18 +66,19 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Wallpaper rotation** | Choose No repeats, Shuffle or In order, and configure timed wallpaper changes. |
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
-| **Built-in diagnostics** | The Developer Console captures useful frontend and backend events, errors and transition diagnostics. |
+| **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
+| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, an About section and automatic stable-update checks. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.5.0</h3>
+  <h3>WallFlip Gallery 2.6.0</h3>
   <p>For 64-bit Windows 11</p>
   <p>
-    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip_2.5.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
-    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.5.0/WallFlip-portable.exe"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.6.0/WallFlip_2.6.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.6.0/WallFlip-portable.exe"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
   </p>
   <p><a href="https://github.com/adityakm1405/wallflip-gallery/releases">View all releases and release notes</a></p>
 </div>
@@ -128,15 +129,20 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
   <img src="media/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
-Settings uses a dark, custom-framed window with grouped panels and a responsive navigation sidebar. Its main sections cover:
+Settings uses a dark, custom-framed window with grouped panels and a responsive Preferences sidebar. The sidebar stays expanded in a maximized window and collapses to an icon rail in a restored window, expanding on hover. Contextual tooltips use WallFlip's custom floating style rather than native Windows/browser popups.
+
+Its main sections cover:
 
 - **Wallpaper library:** choose the wallpaper folder and enable or disable subfolder scanning.
 - **Gallery layout:** select Carousel, Depth, Fan, Grid or Random.
-- **Performance:** optional gallery memory and visual-quality controls. All five optional controls are off by default.
-- **Transitions:** choose from 13 animated effects or the Windows fade, and adjust the duration.
+- **Advanced:** tune memory use, card appearance and Random-layout behavior. Grid-only and Random-only controls are disabled when they do not apply.
+- **Transitions:** choose a transition effect and adjust its duration.
 - **Shortcuts:** customize the gallery and next-wallpaper hotkeys.
 - **Wallpaper rotation:** choose No repeats, Shuffle or In order, set the wallpaper fit mode and configure the timed interval.
 - **Startup:** optionally launch WallFlip when Windows starts.
+- **About WallFlip:** see the installed version and open the developer profile, source repository, releases and MIT license.
+
+Fresh configurations use **Carousel**, **Circle reveal** and a **0.9-second** transition by default. All Advanced settings are enabled by default except **Flat gallery cards**, which remains disabled.
 
 ## Developer Console
 
@@ -147,8 +153,10 @@ WallFlip 2.5.0 adds a live diagnostics console under **Settings → Developer Co
 - Select an entry to inspect its details. The virtualized list keeps larger histories responsive.
 - Capture uncaught frontend errors and unhandled promise rejections, including source locations and available stack traces.
 - Copy the current session's retained history or export it as JSONL.
-- Clear the current history and diagnostic log files.
+- **Clear** removes entries from the visible in-memory console only; stored diagnostic files are kept.
+- **Open folder** opens the diagnostic log directory. **Delete logs** has a custom confirmation and permanently removes the active log and rotated archives.
 - Enable **Deep Tracing** temporarily when more detailed troubleshooting information is needed. It is off by default and resets when WallFlip restarts.
+- Compact utility actions have contextual WallFlip-styled tooltips, including when Copy or Export is disabled because the console is empty.
 
 ### Logging safeguards
 
@@ -167,19 +175,26 @@ WallFlip combines native Windows wallpaper control with a dedicated animation la
 
 The actual wallpaper is applied through Windows `IDesktopWallpaper`, including Fill, Fit, Stretch, Tile, Center and Span. `SystemParametersInfo` is used only if the COM interface cannot be created. Timed automatic changes use the native Windows fade.
 
-## Performance and reliability
+## Advanced settings and performance
 
 WallFlip uses cached **960 px JPEG thumbnails** in the gallery rather than decoding every source wallpaper at full resolution. The Grid layout virtualizes off-screen rows, keeping only visible content and a small amount of overscan mounted. Gallery images are released shortly after the overlay closes and loaded again when it opens.
 
-The five optional controls under **Settings → Performance** are all disabled by default:
+The **Settings → Advanced** section includes:
 
 - **Reduce memory while hidden** — asks the gallery WebView to target lower memory use while the gallery is closed.
 - **Reduce card shadows** — uses simpler shadows around gallery cards.
-- **Limit visible cards** — limits neighbouring cards in Carousel, Depth and Fan layouts.
-- **Flat gallery cards** — removes rotation and depth transforms from those layouts.
-- **Request memory cleanup on close** — sends an experimental Chromium memory-pressure hint after the gallery closes.
+- **Limit visible cards** — limits neighbouring cards in Carousel, Depth and Fan layouts; it is unavailable while Grid is selected.
+- **Exclude Fan from card limit** — keeps the full Fan layout visible when the card limit is enabled; it is unavailable in Grid.
+- **Exclude Grid from Random** — prevents Grid from being selected by Random.
+- **Don't repeat layouts** — cycles through every eligible Random layout once before repeating one.
+- **Flat gallery cards** — removes rotation and depth transforms from Carousel, Depth and Fan layouts. This is the only Advanced option disabled by default.
+- **Request memory cleanup on close** — sends a best-effort Chromium memory-pressure hint after the gallery closes.
 
-The memory target and Chromium hint are best-effort requests; neither guarantees GPU-memory reclamation. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
+All Advanced settings except **Flat gallery cards** are enabled by default on a fresh configuration. Some controls are only applicable to particular layouts and are disabled when those layouts are not selected. The memory target and Chromium hint are best-effort requests; neither guarantees GPU-memory reclamation. Hardware acceleration, wallpaper transitions and the permanent desktop layer remain enabled.
+
+## Application updates
+
+When automatic checks are enabled, WallFlip checks GitHub for the latest stable release at application startup and whenever Settings opens. The About section also provides a manual **Check for updates** action. WallFlip does not install an update silently: it shows the available release and lets you open the official installer download or release notes.
 
 ## Build from source
 
@@ -220,6 +235,16 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.6.0</strong> — Settings, tooltips and update checks</summary>
+
+  - Refined Settings with a responsive Preferences sidebar, custom SVG navigation icons and an About section.
+  - Added contextual, portal-rendered tooltips with opaque backgrounds, pointer alignment and fade transitions.
+  - Separated clearing the visible Developer Console from deleting stored diagnostic log files; added Open folder and a themed delete confirmation.
+  - Added automatic stable-release checks at startup and whenever Settings opens, plus a manual update check.
+  - Set fresh-configuration defaults to Carousel, Circle reveal and 0.9 seconds; enabled Advanced settings by default except Flat gallery cards.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.5.0</strong> — Developer Console</summary>
