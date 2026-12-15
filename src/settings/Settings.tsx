@@ -5,6 +5,7 @@ import {
   chooseFolder,
   getAutostart,
   getConfig,
+  openExternalUrl,
   quitApp,
   saveConfig,
   setAutostart,

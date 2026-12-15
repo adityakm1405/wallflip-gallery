@@ -7,6 +7,7 @@
     "tr*"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    "core:app:default"
   ]
 }
