@@ -2485,3 +2485,15 @@ body,
   max-height: calc(100% - 8px) !important;
   overflow-y: auto !important;
 }
+
+/* Keep the maximized sidebar's natural height identical on hover and idle.
+   The old maximized hover rule used 42px rows while the idle rail used 48px,
+   making the fit-content sidebar shrink as soon as the pointer entered it. */
+.settings-main.is-maximized > .settings-sidebar .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link {
+  box-sizing: border-box !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  flex: 0 0 48px !important;
+}
