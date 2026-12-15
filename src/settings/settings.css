@@ -2497,3 +2497,86 @@ body,
   min-height: 48px !important;
   flex: 0 0 48px !important;
 }
+
+/* Reusable WallFlip tooltip: light floating bubble, pointer notch and soft lift. */
+.custom-tooltip {
+  position: relative;
+}
+
+.custom-tooltip::before,
+.custom-tooltip::after {
+  position: absolute;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity .16s ease,
+    transform .16s ease,
+    visibility .16s ease;
+}
+
+.custom-tooltip::before {
+  content: attr(data-tooltip);
+  left: 50%;
+  bottom: calc(100% + 13px);
+  width: max-content;
+  max-width: min(272px, calc(100vw - 36px));
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid rgba(117, 91, 194, .18);
+  border-radius: 12px;
+  background: #f7f6fb;
+  color: #252333;
+  box-shadow: 0 13px 30px rgba(0, 0, 0, .24), 0 3px 8px rgba(0, 0, 0, .10);
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.45;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, 5px);
+}
+
+.custom-tooltip::after {
+  content: "";
+  left: 50%;
+  bottom: calc(100% + 6px);
+  width: 0;
+  height: 0;
+  border-top: 7px solid #f7f6fb;
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .08));
+  transform: translate(-50%, 4px);
+}
+
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):hover::before,
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):hover::after,
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):focus-visible::before,
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):hover::before,
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):focus-visible::before {
+  transform: translate(-50%, 0);
+}
+
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):hover::after,
+.custom-tooltip[data-tooltip]:not([data-tooltip=""]):focus-visible::after {
+  transform: translate(-50%, 0);
+}
+
+.custom-tooltip:hover,
+.custom-tooltip:focus-visible {
+  z-index: 10001;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .custom-tooltip::before,
+  .custom-tooltip::after {
+    transition: none;
+  }
+}
