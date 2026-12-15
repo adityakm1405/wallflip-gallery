@@ -22,7 +22,7 @@ mod signature_tests {
 
     #[test]
     fn decodes_tauri_base64_wrapped_signature_file() {
-        let minisign_file = "untrusted comment: signature from minisign secret key\\nAQID\\n";
+        let minisign_file = "untrusted comment: signature from minisign secret key\nAQID\n";
         let encoded = STANDARD.encode(minisign_file);
         assert_eq!(decode_tauri_signature(&encoded).unwrap(), minisign_file);
     }
