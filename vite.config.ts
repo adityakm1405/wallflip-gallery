@@ -21,6 +21,7 @@ export default defineConfig({
         main: "index.html",
         settings: "settings.html",
         transition: "transition.html",
+        notification: "notification.html",
       },
     },
   },
