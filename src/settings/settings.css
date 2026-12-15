@@ -1653,3 +1653,38 @@ body,
     padding-bottom: 142px;
   }
 }
+
+
+/* Keep Preferences pinned while the settings window is maximized.
+   In a restored window it remains part of the shared page scroller. */
+.settings-main.is-maximized .settings-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: fit-content;
+  min-height: 0;
+  z-index: 2;
+}
+
+.settings-main:not(.is-maximized) .settings-sidebar {
+  position: relative;
+  top: auto;
+}
+
+/* Preserve the pinned sidebar in a maximized window at compact resolutions too. */
+@media (max-width: 980px) {
+  .settings-main.is-maximized .settings-scroll {
+    display: grid;
+    grid-template-columns: minmax(176px, 210px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .settings-main.is-maximized .settings-sidebar {
+    padding: 13px 10px 10px;
+  }
+
+  .settings-main.is-maximized .settings-content {
+    width: 100%;
+  }
+}

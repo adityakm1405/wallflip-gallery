@@ -190,6 +190,7 @@ export function Settings() {
   const [autostart, setAuto] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
     logFrontend("INFO", "Settings", "Settings view initialized");
@@ -200,6 +201,35 @@ export function Settings() {
     });
     void getAutostart().then(setAuto).catch(() => undefined);
 
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+
+    const syncMaximizedState = () => {
+      void settingsWindow.isMaximized()
+        .then((maximized) => {
+          if (!disposed) setIsMaximized(maximized);
+        })
+        .catch((error) => {
+          console.error("Failed to read settings window state:", error);
+        });
+    };
+
+    syncMaximizedState();
+
+    void settingsWindow.onResized(syncMaximizedState).then((stopListening) => {
+      if (disposed) stopListening();
+      else unlisten = stopListening;
+    }).catch((error) => {
+      console.error("Failed to subscribe to settings window resizing:", error);
+    });
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
   }, []);
 
   if (!cfg) return <div className="loading">Loading…</div>;
@@ -255,7 +285,7 @@ export function Settings() {
       <main className="settings-page">
 
 
-      <div className="settings-main">
+      <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
         <div className="settings-scroll">
       <aside className="settings-sidebar">
         <div className="sidebar-brand">
