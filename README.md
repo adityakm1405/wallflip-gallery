@@ -67,14 +67,14 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
 | **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
-| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, an About section and signed self-updates with a custom desktop notification. |
+| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, signed self-updates, and in-app release notes shown automatically after an update. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.7.0</h3>
+  <h3>WallFlip Gallery 2.8.0</h3>
   <p>For 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
@@ -140,7 +140,7 @@ Its main sections cover:
 - **Shortcuts:** customize the gallery and next-wallpaper hotkeys.
 - **Wallpaper rotation:** choose No repeats, Shuffle or In order, set the wallpaper fit mode and configure the timed interval.
 - **Startup:** optionally launch WallFlip when Windows starts.
-- **About WallFlip:** see the installed version and open the developer profile, source repository, releases and MIT license.
+- **About WallFlip:** see the installed version, check for updates and open the latest release notes inside WallFlip or view them on GitHub.
 
 Fresh configurations use **Carousel**, **Circle reveal** and a **0.9-second** transition by default. All Advanced settings are enabled by default except **Flat gallery cards**, which remains disabled.
 
@@ -194,7 +194,7 @@ All Advanced settings except **Flat gallery cards** are enabled by default on a 
 
 ## Application updates
 
-When automatic checks are enabled, WallFlip checks for a newer signed stable release at application startup. If an update is available, a custom notification appears in the top-right corner of the desktop with **Update** and **Close** actions. The installed edition downloads and installs the signed update through the Tauri updater; the portable edition uses a separate signed helper to replace the running executable and relaunch WallFlip. The About section also provides a manual **Check for updates** action. Updates are never installed silently. Version 2.6.0 does not contain the self-updater, so users upgrading from 2.6.0 must install 2.7.0 once manually; subsequent releases can update automatically.
+When automatic checks are enabled, WallFlip checks for a newer signed stable release at application startup. If an update is available, a custom notification appears in the top-right corner of the desktop with **Update** and **Close** actions. The installed edition downloads and installs the signed update through the Tauri updater; the portable edition uses a separate signed helper to replace the running executable and relaunch WallFlip. After a successful update, WallFlip opens Settings automatically and displays the new version's release notes. The About section provides a manual **Check for updates** action and a **Release notes** button that can reopen the latest notes at any time. Release notes are shown inside a themed WallFlip dialog, with an option to view the release on GitHub. Updates are never installed silently. Version 2.6.0 does not contain the self-updater, so users upgrading from 2.6.0 must install 2.7.0 once manually; subsequent releases can update automatically.
 
 ## Build from source
 
@@ -235,6 +235,16 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.8.0</strong> — Post-update Settings and release notes</summary>
+
+  - After a successful signed update, WallFlip now opens Settings automatically and displays the new release's notes once.
+  - Added a permanent **Release notes** button beside **Check for updates** in About → Application updates.
+  - Added a themed in-app release notes dialog with formatted headings and lists, plus a link to the GitHub release.
+  - The update flow preserves the release notes across restart and checks the installed version before showing them.
+  - Both NSIS and portable update paths use the same post-update experience.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.7.0</strong> — Signed self-updates</summary>

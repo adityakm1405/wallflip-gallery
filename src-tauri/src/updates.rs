@@ -331,10 +331,17 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let update = updater.check().await.map_err(|e| e.to_string())?
         .ok_or_else(|| "No update is currently available.".to_string())?;
     log_update(&app, "INFO", "Starting signed installer update", Some(update.version.clone()));
+    let release = latest_release().await?;
+    let release_version = release_manifest_version(&release).await?;
+    let installed_update_version = semver::Version::parse(update.version.trim_start_matches('v'))
+        .map_err(|error| format!("Invalid updater version: {error}"))?;
+    if release_version != installed_update_version {
+        return Err("The updater version does not match the latest release notes.".into());
+    }
     let pending_notes = ReleaseNotes {
-        version: update.version.clone(),
-        notes: update.body.clone().unwrap_or_default(),
-        release_url: "https://github.com/adityakm1405/wallflip-gallery/releases/latest".into(),
+        version: release_version.to_string(),
+        notes: release.body.clone().unwrap_or_default(),
+        release_url: release.html_url.clone(),
     };
     save_pending_release_notes(&app, &pending_notes)?;
     if let Err(error) = update.download_and_install(|_, _| {}, || {}).await {

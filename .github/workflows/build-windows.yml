@@ -184,7 +184,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery 2.7.0 — signed self-update"
+            notes = "WallFlip Gallery 2.8.0 — post-update Settings and release notes"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -210,16 +210,21 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.7.0
+            ## WallFlip Gallery 2.8.0
 
-            This release introduces signed self-updates for both Windows editions.
+            This release improves the signed self-update experience with automatic post-update Settings and in-app release notes.
+
+            ### Post-update experience
+            - After a successful update, WallFlip opens Settings automatically on the next launch.
+            - The new release notes are displayed in a themed in-app dialog, then marked as read so the dialog does not repeat on later launches.
+            - Added a persistent **Release notes** button beside **Check for updates** under About → Application updates.
+            - The button retrieves the latest stable release notes and displays them inside WallFlip, with an option to open the GitHub release page.
+            - Both the NSIS installer updater and portable updater preserve the correct release notes across the restart.
 
             ### Signed automatic updates
-            - Checks for newer stable releases at application startup when automatic checks are enabled.
-            - Shows a custom desktop notification in the top-right corner with **Update** and **Close** actions.
+            - Retains signed update checks and the custom top-right desktop notification with **Update** and **Close** actions.
             - The installed NSIS edition installs updates through the Tauri updater and verifies the signed update metadata.
             - The portable edition downloads the signed update and helper, verifies both, replaces the executable after WallFlip exits, and relaunches the app.
-            - Added Base64 signature decoding and trusted-version checks to reject malformed or mismatched update payloads.
             - Updates are never installed silently.
 
             ### Important upgrade note
@@ -230,7 +235,7 @@ jobs:
             - **Portable build:** standalone signed `WallFlip-portable.exe`.
             - **Portable updater:** signed `WallFlip-portable-updater.exe` helper.
             - **Update metadata:** `latest.json` and the corresponding Minisign signature assets.
-            - No separate README text file is included; these release notes describe the 2.7.0 build.
+            - No separate README text file is included; these release notes describe the 2.8.0 build.
           files: out/*
           fail_on_unmatched_files: true
           make_latest: true
