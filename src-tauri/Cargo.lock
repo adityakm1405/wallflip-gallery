@@ -5353,6 +5353,7 @@ dependencies = [
 name = "wallflip"
 version = "2.6.0"
 dependencies = [
+ "base64 0.22.1",
  "image",
  "minisign-verify",
  "rayon",
