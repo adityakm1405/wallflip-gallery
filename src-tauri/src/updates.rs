@@ -9,6 +9,25 @@ const PUBLIC_KEY_FILE: &str = "untrusted comment: minisign public key: 6A4E54281
 const RELEASE_API: &str = "https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest";
 const OFFICIAL_RELEASE_PREFIX: &str = "https://github.com/adityakm1405/wallflip-gallery/releases/download/";
 
+fn decode_tauri_signature(encoded: &str) -> Result<String, String> {
+    let bytes = STANDARD.decode(encoded.trim())
+        .map_err(|e| format!("The Tauri signature is not valid Base64: {e}"))?;
+    String::from_utf8(bytes)
+        .map_err(|e| format!("The decoded Tauri signature is not valid UTF-8: {e}"))
+}
+
+#[cfg(test)]
+mod signature_tests {
+    use super::*;
+
+    #[test]
+    fn decodes_tauri_base64_wrapped_signature_file() {
+        let minisign_file = "untrusted comment: signature from minisign secret key\\nAQID\\n";
+        let encoded = STANDARD.encode(minisign_file);
+        assert_eq!(decode_tauri_signature(&encoded).unwrap(), minisign_file);
+    }
+}
+
 #[derive(Clone, Serialize)]
 pub struct UpdateNotice {
     pub version: String,
@@ -156,10 +175,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
     let helper_signature = client.get(&helper_sig_url).send().await.map_err(|e| e.to_string())?
         .error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
     let key = PublicKey::decode(PUBLIC_KEY_FILE).map_err(|e| e.to_string())?;
-    let decoded_signature = STANDARD.decode(helper_signature.trim())
-        .map_err(|e| format!("The downloaded updater signature is not valid Base64: {e}"))?;
-    let signature_text = std::str::from_utf8(&decoded_signature)
-        .map_err(|e| format!("The downloaded updater signature is not valid UTF-8: {e}"))?;
+    let signature_text = decode_tauri_signature(&helper_signature)?;
     let signature = Signature::decode(signature_text)
         .map_err(|e| format!("The downloaded updater signature is not valid Minisign data: {e}"))?;
     key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;

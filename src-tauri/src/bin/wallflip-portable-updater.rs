@@ -6,6 +6,13 @@ use reqwest::blocking::Client;
 
 use std::{env, fs, path::PathBuf, process::Command, thread, time::Duration};
 
+fn decode_tauri_signature(encoded: &str) -> Result<String, String> {
+    let bytes = STANDARD.decode(encoded.trim())
+        .map_err(|e| format!("The Tauri signature is not valid Base64: {e}"))?;
+    String::from_utf8(bytes)
+        .map_err(|e| format!("The decoded Tauri signature is not valid UTF-8: {e}"))
+}
+
 fn fail(message: &str) -> ! {
     #[cfg(windows)]
     unsafe {
@@ -47,10 +54,8 @@ fn main() {
 
     let public_key = PublicKey::decode(public_key_text)
         .unwrap_or_else(|e| fail(&format!("Invalid embedded update public key: {e}")));
-    let decoded_signature = STANDARD.decode(signature_text.trim())
-        .unwrap_or_else(|e| fail(&format!("Invalid Base64 in update signature file: {e}")));
-    let signature_text = std::str::from_utf8(&decoded_signature)
-        .unwrap_or_else(|e| fail(&format!("Update signature file is not valid UTF-8: {e}")));
+    let signature_text = decode_tauri_signature(&signature_text)
+        .unwrap_or_else(|e| fail(&format!("Could not decode update signature: {e}")));
     let signature = Signature::decode(signature_text)
         .unwrap_or_else(|e| fail(&format!("Invalid Minisign update signature: {e}")));
     public_key.verify(&binary, &signature, false)
@@ -93,4 +98,16 @@ fn main() {
     thread::sleep(Duration::from_secs(2));
     let _ = fs::remove_file(&backup);
     let _ = expected_version;
+}
+
+#[cfg(test)]
+mod signature_tests {
+    use super::*;
+
+    #[test]
+    fn decodes_tauri_base64_wrapped_signature_file() {
+        let minisign_file = "untrusted comment: signature from minisign secret key\\nAQID\\n";
+        let encoded = STANDARD.encode(minisign_file);
+        assert_eq!(decode_tauri_signature(&encoded).unwrap(), minisign_file);
+    }
 }
