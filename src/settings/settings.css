@@ -2580,3 +2580,14 @@ body,
     transition: none;
   }
 }
+
+/* Tooltips must sit above every Settings surface, including the sidebar and action bar. */
+.custom-tooltip:hover,
+.custom-tooltip:focus-visible {
+  z-index: 2147483646 !important;
+}
+
+.custom-tooltip::before,
+.custom-tooltip::after {
+  z-index: 2147483647 !important;
+}
