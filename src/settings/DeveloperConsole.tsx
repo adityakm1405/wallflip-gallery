@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { Tooltip } from "./Tooltip";
 import {
   clearDiagnosticLogs,
   deleteDiagnosticLogFiles,
@@ -228,10 +229,18 @@ export function DeveloperConsole() {
           <span><strong>Deep tracing</strong><small>More function and timing details; off by default.</small></span>
         </label>
         <div className="console-action-buttons">
-          <button className="btn ghost custom-tooltip" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()} data-tooltip="Copy the current console entries to the clipboard.">Copy</button>
-          <button className="btn ghost custom-tooltip" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()} data-tooltip="Download the current console entries as a JSONL file.">Export</button>
-          <button className="btn ghost custom-tooltip" type="button" disabled={busy} onClick={() => void refreshSnapshot()} data-tooltip="Reload the diagnostic entries currently available in memory.">Refresh</button>
-          <button className="btn danger custom-tooltip" type="button" disabled={busy} onClick={() => void clearLogs()} data-tooltip="Clear the visible console only. Stored log files are kept.">Clear</button>
+          <Tooltip content="Copy the current console entries to the clipboard.">
+            <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()}>Copy</button>
+          </Tooltip>
+          <Tooltip content="Download the current console entries as a JSONL file.">
+            <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()}>Export</button>
+          </Tooltip>
+          <Tooltip content="Reload the diagnostic entries currently available in memory.">
+            <button className="btn ghost" type="button" disabled={busy} onClick={() => void refreshSnapshot()}>Refresh</button>
+          </Tooltip>
+          <Tooltip content="Clear the visible console only. Stored log files are kept.">
+            <button className="btn danger" type="button" disabled={busy} onClick={() => void clearLogs()}>Clear</button>
+          </Tooltip>
         </div>
       </div>
 
@@ -283,8 +292,12 @@ export function DeveloperConsole() {
         <span>Session: {snapshot?.session_id ?? "loading…"}</span>
         <div className="console-log-location">
           <span aria-label={snapshot?.log_file ?? "Diagnostic log file location"}>Log file: {snapshot?.log_file ?? "loading…"}</span>
-          <button className="btn ghost custom-tooltip" type="button" onClick={() => void openLogFolder()} data-tooltip="Open the folder containing WallFlip diagnostic log files.">Open folder</button>
-          <button className="btn danger custom-tooltip" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)} data-tooltip="Permanently delete the stored log file and its rotated archives.">Delete logs</button>
+          <Tooltip content="Open the folder containing WallFlip diagnostic log files.">
+            <button className="btn ghost" type="button" onClick={() => void openLogFolder()}>Open folder</button>
+          </Tooltip>
+          <Tooltip content="Permanently delete the stored log file and its rotated archives.">
+            <button className="btn danger" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)}>Delete logs</button>
+          </Tooltip>
         </div>
       </div>
       {notice && <div className="console-notice" role="status">{notice}</div>}
