@@ -160,8 +160,7 @@ jobs:
           if (!(Test-Path $signature)) { throw "Signed updater artifact was not produced: $signature" }
           Copy-Item $installer.FullName out/
           Copy-Item $signature out/
-          $portable = Join-Path (Resolve-Path out) "WallFlip-portable.exe"
-          Copy-Item src-tauri/target/release/wallflip.exe $portable
+          $portable = (Resolve-Path "src-tauri/target/release/wallflip.exe").Path
           $helper = (Resolve-Path "src-tauri/target/release/wallflip-portable-updater.exe").Path
           npx tauri signer sign --app-version $env:PROJECT_VERSION $portable
           if ($LASTEXITCODE -ne 0) { throw "Could not sign portable executable." }
