@@ -2523,8 +2523,9 @@ body,
   border-radius: 12px;
   background: #f7f6fb !important;
   color: #252333 !important;
-  opacity: 1 !important;
+  opacity: 1;
   visibility: visible !important;
+  transition: opacity .16s ease, transform .16s ease;
   box-shadow: 0 13px 30px rgba(0, 0, 0, .24), 0 3px 8px rgba(0, 0, 0, .10);
   font-size: 12px;
   font-weight: 560;
@@ -2534,7 +2535,7 @@ body,
   overflow-wrap: anywhere;
   pointer-events: none;
   isolation: isolate;
-  animation: wallflip-tooltip-enter .14s ease-out both;
+  animation: wallflip-tooltip-enter .16s ease-out both;
 }
 
 .wallflip-tooltip.above {
@@ -2573,11 +2574,27 @@ body,
   filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, .06));
 }
 
+/* Fade out before the portal is unmounted; the small offset adds a gentle lift. */
+.wallflip-tooltip.is-leaving {
+  opacity: 0 !important;
+}
+
+.wallflip-tooltip.above.is-leaving {
+  transform: translate(-50%, calc(-100% - 4px));
+}
+
+.wallflip-tooltip.below.is-leaving {
+  transform: translate(-50%, 4px);
+}
+
 @keyframes wallflip-tooltip-enter {
-  from { opacity: .75; }
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wallflip-tooltip { animation: none; }
+  .wallflip-tooltip {
+    animation: none;
+    transition: none;
+  }
 }
