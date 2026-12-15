@@ -5,7 +5,13 @@ use reqwest::blocking::Client;
 use std::{env, fs, path::PathBuf, process::Command, thread, time::Duration};
 
 fn fail(message: &str) -> ! {
-    eprintln!("WallFlip portable updater: {message}");
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let body: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
+        let title: Vec<u16> = "WallFlip update".encode_utf16().chain(std::iter::once(0)).collect();
+        MessageBoxW(std::ptr::null_mut(), body.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR);
+    }
     std::process::exit(1);
 }
 
@@ -52,8 +58,14 @@ fn main() {
     let wait_script = format!(
         "while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 250 }}"
     );
-    let wait_status = Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &wait_script])
+    let mut wait_command = Command::new("powershell.exe");
+    wait_command.args(["-NoProfile", "-NonInteractive", "-Command", &wait_script]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        wait_command.creation_flags(0x08000000);
+    }
+    let wait_status = wait_command
         .status()
         .unwrap_or_else(|e| fail(&format!("Could not wait for WallFlip to close: {e}")));
     if !wait_status.success() {
