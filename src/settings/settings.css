@@ -2376,3 +2376,31 @@ body,
     padding: 7px 6px !important;
   }
 }
+
+/* The collapsed-state !important rule must not hide navigation labels in a maximized window. */
+.settings-main.is-maximized > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link {
+  width: 100% !important;
+  min-width: 0 !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link span:last-child {
+  display: inline-block !important;
+  max-width: 180px !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-label {
+  display: block !important;
+  height: auto !important;
+  opacity: 1 !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-brand-copy {
+  display: flex !important;
+  width: auto !important;
+  max-width: 160px !important;
+  opacity: 1 !important;
+}
