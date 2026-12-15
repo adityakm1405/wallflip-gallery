@@ -209,7 +209,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
         .error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
     let key = PublicKey::decode(PUBLIC_KEY_FILE).map_err(|e| e.to_string())?;
     let signature_text = decode_tauri_signature(&helper_signature)?;
-    let signature = Signature::decode(signature_text)
+    let signature = Signature::decode(&signature_text)
         .map_err(|e| format!("The downloaded updater signature is not valid Minisign data: {e}"))?;
     key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;
     if !trusted_comment_has_version(signature.trusted_comment(), &latest.to_string()) {

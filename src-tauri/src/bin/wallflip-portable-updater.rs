@@ -61,7 +61,7 @@ fn main() {
         .unwrap_or_else(|e| fail(&format!("Invalid embedded update public key: {e}")));
     let signature_text = decode_tauri_signature(&signature_text)
         .unwrap_or_else(|e| fail(&format!("Could not decode update signature: {e}")));
-    let signature = Signature::decode(signature_text)
+    let signature = Signature::decode(&signature_text)
         .unwrap_or_else(|e| fail(&format!("Invalid Minisign update signature: {e}")));
     public_key.verify(&binary, &signature, false)
         .unwrap_or_else(|_| fail("The downloaded executable failed signature verification."));
