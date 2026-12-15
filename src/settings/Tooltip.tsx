@@ -23,7 +23,10 @@ export function Tooltip({ content, children }: TooltipProps) {
   const hoveredRef = useRef(false);
   const focusedRef = useRef(false);
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tooltipId = useId();
 
   const updatePosition = useCallback(() => {
@@ -47,9 +50,26 @@ export function Tooltip({ content, children }: TooltipProps) {
 
   const syncVisibility = useCallback(() => {
     const shouldOpen = hoveredRef.current || focusedRef.current;
+
+    if (hideTimerRef.current !== null) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+
     setOpen(shouldOpen);
-    if (shouldOpen) updatePosition();
-  }, [updatePosition]);
+    if (shouldOpen) {
+      setMounted(true);
+      setLeaving(false);
+      updatePosition();
+    } else if (mounted) {
+      setLeaving(true);
+      hideTimerRef.current = setTimeout(() => {
+        setMounted(false);
+        setLeaving(false);
+        hideTimerRef.current = null;
+      }, 180);
+    }
+  }, [mounted, updatePosition]);
 
   const handleMouseEnter = () => {
     hoveredRef.current = true;
@@ -85,6 +105,10 @@ export function Tooltip({ content, children }: TooltipProps) {
     };
   }, [open, updatePosition]);
 
+  useEffect(() => () => {
+    if (hideTimerRef.current !== null) clearTimeout(hideTimerRef.current);
+  }, []);
+
   return (
     <>
       <span
@@ -98,10 +122,10 @@ export function Tooltip({ content, children }: TooltipProps) {
       >
         {children}
       </span>
-      {open && position && typeof document !== "undefined" && createPortal(
+      {mounted && position && typeof document !== "undefined" && createPortal(
         <div
           id={tooltipId}
-          className={"wallflip-tooltip " + position.placement}
+          className={"wallflip-tooltip " + position.placement + (leaving ? " is-leaving" : "")}
           role="tooltip"
           style={{
             left: position.left,
