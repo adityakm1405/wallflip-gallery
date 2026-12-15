@@ -1,6 +1,8 @@
 use minisign_verify::{PublicKey, Signature};
 use reqwest::blocking::Client;
-use std::{env, fs, path::{Path, PathBuf}, process::Command, thread, time::Duration};
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+use std::{env, fs, path::PathBuf, process::Command, thread, time::Duration};
 
 fn fail(message: &str) -> ! {
     eprintln!("WallFlip portable updater: {message}");
@@ -73,5 +75,4 @@ fn main() {
     thread::sleep(Duration::from_secs(2));
     let _ = fs::remove_file(&backup);
     let _ = expected_version;
-    let _ = Path::new("");
 }
