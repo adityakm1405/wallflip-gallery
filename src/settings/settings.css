@@ -2404,3 +2404,58 @@ body,
   max-width: 160px !important;
   opacity: 1 !important;
 }
+
+/* Larger, consistent vector icons for the Preferences navigation rail. */
+.settings-main > .settings-sidebar .sidebar-icon {
+  display: grid;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px;
+  flex: 0 0 38px !important;
+  place-items: center;
+  border: 1px solid #3a424e;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #2b323c, #242a33);
+  color: #c8dcff;
+  font-size: 0;
+  box-shadow: inset 0 1px rgba(255,255,255,.045);
+}
+
+.settings-main > .settings-sidebar .sidebar-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.settings-main > .settings-sidebar .sidebar-link {
+  min-height: 48px;
+}
+
+.settings-main > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link {
+  width: 44px !important;
+  min-width: 44px;
+  min-height: 48px;
+}
+
+.settings-main > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-icon {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-icon {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px;
+  flex-basis: 36px !important;
+}
+
+.settings-main.is-maximized > .settings-sidebar .sidebar-icon svg {
+  width: 21px;
+  height: 21px;
+}
