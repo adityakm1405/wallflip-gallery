@@ -4,7 +4,8 @@
   "description": "Core event and application IPC for the gallery and transition renderer windows.",
   "windows": [
     "main",
-    "tr*"
+    "tr*",
+    "update-notification"
   ],
   "permissions": [
     "core:default",
