@@ -14,6 +14,7 @@ import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../li
 import { logFrontend } from "../lib/diagnostics";
 import { checkLatestStableUpdate } from "../lib/updates";
 import { DeveloperConsole } from "./DeveloperConsole";
+import { Tooltip } from "./Tooltip";
 import { recordHotkey } from "./hotkey";
 
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
@@ -166,20 +167,21 @@ function HotkeyField({
 
   return (
     <div className="hotkey">
-      <button
-        ref={ref}
-        type="button"
-        className={"keybox custom-tooltip" + (recording ? " recording" : "")}
-        aria-label={label}
-        data-tooltip={!recording ? `Click to record a new ${label.toLowerCase()}.` : undefined}
-        onClick={() => {
-          setRecording(true);
-          setNote(null);
-        }}
-        onBlur={() => setRecording(false)}
-      >
-        {recording ? "Press a key combination…" : value.split("+").map((k, i) => <kbd key={i}>{k}</kbd>)}
-      </button>
+      <Tooltip content={recording ? "Press a key combination to assign this shortcut." : `Click to record a new ${label.toLowerCase()}.`}>
+        <button
+          ref={ref}
+          type="button"
+          className={"keybox" + (recording ? " recording" : "")}
+          aria-label={label}
+          onClick={() => {
+            setRecording(true);
+            setNote(null);
+          }}
+          onBlur={() => setRecording(false)}
+        >
+          {recording ? "Press a key combination…" : value.split("+").map((k, i) => <kbd key={i}>{k}</kbd>)}
+        </button>
+      </Tooltip>
       {note && <span className="note warn">{note}</span>}
     </div>
   );
