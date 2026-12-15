@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { FocusEvent, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, ReactNode } from "react";
 
 type TooltipPosition = {
   left: number;
@@ -106,8 +106,8 @@ export function Tooltip({ content, children }: TooltipProps) {
           style={{
             left: position.left,
             top: position.top,
-            ["--tooltip-arrow-offset" as string]: `${position.arrowOffset}px`,
-          } as React.CSSProperties}
+            ["--tooltip-arrow-offset"]: `${position.arrowOffset}px`,
+          } as CSSProperties & { "--tooltip-arrow-offset": string }}
         >
           {content}
         </div>,
