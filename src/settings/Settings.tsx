@@ -238,7 +238,6 @@ export function Settings() {
       const response = await fetch("https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest", {
         headers: {
           Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
         },
         cache: "no-store",
       });
@@ -602,7 +601,7 @@ export function Settings() {
               <div className="about-update-heading">
                 <div>
                   <h3>Application updates</h3>
-                  <p>Check GitHub for the latest stable Windows release. Updates are never installed without your action.</p>
+                  <p>When enabled, WallFlip checks GitHub for the latest stable Windows release whenever Settings opens. Updates are never installed without your action.</p>
                 </div>
                 <label className="about-auto-update">
                   <input
@@ -613,7 +612,7 @@ export function Settings() {
                       if (e.target.checked) void checkForUpdates(appVersion ?? undefined);
                     }}
                   />
-                  <span>Check automatically</span>
+                  <span>Check automatically when Settings opens</span>
                 </label>
               </div>
 
