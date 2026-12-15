@@ -2460,25 +2460,28 @@ body,
   height: 21px;
 }
 
-/* Keep the expanded Preferences panel clear of the fixed Quit / Save action bar. */
-.settings-main {
-  --settings-sidebar-footer-clearance: 92px;
+/* Let the expanded Preferences sidebar overlap the fixed action bar.
+   Keep its available height consistent between normal and hovered states. */
+.settings-main > .settings-sidebar {
+  z-index: 100 !important;
 }
 
 .settings-main > .settings-sidebar:hover,
 .settings-main > .settings-sidebar:focus-within {
-  bottom: var(--settings-sidebar-footer-clearance) !important;
-  max-height: calc(100% - var(--settings-sidebar-footer-clearance)) !important;
+  z-index: 100 !important;
+  bottom: 0 !important;
+  max-height: calc(100% - 8px) !important;
   overflow-y: auto !important;
 }
 
-.settings-main.is-maximized > .settings-sidebar {
-  max-height: calc(100% - var(--settings-sidebar-footer-clearance)) !important;
+.settings-main.is-maximized > .settings-sidebar,
+.settings-main.is-maximized > .settings-sidebar:hover,
+.settings-main.is-maximized > .settings-sidebar:focus-within {
+  z-index: 100 !important;
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+  height: fit-content !important;
+  max-height: calc(100% - 8px) !important;
   overflow-y: auto !important;
-}
-
-@media (max-width: 420px) {
-  .settings-main {
-    --settings-sidebar-footer-clearance: 124px;
-  }
 }
