@@ -4,7 +4,7 @@ use std::{env, fs, path::PathBuf, process::Command};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_updater::UpdaterExt;
 
-const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBNEU1NDI4MTE3REVGNTAKUldSUTczMFJLRlJPYWhTbkQrVWwyMkVjNUozMlNhT21qckxvdG0zVlhwSjF0RGhvMDdLQ01xcnEK";
+const PUBLIC_KEY_FILE: &str = "untrusted comment: minisign public key: 6A4E5428117DEF50\nRWRQ730RKFROahSnD+Ul22Ec5J32SaOmjrLotm3VXpJ1tDho07KCMqrq";
 const RELEASE_API: &str = "https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest";
 const OFFICIAL_RELEASE_PREFIX: &str = "https://github.com/adityakm1405/wallflip-gallery/releases/download/";
 
@@ -154,7 +154,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
         .error_for_status().map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
     let helper_signature = client.get(&helper_sig_url).send().await.map_err(|e| e.to_string())?
         .error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
-    let key = PublicKey::decode(PUBLIC_KEY).map_err(|e| e.to_string())?;
+    let key = PublicKey::decode(PUBLIC_KEY_FILE).map_err(|e| e.to_string())?;
     let signature = Signature::decode(&helper_signature).map_err(|e| e.to_string())?;
     key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;
 
@@ -166,7 +166,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
         target.to_string_lossy().into_owned(),
         portable_url,
         portable_sig_url,
-        PUBLIC_KEY.to_string(),
+        PUBLIC_KEY_FILE.to_string(),
         latest.to_string(),
     ]);
     #[cfg(windows)]
