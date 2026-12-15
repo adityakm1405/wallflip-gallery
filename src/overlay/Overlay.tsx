@@ -361,7 +361,7 @@ export function Overlay() {
 
   return (
     <div
-      className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " advanced-settings-light-cards" : "") + (memoryOptions.memory_flat_cards ? " advanced-settings-flat-cards" : "")}
+      className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " advanced-settings-light-cards" : "") + (memoryOptions.memory_flat_cards && style !== "wall" ? " advanced-settings-flat-cards" : "")}
       onWheel={onWheel}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) void hideOverlay();

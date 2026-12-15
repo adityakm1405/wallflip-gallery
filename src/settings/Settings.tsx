@@ -253,6 +253,10 @@ export function Settings() {
     <div className="settings-shell">
       <WindowChrome />
       <main className="settings-page">
+
+
+      <div className="settings-main">
+        <div className="settings-scroll">
       <aside className="settings-sidebar">
         <div className="sidebar-brand">
           <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
@@ -270,9 +274,7 @@ export function Settings() {
           <a className="sidebar-link" href="#developer-console"><span className="sidebar-icon">⌁</span><span>Developer Console</span></a>
         </nav>
       </aside>
-
-      <div className="settings-main">
-        <div className="settings-scroll">
+          <div className="settings-content">
         <header className="settings-header">
           <div className="settings-title-copy">
             <h1>Settings</h1>
@@ -346,8 +348,8 @@ export function Settings() {
                 <input type="checkbox" checked={cfg.random_no_repeat} disabled={cfg.style !== "random"} onChange={(e) => set("random_no_repeat", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Don't repeat layouts</strong><small>Cycle through every eligible layout once before allowing a layout to appear again.</small></span>
               </label>
-              <label className="advanced-setting-option">
-                <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
+              <label className={"advanced-setting-option" + (cfg.style === "wall" ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.memory_flat_cards} disabled={cfg.style === "wall"} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Flat gallery cards</strong><small>Remove rotation and depth effects from Carousel, Depth and Fan layouts.</small></span>
               </label>
               <label className="advanced-setting-option">
@@ -431,7 +433,7 @@ export function Settings() {
           </section>
           <DeveloperConsole />
         </div>
-
+          </div>
         </div>
 
         <footer className="settings-footer">
