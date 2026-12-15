@@ -11,9 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use std::thread;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 
 pub const MAX_ENTRIES: usize = 5_000;
@@ -226,8 +225,9 @@ fn writer_loop(receiver: mpsc::Receiver<WriterCommand>, path: PathBuf) {
                     let _ = current.flush();
                 }
                 let deletion = clear_files(&path);
-                file = open_log(&path);
-                file_size = file.as_ref().and_then(|current| current.metadata().ok()).map_or(0, |metadata| metadata.len());
+                // Leave the file absent; the next log write recreates it as needed.
+                file = None;
+                file_size = 0;
                 let _ = reply.send(deletion);
             }
             WriterCommand::Write(entry) => {
