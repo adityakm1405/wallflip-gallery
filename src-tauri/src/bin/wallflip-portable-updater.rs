@@ -13,6 +13,11 @@ fn decode_tauri_signature(encoded: &str) -> Result<String, String> {
         .map_err(|e| format!("The decoded Tauri signature is not valid UTF-8: {e}"))
 }
 
+fn trusted_comment_has_version(trusted_comment: &str, version: &str) -> bool {
+    let expected = format!("version:{version}");
+    trusted_comment.split('\\t').any(|field| field.trim() == expected)
+}
+
 fn fail(message: &str) -> ! {
     #[cfg(windows)]
     unsafe {
@@ -60,6 +65,9 @@ fn main() {
         .unwrap_or_else(|e| fail(&format!("Invalid Minisign update signature: {e}")));
     public_key.verify(&binary, &signature, false)
         .unwrap_or_else(|_| fail("The downloaded executable failed signature verification."));
+    if !trusted_comment_has_version(signature.trusted_comment(), expected_version) {
+        fail("The downloaded executable signature does not match the expected release version.");
+    }
 
     let parent = target.parent().unwrap_or_else(|| fail("Could not locate the portable application folder."));
     let temp = parent.join(format!(".wallflip-update-{pid}.exe"));

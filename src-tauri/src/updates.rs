@@ -26,6 +26,18 @@ mod signature_tests {
         let encoded = STANDARD.encode(minisign_file);
         assert_eq!(decode_tauri_signature(&encoded).unwrap(), minisign_file);
     }
+
+    #[test]
+    fn requires_the_signed_version_in_the_trusted_comment() {
+        assert!(trusted_comment_has_version(
+            "timestamp:123\\tfile:WallFlip.exe\\tversion:2.7.1",
+            "2.7.1"
+        ));
+        assert!(!trusted_comment_has_version(
+            "timestamp:123\\tfile:WallFlip.exe\\tversion:2.6.0",
+            "2.7.1"
+        ));
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -47,6 +59,28 @@ struct GitHubRelease {
 struct ReleaseAsset {
     name: String,
     browser_download_url: String,
+}
+
+#[derive(Deserialize)]
+struct ReleaseManifest {
+    version: String,
+}
+
+async fn release_manifest_version(release: &GitHubRelease) -> Result<semver::Version, String> {
+    let manifest_url = release_asset(release, "latest.json")?;
+    let client = reqwest::Client::builder()
+        .user_agent("WallFlip-Updater")
+        .build().map_err(|e| e.to_string())?;
+    let response = client.get(manifest_url).send().await.map_err(|e| e.to_string())?
+        .error_for_status().map_err(|e| e.to_string())?;
+    let manifest: ReleaseManifest = response.json().await.map_err(|e| e.to_string())?;
+    semver::Version::parse(manifest.version.trim_start_matches('v'))
+        .map_err(|e| format!("Invalid version in latest.json: {e}"))
+}
+
+fn trusted_comment_has_version(trusted_comment: &str, version: &str) -> bool {
+    let expected = format!("version:{version}");
+    trusted_comment.split('\t').any(|field| field.trim() == expected)
 }
 
 fn is_portable_install() -> bool {
@@ -84,8 +118,7 @@ fn release_asset(release: &GitHubRelease, name: &str) -> Result<String, String> 
 async fn check(app: &AppHandle) -> Result<Option<UpdateNotice>, String> {
     if is_portable_install() {
         let release = latest_release().await?;
-        let latest = semver::Version::parse(release.tag_name.trim_start_matches('v'))
-            .map_err(|e| format!("Invalid release version: {e}"))?;
+        let latest = release_manifest_version(&release).await?;
         let current = semver::Version::parse(env!("CARGO_PKG_VERSION"))
             .map_err(|e| format!("Invalid installed version: {e}"))?;
         if latest > current {
@@ -154,7 +187,7 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateNotice>, St
 
 async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
     let release = latest_release().await?;
-    let latest = semver::Version::parse(release.tag_name.trim_start_matches('v')).map_err(|e| e.to_string())?;
+    let latest = release_manifest_version(&release).await?;
     let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
     if latest <= current { return Err("No newer portable update is available.".into()); }
 
@@ -179,6 +212,9 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
     let signature = Signature::decode(signature_text)
         .map_err(|e| format!("The downloaded updater signature is not valid Minisign data: {e}"))?;
     key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;
+    if !trusted_comment_has_version(signature.trusted_comment(), &latest.to_string()) {
+        return Err("The portable updater helper signature does not match the release manifest version.".into());
+    }
 
     let helper_path: PathBuf = env::temp_dir().join(format!("WallFlip-portable-updater-{}.exe", std::process::id()));
     fs::write(&helper_path, &helper_bytes).map_err(|e| e.to_string())?;
