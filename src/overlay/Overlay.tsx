@@ -112,6 +112,11 @@ export function Overlay() {
         randomLayoutBag.current = [];
         randomLayoutSettings.current = randomSettings;
       }
+      setMemoryOptions((current) => ({
+        ...current,
+        random_exclude_grid: config.random_exclude_grid,
+        random_no_repeat: config.random_no_repeat,
+      }));
 
       const candidates = STYLES.filter((candidate) => !(config.random_exclude_grid && candidate === "wall"));
       let next: StyleName;
