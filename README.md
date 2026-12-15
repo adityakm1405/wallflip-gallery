@@ -67,18 +67,18 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
 | **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
-| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, an About section and automatic stable-update checks. |
+| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, an About section and signed self-updates with a custom desktop notification. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.6.0</h3>
+  <h3>WallFlip Gallery 2.7.0</h3>
   <p>For 64-bit Windows 11</p>
   <p>
-    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.6.0/WallFlip_2.6.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
-    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/download/v2.6.0/WallFlip-portable.exe"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
+    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
   </p>
   <p><a href="https://github.com/adityakm1405/wallflip-gallery/releases">View all releases and release notes</a></p>
 </div>
@@ -194,7 +194,7 @@ All Advanced settings except **Flat gallery cards** are enabled by default on a 
 
 ## Application updates
 
-When automatic checks are enabled, WallFlip checks GitHub for the latest stable release at application startup and whenever Settings opens. The About section also provides a manual **Check for updates** action. WallFlip does not install an update silently: it shows the available release and lets you open the official installer download or release notes.
+When automatic checks are enabled, WallFlip checks for a newer signed stable release at application startup. If an update is available, a custom notification appears in the top-right corner of the desktop with **Update** and **Close** actions. The installed edition downloads and installs the signed update through the Tauri updater; the portable edition uses a separate signed helper to replace the running executable and relaunch WallFlip. The About section also provides a manual **Check for updates** action. Updates are never installed silently. Version 2.6.0 does not contain the self-updater, so users upgrading from 2.6.0 must install 2.7.0 once manually; subsequent releases can update automatically.
 
 ## Build from source
 
@@ -235,6 +235,16 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.7.0</strong> — Signed self-updates</summary>
+
+  - Added signed update checks at application startup and a custom top-right desktop notification with **Update** and **Close** actions.
+  - Added in-app installation for the NSIS edition using the Tauri updater and signature verification.
+  - Added a signed portable updater helper that downloads, verifies, replaces and relaunches the portable executable.
+  - Added signature decoding and trusted-version checks for downloaded update payloads.
+  - Version 2.6.0 requires a one-time manual installation of 2.7.0 before automatic updates are available.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.6.0</strong> — Settings, tooltips and update checks</summary>

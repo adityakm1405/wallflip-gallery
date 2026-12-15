@@ -184,7 +184,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery update"
+            notes = "WallFlip Gallery 2.7.0 — signed self-update"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -210,42 +210,27 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.6.0
+            ## WallFlip Gallery 2.7.0
 
-            This release refines the Settings experience, expands diagnostics and adds stable-release update checks.
+            This release introduces signed self-updates for both Windows editions.
 
-            ### Settings and navigation
-            - Added a responsive Preferences sidebar with larger vector icons. It stays expanded when Settings is maximized and uses a compact hover-to-expand rail in a restored window.
-            - Added an About WallFlip section with the installed version and links to the developer profile, source repository, releases and MIT license.
-            - Added contextual custom tooltips with an opaque background, a pointer notch, edge-aware pointer alignment and fade-in/fade-out transitions. Tooltips are reserved for compact controls whose purpose is not already clear.
+            ### Signed automatic updates
+            - Checks for newer stable releases at application startup when automatic checks are enabled.
+            - Shows a custom desktop notification in the top-right corner with **Update** and **Close** actions.
+            - The installed NSIS edition installs updates through the Tauri updater and verifies the signed update metadata.
+            - The portable edition downloads the signed update and helper, verifies both, replaces the executable after WallFlip exits, and relaunches the app.
+            - Added Base64 signature decoding and trusted-version checks to reject malformed or mismatched update payloads.
+            - Updates are never installed silently.
 
-            ### Developer Console
-            - Added **Open folder** to open the diagnostic log directory.
-            - **Clear** now clears only the visible in-memory console and does not delete stored logs.
-            - Added **Delete logs** beside Open folder, with a custom WallFlip-themed confirmation. It deletes the active diagnostic file and rotated archives while keeping the visible console history.
-            - Kept the existing severity/category filters, search, virtualized log list, entry inspector, Copy, Export and session-only Deep Tracing.
-
-            ### Application updates
-            - Added automatic checks for the latest stable GitHub release at application startup and whenever Settings opens.
-            - Added a manual **Check for updates** action in About.
-            - Updates are never installed silently; users can open the official installer download and release notes.
-
-            ### Defaults and Advanced settings
-            - Fresh configurations now start with **Carousel**, **Circle reveal** and a **0.9-second** transition.
-            - Advanced settings are enabled by default except **Flat gallery cards**.
-            - Grid-incompatible card-limit controls are disabled while Grid is selected. Random-only controls are available when Random is selected.
-
-            ### Logging safeguards
-            - The in-memory console retains up to 5,000 entries.
-            - Log file writes run on a dedicated background thread with a bounded queue, avoiding synchronous disk writes in wallpaper and UI operations.
-            - Diagnostic files rotate at 5 MB, retaining the active file and three archived files.
-            - The standard logging path avoids per-frame animation and scrolling events. High-frequency trace points are opt-in.
-
-            Diagnostic files are stored under `%LOCALAPPDATA%\\com.wallflip.app\\logs`. Copy and Export contain the current session's retained in-memory history. Clear keeps stored files; Delete logs removes stored files.
+            ### Important upgrade note
+            - WallFlip 2.6.0 does not contain the self-updater. Users on 2.6.0 must install 2.7.0 once manually; subsequent compatible releases can be installed through the updater.
 
             ### Build contents
-            - **Windows installer:** per-user NSIS installer for 64-bit Windows.
-            - **Portable build:** standalone `WallFlip-portable.exe`.
-            - No separate README text file is included; these notes describe the 2.6.0 build.
+            - **Windows installer:** signed per-user NSIS installer for 64-bit Windows, with updater metadata.
+            - **Portable build:** standalone signed `WallFlip-portable.exe`.
+            - **Portable updater:** signed `WallFlip-portable-updater.exe` helper.
+            - **Update metadata:** `latest.json` and the corresponding Minisign signature assets.
+            - No separate README text file is included; these release notes describe the 2.7.0 build.
           files: out/*
           fail_on_unmatched_files: true
+          make_latest: true
