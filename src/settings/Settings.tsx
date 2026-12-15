@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import {
   chooseFolder,
   getAutostart,
@@ -12,7 +13,7 @@ import {
 } from "../lib/api";
 import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
-import { checkLatestStableUpdate } from "../lib/updates";
+
 import { DeveloperConsole } from "./DeveloperConsole";
 import { Tooltip } from "./Tooltip";
 import { recordHotkey } from "./hotkey";
@@ -197,31 +198,30 @@ export function Settings() {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");
-  const [latestRelease, setLatestRelease] = useState<Awaited<ReturnType<typeof checkLatestStableUpdate>> | null>(null);
+  const [latestRelease, setLatestRelease] = useState<{ latestVersion: string; releaseUrl: string } | null>(null);
 
-  const checkForUpdates = async (knownVersion?: string) => {
+  const checkForUpdates = async (_knownVersion?: string) => {
     setUpdateState("checking");
-    setUpdateMessage("Checking GitHub for the latest stable release…");
+    setUpdateMessage("Checking for a signed update…");
     setLatestRelease(null);
-
     try {
-      const currentVersion = knownVersion ?? appVersion ?? await getVersion();
-      const result = await checkLatestStableUpdate(currentVersion);
-
-      if (!result.updateAvailable) {
+      const result = await invoke<{ version: string; notes?: string | null } | null>("check_for_update");
+      if (!result) {
         setUpdateState("current");
-        setUpdateMessage(`You're up to date. Installed version: v${currentVersion}.`);
+        setUpdateMessage("You're up to date.");
         return;
       }
-
-      setLatestRelease(result);
+      setLatestRelease({
+        latestVersion: result.version,
+        releaseUrl: "https://github.com/adityakm1405/wallflip-gallery/releases/latest",
+      });
       setUpdateState("available");
-      setUpdateMessage(`WallFlip v${result.latestVersion} is available. You're using v${currentVersion}.`);
+      setUpdateMessage("WallFlip v" + result.version + " is available. Select Update to install it.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setUpdateState("error");
       setUpdateMessage(message);
-      logFrontend("WARN", "Updates", "Stable update check failed", message);
+      logFrontend("WARN", "Updates", "Signed update check failed", message);
     }
   };
 
@@ -537,7 +537,7 @@ export function Settings() {
               <div className="about-update-heading">
                 <div>
                   <h3>Application updates</h3>
-                  <p>When enabled, WallFlip checks GitHub for the latest stable Windows release whenever Settings opens. Updates are never installed without your action.</p>
+                  <p>When enabled, WallFlip checks GitHub for the latest stable Windows release whenever Settings opens. Updates are downloaded and signature-verified only after you choose Update.</p>
                 </div>
                 <label className="about-auto-update">
                   <input
@@ -558,8 +558,8 @@ export function Settings() {
                 </button>
                 {updateState === "available" && latestRelease && (
                   <>
-                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)}>
-                      {latestRelease.installerUrl ? `Download v${latestRelease.latestVersion}` : "View release"}
+                    <button className="btn primary" type="button" onClick={() => { setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => setUpdateMessage(String(error))); }}>
+                      {"Install v" + latestRelease.latestVersion}
                     </button>
                     <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
                   </>
