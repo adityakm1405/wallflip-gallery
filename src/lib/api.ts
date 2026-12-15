@@ -32,6 +32,8 @@ export interface Config {
   memory_fewer_cards: boolean;
   memory_fewer_cards_exclude_fan: boolean;
   memory_flat_cards: boolean;
+  random_exclude_grid: boolean;
+  random_no_repeat: boolean;
   memory_pressure_hint: boolean;
   interval_min: number;
   extensions: string[];

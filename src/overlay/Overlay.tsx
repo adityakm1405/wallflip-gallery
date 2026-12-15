@@ -37,12 +37,17 @@ export function Overlay() {
   const [style, setStyle] = useState<StyleName>("carousel");
   const [shown, setShown] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_fewer_cards_exclude_fan" | "memory_flat_cards">>({
+  const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_fewer_cards_exclude_fan" | "memory_flat_cards" | "random_exclude_grid" | "random_no_repeat">>({
     memory_lighter_cards: false,
     memory_fewer_cards: false,
     memory_fewer_cards_exclude_fan: false,
     memory_flat_cards: false,
+    random_exclude_grid: false,
+    random_no_repeat: false,
   });
+  const randomLayoutBag = useRef<StyleName[]>([]);
+  const lastRandomLayout = useRef<StyleName | null>(null);
+  const randomLayoutSettings = useRef({ excludeGrid: false, noRepeat: false });
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const cols = useRef(1);
   const reportColumns = useCallback((count: number) => { cols.current = count; }, []);
@@ -62,14 +67,82 @@ export function Overlay() {
   const refreshMemoryOptions = useCallback(async () => {
     try {
       const config = await getConfig();
+      const randomSettings = {
+        excludeGrid: config.random_exclude_grid,
+        noRepeat: config.random_no_repeat,
+      };
+      if (
+        randomLayoutSettings.current.excludeGrid !== randomSettings.excludeGrid ||
+        randomLayoutSettings.current.noRepeat !== randomSettings.noRepeat
+      ) {
+        randomLayoutBag.current = [];
+        randomLayoutSettings.current = randomSettings;
+      }
       setMemoryOptions({
         memory_lighter_cards: config.memory_lighter_cards,
         memory_fewer_cards: config.memory_fewer_cards,
         memory_fewer_cards_exclude_fan: config.memory_fewer_cards_exclude_fan,
         memory_flat_cards: config.memory_flat_cards,
+        random_exclude_grid: config.random_exclude_grid,
+        random_no_repeat: config.random_no_repeat,
       });
     } catch {
       // Keep the safe, default rendering path if config cannot be read.
+    }
+  }, []);
+
+  const resolveGalleryStyle = useCallback(async (setting: Gallery["style"]) => {
+    if (setting !== "random") {
+      randomLayoutBag.current = [];
+      lastRandomLayout.current = null;
+      setStyle(setting);
+      return;
+    }
+
+    try {
+      const config = await getConfig();
+      const randomSettings = {
+        excludeGrid: config.random_exclude_grid,
+        noRepeat: config.random_no_repeat,
+      };
+      if (
+        randomLayoutSettings.current.excludeGrid !== randomSettings.excludeGrid ||
+        randomLayoutSettings.current.noRepeat !== randomSettings.noRepeat
+      ) {
+        randomLayoutBag.current = [];
+        randomLayoutSettings.current = randomSettings;
+      }
+
+      const candidates = STYLES.filter((candidate) => !(config.random_exclude_grid && candidate === "wall"));
+      let next: StyleName;
+
+      if (config.random_no_repeat) {
+        let remaining = randomLayoutBag.current.filter((candidate) => candidates.includes(candidate));
+        if (remaining.length === 0) {
+          remaining = [...candidates];
+          for (let index = remaining.length - 1; index > 0; index--) {
+            const swapIndex = Math.floor(Math.random() * (index + 1));
+            [remaining[index], remaining[swapIndex]] = [remaining[swapIndex], remaining[index]];
+          }
+
+          // Avoid an immediate duplicate when a complete no-repeat cycle rolls over.
+          const lastIndex = remaining.length - 1;
+          if (remaining.length > 1 && remaining[lastIndex] === lastRandomLayout.current) {
+            [remaining[0], remaining[lastIndex]] = [remaining[lastIndex], remaining[0]];
+          }
+        }
+        next = remaining.pop() ?? candidates[0] ?? "carousel";
+        randomLayoutBag.current = remaining;
+      } else {
+        randomLayoutBag.current = [];
+        next = candidates[Math.floor(Math.random() * candidates.length)] ?? "carousel";
+      }
+
+      lastRandomLayout.current = next;
+      setStyle(next);
+    } catch (error) {
+      logFrontend("WARN", "Gallery", "Could not read Random layout options; using the default random selection", String(error));
+      setStyle(resolveStyle(setting));
     }
   }, []);
 
@@ -95,14 +168,14 @@ export function Overlay() {
 
   // First load + show/hide events from the Rust side.
   useEffect(() => {
-    void load(false).then((g) => g && setStyle(resolveStyle(g.style)));
+    void load(false).then((g) => g && void resolveGalleryStyle(g.style));
     void refreshMemoryOptions();
     const unlisten = [
       listen("overlay-shown", async () => {
         window.clearTimeout(freeTimer.current);
         setShown(false);
         const g = await load(false);
-        if (g) setStyle(resolveStyle(g.style));
+        if (g) await resolveGalleryStyle(g.style);
         // two frames: lets the "hidden" state paint once so the entrance animates
         requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
       }),
@@ -124,7 +197,7 @@ export function Overlay() {
     return () => {
       unlisten.forEach((p) => void p.then((f) => f()));
     };
-  }, [load, refreshMemoryOptions]);
+  }, [load, refreshMemoryOptions, resolveGalleryStyle]);
 
   useEffect(() => {
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -157,13 +230,17 @@ export function Overlay() {
   );
 
   const cycleStyle = useCallback(() => {
-    setStyle((s) => {
-      const next = STYLES[(STYLES.indexOf(s) + 1) % STYLES.length];
+    const availableStyles = gallery?.style === "random" && memoryOptions.random_exclude_grid
+      ? STYLES.filter((candidate) => candidate !== "wall")
+      : STYLES;
+    setStyle((current) => {
+      const currentIndex = availableStyles.indexOf(current);
+      const next = availableStyles[(currentIndex + 1) % availableStyles.length] ?? availableStyles[0];
       logFrontend("DEBUG", "Gallery", `Gallery layout changed: ${STYLE_LABEL[next]}`);
       say(`Style: ${STYLE_LABEL[next]}`);
       return next;
     });
-  }, [say]);
+  }, [gallery?.style, memoryOptions.random_exclude_grid, say]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -338,6 +338,14 @@ export function Settings() {
                 <input type="checkbox" checked={cfg.memory_fewer_cards_exclude_fan} disabled={!cfg.memory_fewer_cards} onChange={(e) => set("memory_fewer_cards_exclude_fan", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Exclude Fan from card limit</strong><small>Keep the full Fan layout visible when Limit visible cards is enabled. This option is available only while the card limit is on.</small></span>
               </label>
+              <label className={"advanced-setting-option" + (cfg.style !== "random" ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.random_exclude_grid} disabled={cfg.style !== "random"} onChange={(e) => set("random_exclude_grid", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Exclude Grid from Random</strong><small>When Random is selected, choose only Carousel, Depth and Fan layouts.</small></span>
+              </label>
+              <label className={"advanced-setting-option" + (cfg.style !== "random" ? " disabled" : "")}>
+                <input type="checkbox" checked={cfg.random_no_repeat} disabled={cfg.style !== "random"} onChange={(e) => set("random_no_repeat", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Don't repeat layouts</strong><small>Cycle through every eligible layout once before allowing a layout to appear again.</small></span>
+              </label>
               <label className="advanced-setting-option">
                 <input type="checkbox" checked={cfg.memory_flat_cards} onChange={(e) => set("memory_flat_cards", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Flat gallery cards</strong><small>Remove rotation and depth effects from Carousel, Depth and Fan layouts.</small></span>

@@ -135,6 +135,10 @@ pub struct Config {
     pub memory_fewer_cards: bool,
     /// When card limiting is enabled, keep the Fan layout at its full visible-card reach.
     pub memory_fewer_cards_exclude_fan: bool,
+    /// When the saved layout is Random, omit Grid from the candidate layouts.
+    pub random_exclude_grid: bool,
+    /// When the saved layout is Random, cycle through all eligible layouts before repeating.
+    pub random_no_repeat: bool,
     /// Remove rotation and depth transforms from the 3D gallery styles.
     pub memory_flat_cards: bool,
     /// Send a moderate experimental Chromium memory-pressure notification when the gallery closes.
@@ -167,6 +171,8 @@ impl Default for Config {
             memory_lighter_cards: false,
             memory_fewer_cards: false,
             memory_fewer_cards_exclude_fan: false,
+            random_exclude_grid: false,
+            random_no_repeat: false,
             memory_flat_cards: false,
             memory_pressure_hint: false,
             interval_min: 0,
@@ -248,6 +254,8 @@ mod tests {
         assert!(!v["memory_lighter_cards"].as_bool().unwrap());
         assert!(!v["memory_fewer_cards"].as_bool().unwrap());
         assert!(!v["memory_fewer_cards_exclude_fan"].as_bool().unwrap());
+        assert!(!v["random_exclude_grid"].as_bool().unwrap());
+        assert!(!v["random_no_repeat"].as_bool().unwrap());
         assert!(!v["memory_flat_cards"].as_bool().unwrap());
         assert!(!v["memory_pressure_hint"].as_bool().unwrap());
         assert!(v["transition_seamless"].as_bool().unwrap());
