@@ -168,7 +168,11 @@ export function Overlay() {
 
   // First load + show/hide events from the Rust side.
   useEffect(() => {
-    void load(false).then((g) => g && void resolveGalleryStyle(g.style));
+    void load(false).then((g) => {
+      // The first component load happens while the overlay is hidden. Resolve Random
+      // only when the gallery is actually shown, so it does not consume a hidden turn.
+      if (g && g.style !== "random") setStyle(g.style);
+    });
     void refreshMemoryOptions();
     const unlisten = [
       listen("overlay-shown", async () => {
