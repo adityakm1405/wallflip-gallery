@@ -33,7 +33,7 @@ fn is_portable_install() -> bool {
     let Ok(exe) = env::current_exe() else { return true };
     let path = exe.to_string_lossy().to_lowercase();
     let installed = env::var("LOCALAPPDATA").unwrap_or_default().to_lowercase();
-    let installed_path = format!("{}\\programs\\wallflip\\", installed.trim_end_matches(['\\', '/']));
+    let installed_path = format!("{}\\programs\\wallflip\\", installed.trim_end_matches('\\').trim_end_matches('/'));
     !path.starts_with(&installed_path)
 }
 
