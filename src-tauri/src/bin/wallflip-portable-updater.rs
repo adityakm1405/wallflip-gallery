@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use minisign_verify::{PublicKey, Signature};
 use reqwest::blocking::Client;
 
@@ -46,8 +47,12 @@ fn main() {
 
     let public_key = PublicKey::decode(public_key_text)
         .unwrap_or_else(|e| fail(&format!("Invalid embedded update public key: {e}")));
-    let signature = Signature::decode(&signature_text)
-        .unwrap_or_else(|e| fail(&format!("Invalid update signature file: {e}")));
+    let decoded_signature = STANDARD.decode(signature_text.trim())
+        .unwrap_or_else(|e| fail(&format!("Invalid Base64 in update signature file: {e}")));
+    let signature_text = std::str::from_utf8(&decoded_signature)
+        .unwrap_or_else(|e| fail(&format!("Update signature file is not valid UTF-8: {e}")));
+    let signature = Signature::decode(signature_text)
+        .unwrap_or_else(|e| fail(&format!("Invalid Minisign update signature: {e}")));
     public_key.verify(&binary, &signature, false)
         .unwrap_or_else(|_| fail("The downloaded executable failed signature verification."));
 

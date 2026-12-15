@@ -1,3 +1,4 @@
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use minisign_verify::{PublicKey, Signature};
 use serde::{Deserialize, Serialize};
 use std::{env, fs, path::PathBuf, process::Command};
@@ -155,7 +156,12 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
     let helper_signature = client.get(&helper_sig_url).send().await.map_err(|e| e.to_string())?
         .error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
     let key = PublicKey::decode(PUBLIC_KEY_FILE).map_err(|e| e.to_string())?;
-    let signature = Signature::decode(&helper_signature).map_err(|e| e.to_string())?;
+    let decoded_signature = STANDARD.decode(helper_signature.trim())
+        .map_err(|e| format!("The downloaded updater signature is not valid Base64: {e}"))?;
+    let signature_text = std::str::from_utf8(&decoded_signature)
+        .map_err(|e| format!("The downloaded updater signature is not valid UTF-8: {e}"))?;
+    let signature = Signature::decode(signature_text)
+        .map_err(|e| format!("The downloaded updater signature is not valid Minisign data: {e}"))?;
     key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;
 
     let helper_path: PathBuf = env::temp_dir().join(format!("WallFlip-portable-updater-{}.exe", std::process::id()));

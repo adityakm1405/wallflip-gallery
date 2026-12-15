@@ -17,7 +17,13 @@ export function UpdateNotification() {
     return () => { active = false; };
   }, []);
 
-  const close = () => void getCurrentWindow().close();
+  const close = async () => {
+    try {
+      await getCurrentWindow().close();
+    } catch (reason) {
+      console.error("Could not close the update notification window:", reason);
+    }
+  };
   const install = async () => {
     setBusy(true);
     setError("");
@@ -29,7 +35,7 @@ export function UpdateNotification() {
     <main className="update-notification">
       <div className="notification-topline">
         <div className="notification-brand"><span className="notification-mark"><i /><i /><i /><i /></span><span>WALLFLIP</span></div>
-        <button className="notification-close" type="button" aria-label="Close notification" onClick={close}>×</button>
+        <button className="notification-close" type="button" aria-label="Close notification" onClick={() => void close()}>×</button>
       </div>
       <div className="notification-content">
         <div className="notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" /></svg></div>
