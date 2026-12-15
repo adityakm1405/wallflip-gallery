@@ -228,16 +228,16 @@ export function DeveloperConsole() {
           <span><strong>Deep tracing</strong><small>More function and timing details; off by default.</small></span>
         </label>
         <div className="console-action-buttons">
-          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()} title="Copy the current console entries to the clipboard.">Copy</button>
-          <button className="btn ghost" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()} title="Download the current console entries as a JSONL file.">Export</button>
-          <button className="btn ghost" type="button" disabled={busy} onClick={() => void refreshSnapshot()} title="Reload the current in-memory diagnostic entries.">Refresh</button>
-          <button className="btn danger" type="button" disabled={busy} onClick={() => void clearLogs()} title="Clear the visible console only; keep stored log files.">Clear</button>
+          <button className="btn ghost custom-tooltip" type="button" disabled={busy || entries.length === 0} onClick={() => void copyLogs()} data-tooltip="Copy the current console entries to the clipboard.">Copy</button>
+          <button className="btn ghost custom-tooltip" type="button" disabled={busy || entries.length === 0} onClick={() => void saveLogs()} data-tooltip="Download the current console entries as a JSONL file.">Export</button>
+          <button className="btn ghost custom-tooltip" type="button" disabled={busy} onClick={() => void refreshSnapshot()} data-tooltip="Reload the diagnostic entries currently available in memory.">Refresh</button>
+          <button className="btn danger custom-tooltip" type="button" disabled={busy} onClick={() => void clearLogs()} data-tooltip="Clear the visible console only. Stored log files are kept.">Clear</button>
         </div>
       </div>
 
       <div className="console-log-meta">
         <span>{filtered.length.toLocaleString()} matching entries · latest {entries.length.toLocaleString()} retained in memory</span>
-        <button type="button" className={"console-follow" + (followTail ? " on" : "")} onClick={() => setFollowTail((value) => !value)} title={followTail ? "Stop following the newest log entries." : "Scroll to and follow the newest log entries."}>
+        <button type="button" className={"console-follow" + (followTail ? " on" : "")} onClick={() => setFollowTail((value) => !value)}>
           {followTail ? "Following latest" : "Follow latest"}
         </button>
       </div>
@@ -259,7 +259,7 @@ export function DeveloperConsole() {
                 <button key={entry.id} type="button" role="option" aria-selected={entry.id === selected?.id}
                   className={"console-log-row" + (entry.id === selected?.id ? " selected" : "")}
                   style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
-                  onClick={() => setSelectedId(entry.id)} title={`Inspect log entry ${entry.id}.`}>
+                  onClick={() => setSelectedId(entry.id)}>
                   <time>{timeLabel(entry.timestamp_ms)}</time>
                   <span className={"console-level level-" + entry.level.toLowerCase()}>{entry.level}</span>
                   <span className="console-category">{entry.category}</span>
@@ -282,9 +282,9 @@ export function DeveloperConsole() {
       <div className="console-footer">
         <span>Session: {snapshot?.session_id ?? "loading…"}</span>
         <div className="console-log-location">
-          <span title={snapshot?.log_file ?? ""}>Log file: {snapshot?.log_file ?? "loading…"}</span>
-          <button className="btn ghost" type="button" onClick={() => void openLogFolder()} title="Open the folder containing diagnostic log files.">Open folder</button>
-          <button className="btn danger" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)} title="Permanently delete stored diagnostic log files and rotated archives.">Delete logs</button>
+          <span aria-label={snapshot?.log_file ?? "Diagnostic log file location"}>Log file: {snapshot?.log_file ?? "loading…"}</span>
+          <button className="btn ghost custom-tooltip" type="button" onClick={() => void openLogFolder()} data-tooltip="Open the folder containing WallFlip diagnostic log files.">Open folder</button>
+          <button className="btn danger custom-tooltip" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)} data-tooltip="Permanently delete the stored log file and its rotated archives.">Delete logs</button>
         </div>
       </div>
       {notice && <div className="console-notice" role="status">{notice}</div>}
@@ -300,8 +300,8 @@ export function DeveloperConsole() {
               <p id="delete-logs-description">This permanently removes the active log file and its rotated archives from your computer. Entries currently visible in the console will remain until you clear them separately.</p>
             </div>
             <div className="settings-confirm-actions">
-              <button className="btn ghost" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(false)} title="Close this dialog without deleting log files.">Cancel</button>
-              <button className="btn danger" type="button" disabled={busy} onClick={() => void deleteStoredLogs()} title="Permanently delete the stored diagnostic log files.">{busy ? "Deleting…" : "Delete logs"}</button>
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(false)}>Cancel</button>
+              <button className="btn danger" type="button" disabled={busy} onClick={() => void deleteStoredLogs()}>{busy ? "Deleting…" : "Delete logs"}</button>
             </div>
           </section>
         </div>
