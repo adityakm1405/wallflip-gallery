@@ -92,7 +92,6 @@ function WindowChrome() {
             className="window-control"
             type="button"
             aria-label="Minimize"
-            title="Minimize"
             onClick={() => void settingsWindow.minimize().catch(console.error)}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5h10" /></svg>
@@ -101,7 +100,6 @@ function WindowChrome() {
             className="window-control"
             type="button"
             aria-label="Maximize or restore"
-            title="Maximize or restore"
             onClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.25" y="3.25" width="9.5" height="9.5" rx="1" /></svg>
@@ -110,7 +108,6 @@ function WindowChrome() {
             className="window-control close"
             type="button"
             aria-label="Close settings"
-            title="Close"
             onClick={() => void settingsWindow.close().catch(console.error)}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
@@ -172,9 +169,9 @@ function HotkeyField({
       <button
         ref={ref}
         type="button"
-        className={"keybox" + (recording ? " recording" : "")}
+        className={"keybox custom-tooltip" + (recording ? " recording" : "")}
         aria-label={label}
-        title={recording ? "Press a key combination to assign this shortcut." : `Change the ${label.toLowerCase()}.`}
+        data-tooltip={!recording ? `Click to record a new ${label.toLowerCase()}.` : undefined}
         onClick={() => {
           setRecording(true);
           setNote(null);
@@ -333,15 +330,15 @@ export function Settings() {
         </div>
         <div className="sidebar-label">PREFERENCES</div>
         <nav className="sidebar-nav" aria-label="Settings sections">
-          <a className="sidebar-link" href="#library" title="Wallpaper library"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="14" height="14" rx="2" /><path d="M8 9h6M8 12h6M8 15h4" /><path d="M18 8h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9" /></svg></span><span>Wallpaper library</span></a>
-          <a className="sidebar-link" href="#appearance" title="Gallery layout"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg></span><span>Gallery layout</span></a>
-          <a className="sidebar-link" href="#advanced-settings" title="Advanced settings"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg></span><span>Advanced</span></a>
-          <a className="sidebar-link" href="#transitions" title="Transitions"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" /></svg></span><span>Transitions</span></a>
-          <a className="sidebar-link" href="#shortcuts" title="Keyboard shortcuts"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M6.5 9h1M10 9h1M13.5 9h1M17 9h1M6.5 12.5h1M10 12.5h1M13.5 12.5h1M17 12.5h1M8 16h8" /></svg></span><span>Shortcuts</span></a>
-          <a className="sidebar-link" href="#automation" title="Wallpaper rotation"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.4 15" /></svg></span><span>Wallpaper rotation</span></a>
-          <a className="sidebar-link" href="#startup" title="Startup"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /><path d="M12 2v1.5M22 12h-1.5" /></svg></span><span>Startup</span></a>
-          <a className="sidebar-link" href="#developer-console" title="Developer Console"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg></span><span>Developer Console</span></a>
-          <a className="sidebar-link" href="#about" title="About WallFlip"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 7.5h.01" /></svg></span><span>About WallFlip</span></a>
+          <a className="sidebar-link" href="#library"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="14" height="14" rx="2" /><path d="M8 9h6M8 12h6M8 15h4" /><path d="M18 8h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9" /></svg></span><span>Wallpaper library</span></a>
+          <a className="sidebar-link" href="#appearance"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg></span><span>Gallery layout</span></a>
+          <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg></span><span>Advanced</span></a>
+          <a className="sidebar-link" href="#transitions"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" /></svg></span><span>Transitions</span></a>
+          <a className="sidebar-link" href="#shortcuts"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M6.5 9h1M10 9h1M13.5 9h1M17 9h1M6.5 12.5h1M10 12.5h1M13.5 12.5h1M17 12.5h1M8 16h8" /></svg></span><span>Shortcuts</span></a>
+          <a className="sidebar-link" href="#automation"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.4 15" /></svg></span><span>Wallpaper rotation</span></a>
+          <a className="sidebar-link" href="#startup"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /><path d="M12 2v1.5M22 12h-1.5" /></svg></span><span>Startup</span></a>
+          <a className="sidebar-link" href="#developer-console"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg></span><span>Developer Console</span></a>
+          <a className="sidebar-link" href="#about"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 7.5h.01" /></svg></span><span>About WallFlip</span></a>
         </nav>
       </aside>
         <div className="settings-scroll">
@@ -361,8 +358,8 @@ export function Settings() {
               
             </div>
             <div className="folder-row">
-              <div className="path" title={cfg.folder ?? ""}>{cfg.folder ?? "No folder selected"}</div>
-              <button className="btn" type="button" onClick={() => void browse()} title="Choose the folder containing your wallpapers.">Browse…</button>
+              <div className="path" aria-label={cfg.folder ?? "No folder selected"}>{cfg.folder ?? "No folder selected"}</div>
+              <button className="btn" type="button" onClick={() => void browse()}>Browse…</button>
             </div>
             <label className="check">
               <input type="checkbox" checked={cfg.recursive} onChange={(e) => set("recursive", e.target.checked)} />
@@ -378,7 +375,7 @@ export function Settings() {
             <div className="style-grid">
               {STYLES.map((s) => (
                 <button key={s.id} type="button" className={"style-card" + (cfg.style === s.id ? " on" : "")}
-                  aria-pressed={cfg.style === s.id} onClick={() => set("style", s.id)} title={s.hint}>
+                  aria-pressed={cfg.style === s.id} onClick={() => set("style", s.id)}>
                   <span className={"style-preview preview-" + s.id} aria-hidden="true"><i /><i /><i /></span>
                   <span className="style-card-copy"><strong>{s.label}</strong><small>{s.hint}</small></span>
                   {cfg.style === s.id && <span className="style-selected" aria-hidden="true">✓</span>}
@@ -439,7 +436,7 @@ export function Settings() {
             <div className="chips transition-chips">
               {TRANSITIONS.map((t) => (
                 <button key={t.id} type="button" className={"chip" + (cfg.transition === t.id ? " on" : "")}
-                  aria-pressed={cfg.transition === t.id} onClick={() => set("transition", t.id)} title={`Use the ${t.label.toLowerCase()} effect for wallpaper changes.`}>{t.label}</button>
+                  aria-pressed={cfg.transition === t.id} onClick={() => set("transition", t.id)}>{t.label}</button>
               ))}
             </div>
             <div className="duration-control">
@@ -474,7 +471,7 @@ export function Settings() {
               <div className="mode-chips">
                 {MODES.map((m) => (
                   <button key={m.id} type="button" className={"chip" + (cfg.mode === m.id ? " on" : "")}
-                    title={m.hint} aria-pressed={cfg.mode === m.id} onClick={() => set("mode", m.id)}>{m.label}</button>
+                    aria-pressed={cfg.mode === m.id} onClick={() => set("mode", m.id)}>{m.label}</button>
                 ))}
               </div>
               <div className="select-list">
@@ -528,10 +525,10 @@ export function Settings() {
             </div>
 
             <div className="about-links">
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")} title="Open the developer GitHub profile.">GitHub profile</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")} title="Open the WallFlip source repository.">Source repository</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")} title="View all published WallFlip releases.">All releases</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")} title="Read the WallFlip MIT licence.">MIT license</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
+              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
             </div>
 
             <div className="about-updates">
@@ -554,15 +551,15 @@ export function Settings() {
               </div>
 
               <div className="about-update-actions">
-                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()} title="Check GitHub for the latest stable WallFlip release.">
+                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
                 {updateState === "available" && latestRelease && (
                   <>
-                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)} title="Open the official installer download for the latest stable release.">
+                    <button className="btn primary" type="button" onClick={() => void openExternalUrl(latestRelease.installerUrl ?? latestRelease.releaseUrl)}>
                       {latestRelease.installerUrl ? `Download v${latestRelease.latestVersion}` : "View release"}
                     </button>
-                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)} title="Open the release notes for this update.">Release notes</button>
+                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
                   </>
                 )}
               </div>
@@ -574,9 +571,9 @@ export function Settings() {
         </div>
 
         <footer className="settings-footer">
-          <button className="btn ghost danger" type="button" onClick={() => void quitApp()} title="Quit WallFlip completely.">Quit WallFlip</button>
+          <button className="btn ghost danger" type="button" onClick={() => void quitApp()}>Quit WallFlip</button>
           <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">{status?.text}</span>
-          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()} title="Save all pending settings changes.">
+          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()}>
             {busy ? "Saving…" : "Save changes"}
           </button>
         </footer>
