@@ -5,6 +5,7 @@ import type { FocusEvent, ReactNode } from "react";
 type TooltipPosition = {
   left: number;
   top: number;
+  arrowOffset: number;
   placement: "above" | "below";
 };
 
@@ -39,6 +40,7 @@ export function Tooltip({ content, children }: TooltipProps) {
     setPosition({
       left,
       top: placement === "above" ? rect.top - 10 : rect.bottom + 10,
+      arrowOffset: desiredCenter - left,
       placement,
     });
   }, []);
@@ -101,7 +103,11 @@ export function Tooltip({ content, children }: TooltipProps) {
           id={tooltipId}
           className={"wallflip-tooltip " + position.placement}
           role="tooltip"
-          style={{ left: position.left, top: position.top }}
+          style={{
+            left: position.left,
+            top: position.top,
+            ["--tooltip-arrow-offset" as string]: `${position.arrowOffset}px`,
+          } as React.CSSProperties}
         >
           {content}
         </div>,
