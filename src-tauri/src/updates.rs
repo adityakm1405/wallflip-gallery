@@ -1,6 +1,12 @@
-use serde::Serialize;
+use minisign_verify::{PublicKey, Signature};
+use serde::{Deserialize, Serialize};
+use std::{env, fs, path::PathBuf, process::Command};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_updater::UpdaterExt;
+
+const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBNEU1NDI4MTE3REVGNTAKUldSUTczMFJLRlJPYWhTbkQrVWwyMkVjNUozMlNhT21qckxvdG0zVlhwSjF0RGhvMDdLQ01xcnEK";
+const RELEASE_API: &str = "https://api.github.com/repos/adityakm1405/wallflip-gallery/releases/latest";
+const OFFICIAL_RELEASE_PREFIX: &str = "https://github.com/adityakm1405/wallflip-gallery/releases/download/";
 
 #[derive(Clone, Serialize)]
 pub struct UpdateNotice {
@@ -8,10 +14,70 @@ pub struct UpdateNotice {
     pub notes: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct GitHubRelease {
+    tag_name: String,
+    html_url: String,
+    draft: bool,
+    prerelease: bool,
+    assets: Vec<ReleaseAsset>,
+}
+
+#[derive(Deserialize)]
+struct ReleaseAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+fn is_portable_install() -> bool {
+    let Ok(exe) = env::current_exe() else { return true };
+    let path = exe.to_string_lossy().to_lowercase();
+    let installed = env::var("LOCALAPPDATA").unwrap_or_default().to_lowercase();
+    let installed_path = format!("{}\\programs\\wallflip\\", installed.trim_end_matches(['\\', '/']));
+    !path.starts_with(&installed_path)
+}
+
+async fn latest_release() -> Result<GitHubRelease, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("WallFlip-Updater")
+        .build().map_err(|e| e.to_string())?;
+    let response = client.get(RELEASE_API).header("Accept", "application/vnd.github+json")
+        .send().await.map_err(|e| e.to_string())?
+        .error_for_status().map_err(|e| e.to_string())?;
+    let release: GitHubRelease = response.json().await.map_err(|e| e.to_string())?;
+    if release.draft || release.prerelease || !release.html_url.starts_with("https://github.com/adityakm1405/wallflip-gallery/releases/tag/") {
+        return Err("GitHub did not return a stable official WallFlip release.".into());
+    }
+    Ok(release)
+}
+
+fn release_asset(release: &GitHubRelease, name: &str) -> Result<String, String> {
+    let url = release.assets.iter().find(|asset| asset.name.eq_ignore_ascii_case(name))
+        .map(|asset| asset.browser_download_url.clone())
+        .ok_or_else(|| format!("The release is missing {name}."))?;
+    if !url.starts_with(OFFICIAL_RELEASE_PREFIX) {
+        return Err("GitHub returned an unexpected update asset URL.".into());
+    }
+    Ok(url)
+}
+
 async fn check(app: &AppHandle) -> Result<Option<UpdateNotice>, String> {
-    let updater = app.updater_builder().build().map_err(|e| e.to_string())?;
-    let update = updater.check().await.map_err(|e| e.to_string())?;
-    Ok(update.map(|u| UpdateNotice { version: u.version, notes: u.body }))
+    if is_portable_install() {
+        let release = latest_release().await?;
+        let latest = semver::Version::parse(release.tag_name.trim_start_matches('v'))
+            .map_err(|e| format!("Invalid release version: {e}"))?;
+        let current = semver::Version::parse(env!("CARGO_PKG_VERSION"))
+            .map_err(|e| format!("Invalid installed version: {e}"))?;
+        if latest > current {
+            Ok(Some(UpdateNotice { version: latest.to_string(), notes: None }))
+        } else {
+            Ok(None)
+        }
+    } else {
+        let updater = app.updater_builder().build().map_err(|e| e.to_string())?;
+        let update = updater.check().await.map_err(|e| e.to_string())?;
+        Ok(update.map(|u| UpdateNotice { version: u.version, notes: u.body }))
+    }
 }
 
 pub fn check_on_startup(app: AppHandle) {
@@ -66,12 +132,63 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateNotice>, St
     check(&app).await
 }
 
+async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
+    let release = latest_release().await?;
+    let latest = semver::Version::parse(release.tag_name.trim_start_matches('v')).map_err(|e| e.to_string())?;
+    let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
+    if latest <= current { return Err("No newer portable update is available.".into()); }
+
+    let portable_url = release_asset(&release, "WallFlip-portable.exe")?;
+    let portable_sig_url = release_asset(&release, "WallFlip-portable.exe.sig")?;
+    let helper_url = release_asset(&release, "WallFlip-portable-updater.exe")?;
+    let helper_sig_url = release_asset(&release, "WallFlip-portable-updater.exe.sig")?;
+
+    let target = env::current_exe().map_err(|e| e.to_string())?;
+    let parent = target.parent().ok_or("Could not locate the portable application folder.")?;
+    let probe = parent.join(".wallflip-write-test");
+    fs::write(&probe, b"test").map_err(|_| "The portable app folder is not writable. Move WallFlip to a user-writable folder before updating.".to_string())?;
+    let _ = fs::remove_file(&probe);
+
+    let client = reqwest::Client::builder().user_agent("WallFlip-Updater").build().map_err(|e| e.to_string())?;
+    let helper_bytes = client.get(&helper_url).send().await.map_err(|e| e.to_string())?
+        .error_for_status().map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    let helper_signature = client.get(&helper_sig_url).send().await.map_err(|e| e.to_string())?
+        .error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
+    let key = PublicKey::decode(PUBLIC_KEY).map_err(|e| e.to_string())?;
+    let signature = Signature::decode(&helper_signature).map_err(|e| e.to_string())?;
+    key.verify(&helper_bytes, &signature, false).map_err(|_| "The portable updater helper failed signature verification.".to_string())?;
+
+    let helper_path: PathBuf = env::temp_dir().join(format!("WallFlip-portable-updater-{}.exe", std::process::id()));
+    fs::write(&helper_path, &helper_bytes).map_err(|e| e.to_string())?;
+    let mut command = Command::new(&helper_path);
+    command.args([
+        std::process::id().to_string(),
+        target.to_string_lossy().into_owned(),
+        portable_url,
+        portable_sig_url,
+        PUBLIC_KEY.to_string(),
+        latest.to_string(),
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    command.spawn().map_err(|e| format!("Could not launch the portable updater helper: {e}"))?;
+    log_update(app, "INFO", "Portable update helper launched", Some(latest.to_string()));
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    if is_portable_install() {
+        return install_portable_update(&app).await;
+    }
     let updater = app.updater_builder().build().map_err(|e| e.to_string())?;
     let update = updater.check().await.map_err(|e| e.to_string())?
         .ok_or_else(|| "No update is currently available.".to_string())?;
-    log_update(&app, "INFO", "Starting signed update installation", Some(update.version.clone()));
+    log_update(&app, "INFO", "Starting signed installer update", Some(update.version.clone()));
     update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
     Ok(())
 }
