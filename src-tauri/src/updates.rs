@@ -46,10 +46,19 @@ pub struct UpdateNotice {
     pub notes: Option<String>,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReleaseNotes {
+    pub version: String,
+    pub notes: String,
+    pub release_url: String,
+}
+
 #[derive(Deserialize)]
 struct GitHubRelease {
     tag_name: String,
     html_url: String,
+    body: Option<String>,
     draft: bool,
     prerelease: bool,
     assets: Vec<ReleaseAsset>,
@@ -113,6 +122,72 @@ fn release_asset(release: &GitHubRelease, name: &str) -> Result<String, String> 
         return Err("GitHub returned an unexpected update asset URL.".into());
     }
     Ok(url)
+}
+
+fn pending_release_notes_path(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_local_data_dir()
+        .map(|directory| directory.join("post-update-release-notes.json"))
+        .map_err(|error| error.to_string())
+}
+
+fn save_pending_release_notes(app: &AppHandle, notes: &ReleaseNotes) -> Result<(), String> {
+    let path = pending_release_notes_path(app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let content = serde_json::to_vec(notes).map_err(|error| error.to_string())?;
+    fs::write(path, content).map_err(|error| error.to_string())
+}
+
+fn discard_pending_release_notes(app: &AppHandle) {
+    if let Ok(path) = pending_release_notes_path(app) {
+        let _ = fs::remove_file(path);
+    }
+}
+
+pub fn has_pending_release_notes(app: &AppHandle) -> bool {
+    let Ok(path) = pending_release_notes_path(app) else { return false; };
+    let Ok(content) = fs::read_to_string(&path) else { return false; };
+    match serde_json::from_str::<ReleaseNotes>(&content) {
+        Ok(notes) if notes.version == env!("CARGO_PKG_VERSION") => true,
+        _ => {
+            let _ = fs::remove_file(path);
+            false
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn take_post_update_release_notes(app: AppHandle) -> Result<Option<ReleaseNotes>, String> {
+    let path = pending_release_notes_path(&app)?;
+    let content = match fs::read_to_string(&path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.to_string()),
+    };
+
+    let notes = match serde_json::from_str::<ReleaseNotes>(&content) {
+        Ok(notes) if notes.version == env!("CARGO_PKG_VERSION") => notes,
+        _ => {
+            let _ = fs::remove_file(path);
+            return Ok(None);
+        }
+    };
+
+    fs::remove_file(path).map_err(|error| error.to_string())?;
+    Ok(Some(notes))
+}
+
+#[tauri::command]
+pub async fn get_latest_release_notes() -> Result<ReleaseNotes, String> {
+    let release = latest_release().await?;
+    let version = release_manifest_version(&release).await?.to_string();
+    Ok(ReleaseNotes {
+        version,
+        notes: release.body.unwrap_or_default(),
+        release_url: release.html_url,
+    })
 }
 
 async fn check(app: &AppHandle) -> Result<Option<UpdateNotice>, String> {
@@ -218,6 +293,12 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
 
     let helper_path: PathBuf = env::temp_dir().join(format!("WallFlip-portable-updater-{}.exe", std::process::id()));
     fs::write(&helper_path, &helper_bytes).map_err(|e| e.to_string())?;
+    let pending_notes = ReleaseNotes {
+        version: latest.to_string(),
+        notes: release.body.clone().unwrap_or_default(),
+        release_url: release.html_url.clone(),
+    };
+    save_pending_release_notes(app, &pending_notes)?;
     let mut command = Command::new(&helper_path);
     command.args([
         std::process::id().to_string(),
@@ -232,7 +313,10 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    command.spawn().map_err(|e| format!("Could not launch the portable updater helper: {e}"))?;
+    if let Err(error) = command.spawn() {
+        discard_pending_release_notes(app);
+        return Err(format!("Could not launch the portable updater helper: {error}"));
+    }
     log_update(app, "INFO", "Portable update helper launched", Some(latest.to_string()));
     app.exit(0);
     Ok(())
@@ -247,6 +331,15 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let update = updater.check().await.map_err(|e| e.to_string())?
         .ok_or_else(|| "No update is currently available.".to_string())?;
     log_update(&app, "INFO", "Starting signed installer update", Some(update.version.clone()));
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    let pending_notes = ReleaseNotes {
+        version: update.version.clone(),
+        notes: update.body.clone().unwrap_or_default(),
+        release_url: "https://github.com/adityakm1405/wallflip-gallery/releases/latest".into(),
+    };
+    save_pending_release_notes(&app, &pending_notes)?;
+    if let Err(error) = update.download_and_install(|_, _| {}, || {}).await {
+        discard_pending_release_notes(&app);
+        return Err(error.to_string());
+    }
     Ok(())
 }

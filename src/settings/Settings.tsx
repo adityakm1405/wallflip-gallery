@@ -18,6 +18,44 @@ import { DeveloperConsole } from "./DeveloperConsole";
 import { Tooltip } from "./Tooltip";
 import { recordHotkey } from "./hotkey";
 
+type ReleaseNotes = { version: string; notes: string; releaseUrl: string };
+
+function formatReleaseNoteText(value: string) {
+  return value.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  );
+}
+
+function renderReleaseNotes(markdown: string) {
+  if (!markdown.trim()) {
+    return <p className="release-note-empty">No release notes were provided for this version.</p>;
+  }
+
+  return markdown.split(/\r?\n/).map((line, index) => {
+    const value = line.trim();
+    if (!value) return <div className="release-note-spacer" key={index} />;
+
+    const heading = /^(#{1,3})\s+(.+)$/.exec(value);
+    if (heading) {
+      return <h3 className="release-note-heading" key={index}>{formatReleaseNoteText(heading[2])}</h3>;
+    }
+
+    const bullet = /^[-*]\s+(.+)$/.exec(value);
+    if (bullet) {
+      return <div className="release-note-bullet" key={index}><span aria-hidden="true">•</span><span>{formatReleaseNoteText(bullet[1])}</span></div>;
+    }
+
+    const numbered = /^\d+\.\s+(.+)$/.exec(value);
+    if (numbered) {
+      return <div className="release-note-bullet numbered" key={index}><span aria-hidden="true">{value.match(/^\d+/)?.[0]}.</span><span>{formatReleaseNoteText(numbered[1])}</span></div>;
+    }
+
+    return <p key={index}>{formatReleaseNoteText(value)}</p>;
+  });
+}
+
 const STYLES: { id: StyleSetting; label: string; hint: string }[] = [
   { id: "carousel", label: "Carousel", hint: "One focused card with neighbours on either side" },
   { id: "depth", label: "Depth", hint: "Cards recede into the background" },
@@ -199,6 +237,24 @@ export function Settings() {
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");
   const [latestRelease, setLatestRelease] = useState<{ latestVersion: string; releaseUrl: string } | null>(null);
+  const [releaseNotes, setReleaseNotes] = useState<ReleaseNotes | null>(null);
+  const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
+  const [releaseNotesLoading, setReleaseNotesLoading] = useState(false);
+  const [releaseNotesError, setReleaseNotesError] = useState("");
+
+  const showLatestReleaseNotes = async () => {
+    setReleaseNotesOpen(true);
+    setReleaseNotesLoading(true);
+    setReleaseNotesError("");
+    try {
+      const result = await invoke<ReleaseNotes>("get_latest_release_notes");
+      setReleaseNotes(result);
+    } catch (error) {
+      setReleaseNotesError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setReleaseNotesLoading(false);
+    }
+  };
 
   const checkForUpdates = async (_knownVersion?: string) => {
     setUpdateState("checking");
@@ -241,6 +297,30 @@ export function Settings() {
     void getAutostart().then(setAuto).catch(() => undefined);
 
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void invoke<ReleaseNotes | null>("take_post_update_release_notes")
+      .then((result) => {
+        if (!active || !result) return;
+        setReleaseNotes(result);
+        setReleaseNotesOpen(true);
+        logFrontend("INFO", "Updates", "Showing release notes after a successful update", result.version);
+      })
+      .catch((error) => {
+        if (active) logFrontend("WARN", "Updates", "Could not load post-update release notes", String(error));
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!releaseNotesOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setReleaseNotesOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [releaseNotesOpen]);
 
   useEffect(() => {
     let disposed = false;
@@ -556,13 +636,13 @@ export function Settings() {
                 <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
+                <button className="btn" type="button" disabled={releaseNotesLoading} onClick={() => void showLatestReleaseNotes()}>
+                  {releaseNotesLoading ? "Loading notes…" : "Release notes"}
+                </button>
                 {updateState === "available" && latestRelease && (
-                  <>
-                    <button className="btn primary" type="button" onClick={() => { setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => setUpdateMessage(String(error))); }}>
-                      {"Install v" + latestRelease.latestVersion}
-                    </button>
-                    <button className="btn ghost" type="button" onClick={() => void openExternalUrl(latestRelease.releaseUrl)}>Release notes</button>
-                  </>
+                  <button className="btn primary" type="button" onClick={() => { setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => setUpdateMessage(String(error))); }}>
+                    {"Install v" + latestRelease.latestVersion}
+                  </button>
                 )}
               </div>
               {updateMessage && <p className={"about-update-status " + updateState} role="status">{updateMessage}</p>}
@@ -581,6 +661,42 @@ export function Settings() {
         </footer>
       </div>
       </main>
+
+      {releaseNotesOpen && (
+        <div
+          className="release-notes-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setReleaseNotesOpen(false);
+          }}
+        >
+          <section className="release-notes-dialog" role="dialog" aria-modal="true" aria-labelledby="release-notes-title">
+            <header className="release-notes-header">
+              <div>
+                <span className="release-notes-eyebrow">WALLFLIP · RELEASE NOTES</span>
+                <h2 id="release-notes-title">
+                  {releaseNotes ? `What’s new in v${releaseNotes.version}` : "What’s new"}
+                </h2>
+                <p>Changes and improvements in the latest release.</p>
+              </div>
+              <button className="release-notes-close" type="button" aria-label="Close release notes" onClick={() => setReleaseNotesOpen(false)}>×</button>
+            </header>
+
+            <div className="release-notes-content">
+              {releaseNotesLoading && <p className="release-note-loading">Loading the latest release notes…</p>}
+              {!releaseNotesLoading && releaseNotesError && <p className="release-note-error">{releaseNotesError}</p>}
+              {!releaseNotesLoading && !releaseNotesError && releaseNotes && renderReleaseNotes(releaseNotes.notes)}
+            </div>
+
+            <footer className="release-notes-footer">
+              {releaseNotes?.releaseUrl && (
+                <button className="btn ghost" type="button" onClick={() => void openExternalUrl(releaseNotes.releaseUrl)}>View on GitHub</button>
+              )}
+              <button className="btn primary" type="button" onClick={() => setReleaseNotesOpen(false)}>Done</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

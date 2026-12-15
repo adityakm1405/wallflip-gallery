@@ -989,6 +989,8 @@ fn main() {
             quit_app,
             updates::check_for_update,
             updates::install_update,
+            updates::take_post_update_release_notes,
+            updates::get_latest_release_notes,
         ])
         .on_window_event(|window, event| {
             // click-away closes the gallery
@@ -1039,6 +1041,8 @@ fn main() {
                 pool,
             });
 
+            let post_update_notes_pending = updates::has_pending_release_notes(&handle);
+
             log_event(&handle, "INFO", "Application", "WallFlip started", Some(format!("version={}, process_id={}", env!("CARGO_PKG_VERSION"), std::process::id())));
             updates::check_on_startup(handle.clone());
             if let Some(message) = warning.as_deref() {
@@ -1071,7 +1075,7 @@ fn main() {
             handle.state::<AppState>().pool.spawn(move || thumbs::prune(&cache_dir));
 
             // first run, broken config or a shortcut clash: open settings so the user can fix it
-            if cfg.folder.is_none() || warning.is_some() || shortcut_error.is_some() {
+            if cfg.folder.is_none() || warning.is_some() || shortcut_error.is_some() || post_update_notes_pending {
                 if let Some(e) = warning.or(shortcut_error) {
                     if let Some(tray) = handle.tray_by_id("tray") {
                         let _ = tray.set_tooltip(Some(format!("WallFlip — {e}")));
