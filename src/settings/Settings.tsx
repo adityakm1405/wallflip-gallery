@@ -11,7 +11,7 @@ import {
   saveConfig,
   setAutostart,
 } from "../lib/api";
-import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
+import type { Config, CycleMode, Fit, SettingsTheme, StyleSetting, TransitionName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
 
 import { DeveloperConsole } from "./DeveloperConsole";
@@ -95,6 +95,27 @@ const FITS: { id: Fit; label: string }[] = [
   { id: "tile", label: "Tile" },
   { id: "center", label: "Center" },
   { id: "span", label: "Span (all monitors)" },
+];
+
+const SETTINGS_THEMES: {
+  id: SettingsTheme;
+  label: string;
+  accent: string;
+  hover: string;
+  hint: string;
+}[] = [
+  { id: "light-blue", label: "Light Blue", accent: "#a8c7fa", hover: "#c3d8ff", hint: "Current WallFlip palette" },
+  { id: "purple", label: "Purple", accent: "#c6a0f6", hover: "#d9bcff", hint: "Soft violet highlights" },
+  { id: "orange", label: "Orange", accent: "#f0ad70", hover: "#ffc58f", hint: "Warm, energetic accents" },
+  { id: "red", label: "Red", accent: "#f28b82", hover: "#ffaaa3", hint: "Bold red highlights" },
+  { id: "green", label: "Green", accent: "#81c995", hover: "#a4dfb0", hint: "Calm green accents" },
+  { id: "pink", label: "Pink", accent: "#f2a7c6", hover: "#ffc1d9", hint: "Soft rose-pink accents" },
+  { id: "teal", label: "Teal", accent: "#80cbc4", hover: "#a4e5dd", hint: "Cool teal highlights" },
+  { id: "amber", label: "Amber", accent: "#e9c46a", hover: "#ffdf8a", hint: "Golden warm accents" },
+  { id: "indigo", label: "Indigo", accent: "#9fa8f8", hover: "#bcc3ff", hint: "Deep periwinkle accents" },
+  { id: "cyan", label: "Cyan", accent: "#80deea", hover: "#a8f0f7", hint: "Bright cyan highlights" },
+  { id: "rose", label: "Rose", accent: "#e9a0a8", hover: "#ffc1c7", hint: "Muted rose accents" },
+  { id: "emerald", label: "Emerald", accent: "#69c6a5", hover: "#93e0c1", hint: "Rich emerald accents" },
 ];
 
 const INTERVALS = [0, 1, 5, 15, 30, 60, 180, 720];
@@ -299,6 +320,7 @@ export function Settings() {
 
   }, []);
 
+
   useEffect(() => {
     let active = true;
     void invoke<ReleaseNotes | null>("take_post_update_release_notes")
@@ -400,7 +422,7 @@ export function Settings() {
   };
 
   return (
-    <div className="settings-shell">
+    <div className="settings-shell" data-theme={cfg.settings_theme}>
       <WindowChrome />
       <main className="settings-page">
 
@@ -413,6 +435,7 @@ export function Settings() {
         </div>
         <div className="sidebar-label">PREFERENCES</div>
         <nav className="sidebar-nav" aria-label="Settings sections">
+          <a className="sidebar-link" href="#theme"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.1a2.2 2.2 0 0 0 1.4-3.9 1.7 1.7 0 0 1 1.1-3h1.1A4.3 4.3 0 0 0 21 9.8C21 6 17 3 12 3Z" /><circle cx="7.8" cy="10" r="1" /><circle cx="11" cy="7.2" r="1" /><circle cx="15.4" cy="7.8" r="1" /><circle cx="17.2" cy="11.5" r="1" /></svg></span><span>Theme</span></a>
           <a className="sidebar-link" href="#library"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="14" height="14" rx="2" /><path d="M8 9h6M8 12h6M8 15h4" /><path d="M18 8h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9" /></svg></span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg></span><span>Gallery layout</span></a>
           <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg></span><span>Advanced</span></a>
@@ -435,6 +458,46 @@ export function Settings() {
         </header>
 
         <div className="settings-stack">
+          <section className="panel panel-wide theme-panel" id="theme">
+            <div className="panel-heading">
+              <div>
+                <h2>Theme</h2>
+                <p>Choose an accent palette for the Settings window and wallpaper gallery.</p>
+              </div>
+              <span className="theme-preview-status">Live preview</span>
+            </div>
+
+            <div className="theme-subheading">
+              <div><h3>Color palette</h3><p>The selected color is used for buttons, selection states, controls and highlights.</p></div>
+              <span className="theme-current-name">{SETTINGS_THEMES.find((theme) => theme.id === cfg.settings_theme)?.label ?? "Light Blue"}</span>
+            </div>
+            <div className="theme-option-grid">
+              {SETTINGS_THEMES.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  className={"theme-option" + (cfg.settings_theme === theme.id ? " on" : "")}
+                  data-theme-option={theme.id}
+                  aria-pressed={cfg.settings_theme === theme.id}
+                  onClick={() => set("settings_theme", theme.id)}
+                >
+                  <span className="theme-option-colors" aria-hidden="true">
+                    <i style={{ backgroundColor: theme.accent }} />
+                    <i style={{ backgroundColor: theme.hover }} />
+                    <i style={{ backgroundColor: theme.accent, opacity: .48 }} />
+                  </span>
+                  <span className="theme-option-copy">
+                    <strong>{theme.label}</strong>
+                    <small>{theme.hint}</small>
+                  </span>
+                  {cfg.settings_theme === theme.id && <span className="theme-option-check" aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+
+            <p className="theme-footnote">Changes preview immediately. Select Save changes to keep your palette.</p>
+          </section>
+
           <section className="panel" id="library">
             <div className="panel-heading">
               <div><h2>Wallpaper library</h2><p>Choose the folder that contains your wallpapers.</p></div>

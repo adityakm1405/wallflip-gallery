@@ -100,7 +100,7 @@
   inset: 0;
   z-index: 3;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 2px rgba(203, 166, 247, 0.95);
+  box-shadow: inset 0 0 0 2px var(--gallery-accent, #a8c7fa);
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -161,7 +161,7 @@
 .cell.active {
   opacity: 1;
   transform: scale(1.04);
-  outline: 2px solid rgba(203, 166, 247, 0.95);
+  outline: 2px solid var(--gallery-accent, #a8c7fa);
   outline-offset: 2px;
 }
 

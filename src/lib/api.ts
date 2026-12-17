@@ -10,8 +10,12 @@ export type TransitionName =
   | "zoom" | "zoomout" | "blur" | "blinds" | "tiles" | "flip" | "random";
 
 export type TransitionLayer = "desktop" | "top";
+export type SettingsTheme =
+  | "light-blue" | "purple" | "orange" | "red" | "green" | "pink"
+  | "teal" | "amber" | "indigo" | "cyan" | "rose" | "emerald";
 
 export interface Config {
+  settings_theme: SettingsTheme;
   folder: string | null;
   recursive: boolean;
   style: StyleSetting;

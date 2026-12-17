@@ -67,7 +67,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
 | **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
-| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, signed self-updates, and in-app release notes shown automatically after an update. |
+| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, 12 accent palettes that also color the selected wallpaper card border in the gallery, signed self-updates, and in-app release notes. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
 
@@ -130,6 +130,11 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive Preferences sidebar. The sidebar stays expanded in a maximized window and collapses to an icon rail in a restored window, expanding on hover. Contextual tooltips use WallFlip's custom floating style rather than native Windows/browser popups.
+
+The **Theme** section lets you choose a color palette for both Settings and the wallpaper gallery:
+
+- **Color palette:** choose from 12 accents, starting with **Light Blue**, which preserves WallFlip's original Settings appearance. Purple, Orange, Red, Green, Pink, Teal, Amber, Indigo, Cyan, Rose and Emerald are also available. The selected accent flows through primary buttons, selection states, controls and highlights.
+- Palette changes preview immediately and are stored with the rest of Settings when **Save changes** is selected.
 
 Its main sections cover:
 
