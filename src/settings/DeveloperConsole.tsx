@@ -91,6 +91,22 @@ export function DeveloperConsole() {
   const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const end = Math.min(filtered.length, Math.ceil((scrollTop + 360) / ROW_HEIGHT) + OVERSCAN);
   const visibleRows = filtered.slice(start, end);
+  const listNode = listRef.current;
+  const maxScroll = Math.max(0, (listNode?.scrollHeight ?? 0) - (listNode?.clientHeight ?? 0));
+  const scrollbarThumbHeight = listNode?.scrollHeight
+    ? Math.min(100, Math.max(8, (listNode.clientHeight / listNode.scrollHeight) * 100))
+    : 100;
+  const scrollbarThumbTop = maxScroll > 0
+    ? (scrollTop / maxScroll) * (100 - scrollbarThumbHeight)
+    : 0;
+
+  const moveConsoleScrollToPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const list = listRef.current;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!list || maxScroll <= 0 || bounds.height <= 0) return;
+    const progress = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    list.scrollTop = progress * maxScroll;
+  };
 
   useEffect(() => {
     if (followTail && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
@@ -251,31 +267,54 @@ export function DeveloperConsole() {
         </button>
       </div>
 
-      <div className="console-log-list" ref={listRef}
-        onScroll={(event) => {
-          const node = event.currentTarget;
-          setScrollTop(node.scrollTop);
-          setFollowTail(node.scrollHeight - node.scrollTop - node.clientHeight < 64);
-        }}
-        role="listbox" aria-label="Diagnostic log entries">
-        {filtered.length === 0 ? (
-          <div className="console-empty">{entries.length === 0 ? "No diagnostic events yet." : "No entries match the current filters."}</div>
-        ) : (
-          <div className="console-virtual-space" style={{ height: filtered.length * ROW_HEIGHT }}>
-            {visibleRows.map((entry, offset) => {
-              const index = start + offset;
-              return (
-                <button key={entry.id} type="button" role="option" aria-selected={entry.id === selected?.id}
-                  className={"console-log-row" + (entry.id === selected?.id ? " selected" : "")}
-                  style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
-                  onClick={() => setSelectedId(entry.id)}>
-                  <time>{timeLabel(entry.timestamp_ms)}</time>
-                  <span className={"console-level level-" + entry.level.toLowerCase()}>{entry.level}</span>
-                  <span className="console-category">{entry.category}</span>
-                  <span className="console-message">{entry.message}</span>
-                </button>
-              );
-            })}
+      <div className="console-log-frame">
+        <div className="console-log-list" ref={listRef}
+          onScroll={(event) => {
+            const node = event.currentTarget;
+            setScrollTop(node.scrollTop);
+            setFollowTail(node.scrollHeight - node.scrollTop - node.clientHeight < 64);
+          }}
+          role="listbox" aria-label="Diagnostic log entries" tabIndex={0}>
+          {filtered.length === 0 ? (
+            <div className="console-empty">{entries.length === 0 ? "No diagnostic events yet." : "No entries match the current filters."}</div>
+          ) : (
+            <div className="console-virtual-space" style={{ height: filtered.length * ROW_HEIGHT }}>
+              {visibleRows.map((entry, offset) => {
+                const index = start + offset;
+                return (
+                  <button key={entry.id} type="button" role="option" aria-selected={entry.id === selected?.id}
+                    className={"console-log-row" + (entry.id === selected?.id ? " selected" : "")}
+                    style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
+                    onClick={() => setSelectedId(entry.id)}>
+                    <time>{timeLabel(entry.timestamp_ms)}</time>
+                    <span className={"console-level level-" + entry.level.toLowerCase()}>{entry.level}</span>
+                    <span className="console-category">{entry.category}</span>
+                    <span className="console-message">{entry.message}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        {maxScroll > 0 && (
+          <div
+            className="console-scrollbar"
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              moveConsoleScrollToPointer(event);
+            }}
+            onPointerMove={(event) => {
+              if (event.buttons === 1) moveConsoleScrollToPointer(event);
+            }}
+          >
+            <span
+              className="console-scrollbar-thumb"
+              style={{
+                height: `${scrollbarThumbHeight}%`,
+                top: `${scrollbarThumbTop}%`,
+              }}
+            />
           </div>
         )}
       </div>

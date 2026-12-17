@@ -2863,29 +2863,51 @@ body,
   color: color-mix(in srgb, var(--accent-hover) 42%, #d7e4f5);
 }
 
-/* A 2px accent line keeps the Developer Console scrollbar subtle. */
+/* Hide the native WebView2 scrollbar (and its arrow buttons), then draw a true
+   2px palette-colored indicator that tracks scrolling and supports pointer drag. */
+.console-log-frame {
+  position: relative;
+  min-width: 0;
+}
 .settings-shell .console-log-list {
-  scrollbar-width: auto;
-  scrollbar-color: var(--accent) transparent;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
-.settings-shell .console-log-list::-webkit-scrollbar {
-  width: 2px;
-  height: 2px;
-}
-.settings-shell .console-log-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-.settings-shell .console-log-list::-webkit-scrollbar-thumb {
-  min-height: 24px;
-  border: 0;
-  border-radius: 0;
-  background: var(--accent);
-}
-.settings-shell .console-log-list::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-hover);
-}
+.settings-shell .console-log-list::-webkit-scrollbar,
+.settings-shell .console-log-list::-webkit-scrollbar-button,
 .settings-shell .console-log-list::-webkit-scrollbar-corner {
-  background: transparent;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.console-scrollbar {
+  position: absolute;
+  z-index: 3;
+  top: 9px;
+  right: 4px;
+  bottom: 9px;
+  width: 2px;
+  cursor: pointer;
+  touch-action: none;
+}
+.console-scrollbar::before {
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--accent-rgb), .15);
+  content: "";
+}
+.console-scrollbar-thumb {
+  position: absolute;
+  left: 0;
+  width: 2px;
+  min-height: 18px;
+  background: var(--accent);
+  box-shadow: 0 0 5px rgba(var(--accent-rgb), .22);
+  pointer-events: none;
+}
+.console-scrollbar:hover .console-scrollbar-thumb {
+  background: var(--accent-hover);
 }
 
 /* The About update message follows the selected palette in every status state. */
