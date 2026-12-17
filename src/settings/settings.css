@@ -2810,3 +2810,80 @@ body,
   .theme-option-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .theme-subheading { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Theme the Settings gallery-layout chooser with the active accent palette. */
+.settings-shell .style-card {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--outline));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-control));
+}
+.settings-shell .style-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 58%, #59616e);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-raised));
+}
+.settings-shell .style-card.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.settings-shell .style-preview {
+  border-color: color-mix(in srgb, var(--accent) 34%, #373e48);
+  background: color-mix(in srgb, var(--accent) 9%, #202630);
+}
+.settings-shell .style-preview i {
+  border-color: color-mix(in srgb, var(--accent) 58%, #667b9b);
+  background: color-mix(in srgb, var(--accent) 42%, #506783);
+}
+.settings-shell .preview-carousel i:nth-child(2),
+.settings-shell .preview-depth i:last-child,
+.settings-shell .preview-fan i:nth-child(2) {
+  border-color: color-mix(in srgb, var(--accent) 82%, #9cb8e2);
+  background: color-mix(in srgb, var(--accent) 68%, #718fb8);
+}
+.settings-shell .preview-random i:first-child,
+.settings-shell .preview-random i:nth-child(2),
+.settings-shell .preview-random i:last-child {
+  background: color-mix(in srgb, var(--accent) 54%, #506783);
+  border-color: color-mix(in srgb, var(--accent) 70%, #667b9b);
+}
+.settings-shell .preview-random i:first-child { opacity: .76; }
+.settings-shell .preview-random i:nth-child(2) { opacity: 1; }
+.settings-shell .preview-random i:last-child { opacity: .9; }
+
+/* The status message under the Developer Console controls follows the palette. */
+.settings-shell .console-notice {
+  border-color: color-mix(in srgb, var(--accent) 42%, #35485a);
+  background: color-mix(in srgb, var(--accent) 13%, #1d2834);
+  color: color-mix(in srgb, var(--accent-hover) 42%, #d7e4f5);
+}
+
+/* Keep the console log scrollbar thin, visible and palette-colored in WebView2
+   and Firefox instead of using the wide default Windows scrollbar. */
+.settings-shell .console-log-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+.settings-shell .console-log-list::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.settings-shell .console-log-list::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 1px;
+}
+.settings-shell .console-log-list::-webkit-scrollbar-thumb {
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 68%, transparent);
+  background-clip: padding-box;
+}
+.settings-shell .console-log-list::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover);
+  background-clip: padding-box;
+}
+.settings-shell .console-log-list::-webkit-scrollbar-corner {
+  background: transparent;
+}
