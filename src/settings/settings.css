@@ -2757,18 +2757,19 @@ body,
 
 /* Theme picker */
 .theme-panel { display:flex; flex-direction:column; gap:18px; }
-.theme-preview-status,
-.theme-current-name {
-  display:inline-flex; align-items:center; align-self:flex-start; padding:5px 9px;
-  border:1px solid var(--accent-border); border-radius:999px;
-  background:var(--accent-soft); color:var(--accent-hover);
-  font-size:10px; font-weight:700; white-space:nowrap;
-}
 .theme-preview-status {
-  border-color:var(--accent);
-  background:var(--accent-soft-strong);
-  color:var(--accent);
-  box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.12);
+  display:inline-flex;
+  align-items:center;
+  align-self:flex-start;
+  padding:5px 9px;
+  border:1px solid rgba(129,201,149,.52);
+  border-radius:999px;
+  background:rgba(129,201,149,.14);
+  color:#81c995;
+  box-shadow:inset 0 0 0 1px rgba(129,201,149,.12);
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
 }
 .theme-subheading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .theme-subheading h3 { margin:0; color:#edf0f3; font-size:14px; font-weight:650; }

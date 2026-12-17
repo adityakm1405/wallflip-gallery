@@ -469,7 +469,6 @@ export function Settings() {
 
             <div className="theme-subheading">
               <div><h3>Color palette</h3><p>The selected color is used for buttons, selection states, controls and highlights.</p></div>
-              <span className="theme-current-name">{SETTINGS_THEMES.find((theme) => theme.id === cfg.settings_theme)?.label ?? "Light Blue"}</span>
             </div>
             <div className="theme-option-grid">
               {SETTINGS_THEMES.map((theme) => (
