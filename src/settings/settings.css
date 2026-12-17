@@ -2842,15 +2842,19 @@ body,
   border-color: color-mix(in srgb, var(--accent) 82%, #9cb8e2);
   background: color-mix(in srgb, var(--accent) 68%, #718fb8);
 }
-.settings-shell .preview-random i:first-child,
-.settings-shell .preview-random i:nth-child(2),
-.settings-shell .preview-random i:last-child {
-  background: color-mix(in srgb, var(--accent) 54%, #506783);
-  border-color: color-mix(in srgb, var(--accent) 70%, #667b9b);
+/* Random keeps its original three distinct preview colors. */
+.settings-shell .preview-random i:first-child {
+  background: #5e9b9d;
+  border-color: #667b9b;
 }
-.settings-shell .preview-random i:first-child { opacity: .76; }
-.settings-shell .preview-random i:nth-child(2) { opacity: 1; }
-.settings-shell .preview-random i:last-child { opacity: .9; }
+.settings-shell .preview-random i:nth-child(2) {
+  background: #7887b6;
+  border-color: #667b9b;
+}
+.settings-shell .preview-random i:last-child {
+  background: #b28b70;
+  border-color: #667b9b;
+}
 
 /* The status message under the Developer Console controls follows the palette. */
 .settings-shell .console-notice {
@@ -2859,31 +2863,37 @@ body,
   color: color-mix(in srgb, var(--accent-hover) 42%, #d7e4f5);
 }
 
-/* Keep the console log scrollbar thin, visible and palette-colored in WebView2
-   and Firefox instead of using the wide default Windows scrollbar. */
+/* A 2px accent line keeps the Developer Console scrollbar subtle. */
 .settings-shell .console-log-list {
-  scrollbar-width: thin;
+  scrollbar-width: auto;
   scrollbar-color: var(--accent) transparent;
 }
 .settings-shell .console-log-list::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 2px;
+  height: 2px;
 }
 .settings-shell .console-log-list::-webkit-scrollbar-track {
   background: transparent;
-  margin: 4px 1px;
 }
 .settings-shell .console-log-list::-webkit-scrollbar-thumb {
-  min-height: 30px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 68%, transparent);
-  background-clip: padding-box;
+  min-height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
 }
 .settings-shell .console-log-list::-webkit-scrollbar-thumb:hover {
   background: var(--accent-hover);
-  background-clip: padding-box;
 }
 .settings-shell .console-log-list::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* The About update message follows the selected palette in every status state. */
+.settings-shell .about-update-status,
+.settings-shell .about-update-status.available,
+.settings-shell .about-update-status.current,
+.settings-shell .about-update-status.error {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
