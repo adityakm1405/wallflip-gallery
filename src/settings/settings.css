@@ -1338,8 +1338,6 @@ input:focus-visible {
 .console-action-buttons { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:6px; }
 .console-action-buttons .btn { min-height:34px; padding:6px 10px; font-size:11px; }
 .console-log-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:11px; }
-.console-follow { border:0; background:transparent; color:#9ba8b8; font:inherit; cursor:pointer; }
-.console-follow.on { color:#9bd6ac; }
 .console-log-list { height:360px; min-height:260px; overflow:auto; border:1px solid #303640; border-radius:10px; background:#111419; scrollbar-color:#434c58 #171a1f; scrollbar-width:thin; }
 .console-virtual-space { position:relative; width:100%; }
 .console-log-row { position:absolute; top:0; left:0; display:grid; width:100%; height:58px; grid-template-columns:74px 54px 78px minmax(0,1fr); align-items:center; gap:7px; padding:0 10px; overflow:hidden; border:0; border-bottom:1px solid #232932; background:transparent; color:#d7dce3; text-align:left; cursor:pointer; }
@@ -1362,7 +1360,6 @@ input:focus-visible {
 .console-detail pre { max-height:170px; margin:8px 0 0; overflow:auto; color:#aeb8c6; font:10px/1.5 "Cascadia Code",Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
 .console-footer { display:flex; min-width:0; justify-content:space-between; gap:12px; color:#778291; font-size:10px; }
 .console-footer span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.console-notice { padding:8px 10px; border:1px solid #35485a; border-radius:8px; background:#1d2834; color:#b9d0ec; font-size:11px; }
 @media (max-width:680px) {
   .console-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .console-toolbar { grid-template-columns:minmax(0,1fr) minmax(110px,.7fr); }
@@ -2767,6 +2764,12 @@ body,
   background:var(--accent-soft); color:var(--accent-hover);
   font-size:10px; font-weight:700; white-space:nowrap;
 }
+.theme-preview-status {
+  border-color:var(--accent);
+  background:var(--accent-soft-strong);
+  color:var(--accent);
+  box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.12);
+}
 .theme-subheading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .theme-subheading h3 { margin:0; color:#edf0f3; font-size:14px; font-weight:650; }
 .theme-subheading p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
@@ -2913,12 +2916,24 @@ body,
   background: var(--accent-hover);
 }
 
-/* The About update message follows the selected palette in every status state. */
-.settings-shell .about-update-status,
-.settings-shell .about-update-status.available,
-.settings-shell .about-update-status.current,
+/* Update status colors: green when current, active palette when available, red on error. */
+.settings-shell .about-update-status {
+  border-color:var(--outline-soft);
+  background:#191c21;
+  color:var(--muted);
+}
+.settings-shell .about-update-status.available {
+  border-color:var(--accent-border);
+  background:var(--accent-soft);
+  color:var(--accent-hover);
+}
+.settings-shell .about-update-status.current {
+  border-color:#354a42;
+  background:#202b27;
+  color:#c2d8cb;
+}
 .settings-shell .about-update-status.error {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-hover);
+  border-color:#6b3d46;
+  background:#3a242a;
+  color:#ffc0c8;
 }

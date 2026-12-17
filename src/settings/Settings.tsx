@@ -704,7 +704,7 @@ export function Settings() {
                   {releaseNotesLoading ? "Loading notes…" : "Release notes"}
                 </button>
                 {updateState === "available" && latestRelease && (
-                  <button className="btn primary" type="button" onClick={() => { setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => setUpdateMessage(String(error))); }}>
+                  <button className="btn primary" type="button" onClick={() => { setUpdateState("checking"); setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => { setUpdateState("error"); setUpdateMessage(error instanceof Error ? error.message : String(error)); }); }}>
                     {"Install v" + latestRelease.latestVersion}
                   </button>
                 )}

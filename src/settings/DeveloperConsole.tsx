@@ -39,7 +39,6 @@ export function DeveloperConsole() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [deepEnabled, setDeepEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +64,7 @@ export function DeveloperConsole() {
         setSelectedId((current) => current ?? (value.entries.length ? value.entries[value.entries.length - 1].id : null));
       })
       .catch((error) => {
-        if (active) setNotice("Could not load diagnostic history: " + String(error));
+        if (active) console.error("WallFlip: could not load diagnostic history", error);
       });
 
     return () => {
@@ -124,7 +123,7 @@ export function DeveloperConsole() {
       setDeepEnabled(value.deep_enabled);
       setEntries(value.entries);
     } catch (error) {
-      setNotice("Refresh failed: " + String(error));
+      console.error("WallFlip: refresh diagnostic entries failed", error);
     }
   };
 
@@ -132,10 +131,9 @@ export function DeveloperConsole() {
     setDeepEnabled(enabled);
     try {
       await setDeepDiagnostics(enabled);
-      setNotice(enabled ? "Deep tracing enabled for this session." : "Deep tracing disabled.");
     } catch (error) {
       setDeepEnabled(!enabled);
-      setNotice("Could not change trace level: " + String(error));
+      console.error("WallFlip: could not change diagnostic tracing level", error);
     }
   };
 
@@ -144,9 +142,8 @@ export function DeveloperConsole() {
     try {
       const content = await exportDiagnosticLogs();
       await navigator.clipboard.writeText(content);
-      setNotice("Current session logs copied.");
     } catch (error) {
-      setNotice("Could not copy logs: " + String(error));
+      console.error("WallFlip: could not copy diagnostic logs", error);
     } finally {
       setBusy(false);
     }
@@ -165,9 +162,8 @@ export function DeveloperConsole() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setNotice("Diagnostic export created.");
     } catch (error) {
-      setNotice("Could not export logs: " + String(error));
+      console.error("WallFlip: could not export diagnostic logs", error);
     } finally {
       setBusy(false);
     }
@@ -177,7 +173,7 @@ export function DeveloperConsole() {
     try {
       await openLogDirectory();
     } catch (error) {
-      setNotice("Could not open log folder: " + String(error));
+      console.error("WallFlip: could not open diagnostic log folder", error);
     }
   };
 
@@ -191,9 +187,8 @@ export function DeveloperConsole() {
         ? { ...current, entries: [], dropped_file_entries: 0 }
         : current);
       setScrollTop(0);
-      setNotice("Console cleared. Stored log files were kept.");
     } catch (error) {
-      setNotice("Could not clear the console: " + String(error));
+      console.error("WallFlip: could not clear diagnostic console", error);
     } finally {
       setBusy(false);
     }
@@ -204,9 +199,8 @@ export function DeveloperConsole() {
     try {
       await deleteDiagnosticLogFiles();
       setDeleteConfirmOpen(false);
-      setNotice("Stored diagnostic log files and archives were deleted. The current console view was kept.");
     } catch (error) {
-      setNotice("Could not delete stored logs: " + String(error));
+      console.error("WallFlip: could not delete stored diagnostic log files", error);
     } finally {
       setBusy(false);
     }
@@ -262,9 +256,6 @@ export function DeveloperConsole() {
 
       <div className="console-log-meta">
         <span>{filtered.length.toLocaleString()} matching entries · latest {entries.length.toLocaleString()} retained in memory</span>
-        <button type="button" className={"console-follow" + (followTail ? " on" : "")} onClick={() => setFollowTail((value) => !value)}>
-          {followTail ? "Following latest" : "Follow latest"}
-        </button>
       </div>
 
       <div className="console-log-frame">
@@ -339,7 +330,6 @@ export function DeveloperConsole() {
           </Tooltip>
         </div>
       </div>
-      {notice && <div className="console-notice" role="status">{notice}</div>}
 
       {deleteConfirmOpen && (
         <div className="settings-confirm-backdrop" role="presentation" onMouseDown={(event) => {
