@@ -2885,21 +2885,24 @@ body,
   position: absolute;
   z-index: 3;
   top: 9px;
-  right: 4px;
+  right: 0;
   bottom: 9px;
-  width: 2px;
-  cursor: pointer;
+  width: 12px;
+  cursor: ns-resize;
   touch-action: none;
 }
 .console-scrollbar::before {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
   background: rgba(var(--accent-rgb), .15);
   content: "";
 }
 .console-scrollbar-thumb {
   position: absolute;
-  left: 0;
+  left: 5px;
   width: 2px;
   min-height: 18px;
   background: var(--accent);

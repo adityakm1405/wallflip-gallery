@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Tooltip } from "./Tooltip";
 import {
@@ -100,7 +100,7 @@ export function DeveloperConsole() {
     ? (scrollTop / maxScroll) * (100 - scrollbarThumbHeight)
     : 0;
 
-  const moveConsoleScrollToPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveConsoleScrollToPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
     const list = listRef.current;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (!list || maxScroll <= 0 || bounds.height <= 0) return;
