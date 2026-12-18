@@ -406,39 +406,12 @@ body {
   height: 0;
 }
 
-.settings-header {
-  display: flex;
-  min-height: 126px;
-  align-items: center;
-  padding: 16px 2px 28px;
-}
-
-.settings-title-copy {
-  min-width: 0;
-}
-
 .eyebrow {
   margin-bottom: 7px;
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.1px;
-}
-
-.settings-header h1 {
-  margin: 0;
-  color: #f3f4f6;
-  font-size: 34px;
-  line-height: 1.15;
-  font-weight: 650;
-  letter-spacing: -.8px;
-}
-
-.settings-header p {
-  margin: 9px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
 }
 
 .settings-stack {
@@ -1175,10 +1148,6 @@ input:focus-visible {
     font-size: 13px;
   }
 
-  .settings-header {
-    min-height: 110px;
-    padding: 8px 2px 22px;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1214,15 +1183,6 @@ input:focus-visible {
 
   .style-preview {
     height: 70px;
-  }
-
-  .settings-header {
-    min-height: auto;
-    padding: 8px 2px 18px;
-  }
-
-  .settings-header h1 {
-    font-size: 30px;
   }
 
   .folder-row {
