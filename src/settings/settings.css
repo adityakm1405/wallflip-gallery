@@ -1333,8 +1333,8 @@ input:focus-visible {
 }
 
 
-/* Settings polish: smooth section navigation and keep the action bar in view. */
-.settings-scroll { scroll-behavior: smooth; scroll-padding-top: 18px; }
+/* Settings section navigation and action-bar layout. */
+.settings-scroll { scroll-behavior: auto; scroll-padding-top: 18px; }
 .settings-stack > section[id],
 .settings-stack > .settings-columns > section[id] { scroll-margin-top: 18px; }
 .advanced-setting-option.disabled { cursor: not-allowed; opacity: .48; }
@@ -1391,7 +1391,7 @@ body,
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding-bottom: 112px;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 
@@ -1523,7 +1523,7 @@ body,
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding: 0 0 112px;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 
@@ -2020,7 +2020,7 @@ body,
   padding: 0 0 112px;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 

@@ -512,7 +512,6 @@ export function Settings() {
               ))}
             </div>
 
-            <p className="theme-footnote">Changes preview immediately. Select Save changes to keep your palette.</p>
           </section>
 
           <section className="panel" id="library">
