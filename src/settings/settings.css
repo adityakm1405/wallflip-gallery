@@ -2973,11 +2973,11 @@ body,
   justify-content:center;
   gap:10px;
   padding:9px 10px;
-  border:1px solid color-mix(in srgb, var(--accent) 58%, rgba(255,255,255,.22));
-  border-radius:16px;
-  background:color-mix(in srgb, var(--surface) 58%, transparent);
-  -webkit-backdrop-filter:blur(28px) saturate(175%);
-  backdrop-filter:blur(28px) saturate(175%);
+  border:1px solid color-mix(in srgb, var(--accent) 62%, rgba(255,255,255,.3));
+  border-radius:18px;
+  background:rgba(24,29,39,.26);
+  -webkit-backdrop-filter:blur(54px) saturate(220%) brightness(1.12);
+  backdrop-filter:blur(54px) saturate(220%) brightness(1.12);
   box-shadow:
     0 16px 42px rgba(0,0,0,.32),
     0 4px 12px rgba(0,0,0,.18),
@@ -3017,12 +3017,12 @@ body,
   flex:0 0 25px;
   place-items:center;
   padding:0;
-  border:1px solid color-mix(in srgb, var(--accent) 58%, rgba(255,255,255,.2));
+  border:1px solid color-mix(in srgb, var(--accent) 62%, rgba(255,255,255,.28));
   border-bottom:0;
-  border-radius:11px 11px 0 0;
-  background:color-mix(in srgb, var(--surface) 58%, transparent);
-  -webkit-backdrop-filter:blur(25px) saturate(170%);
-  backdrop-filter:blur(25px) saturate(170%);
+  border-radius:12px 12px 0 0;
+  background:rgba(24,29,39,.24);
+  -webkit-backdrop-filter:blur(48px) saturate(215%) brightness(1.1);
+  backdrop-filter:blur(48px) saturate(215%) brightness(1.1);
   color:var(--accent);
   box-shadow:0 -6px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.12);
   cursor:pointer;
@@ -3177,5 +3177,42 @@ body,
 @media (prefers-reduced-motion:reduce) {
   .settings-main.is-maximized > .settings-footer .settings-footer-capsule {
     transition:none !important;
+  }
+}
+
+/* Extra frosted depth for the floating action capsule and its bottom handle. */
+.settings-footer-capsule,
+.settings-footer-toggle {
+  isolation:isolate;
+  overflow:hidden;
+}
+.settings-footer-capsule::before {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  border-radius:inherit;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.20),transparent 44%),
+    linear-gradient(315deg,rgba(var(--accent-rgb),.13),transparent 62%);
+  content:"";
+  pointer-events:none;
+}
+.settings-footer-capsule {
+  position:relative;
+  box-shadow:
+    0 18px 48px rgba(0,0,0,.38),
+    0 5px 15px rgba(0,0,0,.2),
+    inset 0 1px 0 rgba(255,255,255,.23),
+    inset 0 0 0 1px rgba(255,255,255,.055);
+}
+.settings-footer-toggle {
+  box-shadow:
+    0 -8px 26px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.19);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .settings-footer-capsule,
+  .settings-footer-toggle {
+    background:rgba(25,30,41,.94);
   }
 }

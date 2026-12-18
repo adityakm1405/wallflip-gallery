@@ -478,13 +478,6 @@ export function Settings() {
         <div className="settings-scroll">
       
           <div className="settings-content">
-        <header className="settings-header">
-          <div className="settings-title-copy">
-            <h1>Settings</h1>
-            <p>Manage your wallpaper folder, gallery layout and rotation.</p>
-          </div>
-        </header>
-
         <div className="settings-stack">
           <section className="panel panel-wide theme-panel" id="theme">
             <div className="panel-heading">
