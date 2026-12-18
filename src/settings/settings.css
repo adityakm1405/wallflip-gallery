@@ -2938,3 +2938,150 @@ body,
   background:#3a242a;
   color:#ffc0c8;
 }
+
+
+/* Compact floating action capsule. The handle stays attached to the Settings
+   window's bottom edge; the buttons slide upward only when the handle is opened. */
+.settings-main > .settings-footer {
+  position:absolute !important;
+  z-index:120 !important;
+  top:auto !important;
+  right:0 !important;
+  bottom:0 !important;
+  left:calc(var(--settings-rail-width, 56px) + var(--settings-rail-gap, 14px)) !important;
+  display:flex !important;
+  min-width:0;
+  min-height:0 !important;
+  flex:0 0 auto !important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  pointer-events:none;
+}
+.settings-footer-capsule {
+  display:flex;
+  width:max-content;
+  max-width:calc(100% - 24px);
+  min-width:0;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid var(--accent-border);
+  border-radius:16px;
+  background:color-mix(in srgb, var(--surface) 92%, #0b0e13);
+  box-shadow:
+    0 12px 34px rgba(0,0,0,.34),
+    0 3px 10px rgba(0,0,0,.2),
+    inset 0 1px rgba(255,255,255,.055);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px) scale(.96);
+  transform-origin:bottom center;
+  transition:
+    opacity .18s ease,
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    visibility .18s ease;
+  pointer-events:none;
+}
+.settings-footer.is-expanded .settings-footer-capsule {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.settings-footer-capsule .btn {
+  min-height:38px;
+  padding:8px 14px;
+  border-radius:10px;
+  white-space:nowrap;
+}
+.settings-footer-capsule .status {
+  flex:0 1 auto;
+  max-width:180px;
+  text-align:center;
+}
+.settings-footer-toggle {
+  display:grid;
+  width:54px;
+  height:25px;
+  flex:0 0 25px;
+  place-items:center;
+  padding:0;
+  border:1px solid var(--accent-border);
+  border-bottom:0;
+  border-radius:11px 11px 0 0;
+  background:color-mix(in srgb, var(--surface) 94%, #0b0e13);
+  color:var(--accent);
+  box-shadow:0 -5px 18px rgba(0,0,0,.2);
+  cursor:pointer;
+  pointer-events:auto;
+  transition:
+    height .16s ease,
+    background .16s ease,
+    color .16s ease,
+    box-shadow .16s ease;
+}
+.settings-footer-toggle:hover {
+  height:29px;
+  background:var(--accent-soft-strong);
+  color:var(--accent-hover);
+  box-shadow:0 -7px 22px rgba(0,0,0,.25);
+}
+.settings-footer-toggle:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-3px;
+}
+.settings-footer-toggle svg {
+  display:block;
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform .18s ease;
+}
+.settings-footer.is-expanded .settings-footer-toggle svg {
+  transform:rotate(0deg);
+}
+.settings-footer:not(.is-expanded) .settings-footer-toggle svg {
+  transform:translateY(-1px);
+}
+@media (max-width:980px) {
+  .settings-main > .settings-footer {
+    left:62px !important;
+  }
+  .settings-footer-capsule {
+    max-width:calc(100% - 14px);
+    gap:7px;
+    padding:8px;
+  }
+  .settings-footer-capsule .btn {
+    padding:8px 11px;
+    font-size:12px;
+  }
+}
+@media (max-width:560px) {
+  .settings-footer-capsule {
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .settings-footer-capsule .status {
+    display:none;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-footer-capsule,
+  .settings-footer-toggle,
+  .settings-footer-toggle svg {
+    transition:none !important;
+  }
+}

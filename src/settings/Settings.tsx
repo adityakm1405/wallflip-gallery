@@ -254,6 +254,7 @@ export function Settings() {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [footerExpanded, setFooterExpanded] = useState(false);
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");
@@ -715,11 +716,29 @@ export function Settings() {
           </div>
         </div>
 
-        <footer className="settings-footer">
-          <button className="btn ghost danger" type="button" onClick={() => void quitApp()}>Quit WallFlip</button>
-          <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">{status?.text}</span>
-          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save changes"}
+        <footer className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
+          <div className="settings-footer-capsule" aria-hidden={!footerExpanded}>
+            <button className="btn ghost danger" type="button" tabIndex={footerExpanded ? 0 : -1} onClick={() => void quitApp()}>
+              Quit WallFlip
+            </button>
+            <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">
+              {status?.text}
+            </span>
+            <button className="btn primary" type="button" tabIndex={footerExpanded ? 0 : -1} disabled={!dirty || busy} onClick={() => void save()}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+          <button
+            className="settings-footer-toggle"
+            type="button"
+            aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
+            aria-expanded={footerExpanded}
+            title={footerExpanded ? "Hide actions" : "Show Quit and Save changes"}
+            onClick={() => setFooterExpanded((expanded) => !expanded)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={footerExpanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
+            </svg>
           </button>
         </footer>
       </div>
