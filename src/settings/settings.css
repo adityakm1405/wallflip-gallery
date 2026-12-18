@@ -3162,3 +3162,22 @@ body,
   padding:2px 8px !important;
   gap:9px !important;
 }
+
+
+/* Match the collapsed icon rail to the compact vertical rhythm of its
+   expanded Preferences panel, without changing icon dimensions. */
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
+  padding:10px 7px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-brand {
+  padding:0 0 10px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-nav {
+  gap:3px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link {
+  box-sizing:border-box !important;
+  height:42px !important;
+  min-height:42px !important;
+  padding:2px 3px !important;
+}
