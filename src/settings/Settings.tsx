@@ -729,7 +729,7 @@ export function Settings() {
             <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">
               {status?.text}
             </span>
-            <button className="btn primary" type="button" tabIndex={footerExpanded ? 0 : -1} disabled={!dirty || busy} onClick={() => void save()}>
+            <button className="btn primary" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} disabled={!dirty || busy} onClick={() => void save()}>
               {busy ? "Saving…" : "Save changes"}
             </button>
           </div>
