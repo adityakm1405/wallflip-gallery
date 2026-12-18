@@ -3135,3 +3135,30 @@ body,
   }
 }
 
+
+/* Compact the expanded Preferences sidebar only in restored (non-maximized)
+   windows. Keep the icon sizes and navigation labels intact while reducing
+   the vertical gaps around the logo and between each preference row. */
+.settings-main:not(.is-maximized) > .settings-sidebar:hover,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
+  padding:10px 12px 12px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-brand,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-brand {
+  padding:0 4px 10px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-label,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-label {
+  margin:12px 8px 6px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-nav,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-nav {
+  gap:3px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-link,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-link {
+  height:42px !important;
+  min-height:42px !important;
+  padding:2px 8px !important;
+  gap:9px !important;
+}
