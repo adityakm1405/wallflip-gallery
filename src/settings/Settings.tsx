@@ -717,8 +717,8 @@ export function Settings() {
         </div>
 
         <footer className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
-          <div className="settings-footer-capsule" aria-hidden={!footerExpanded}>
-            <button className="btn ghost danger" type="button" tabIndex={footerExpanded ? 0 : -1} onClick={() => void quitApp()}>
+          <div className="settings-footer-capsule" aria-hidden={!footerExpanded && !isMaximized}>
+            <button className="btn ghost danger" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
               Quit WallFlip
             </button>
             <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">
@@ -728,18 +728,20 @@ export function Settings() {
               {busy ? "Saving…" : "Save changes"}
             </button>
           </div>
-          <button
-            className="settings-footer-toggle"
-            type="button"
-            aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
-            aria-expanded={footerExpanded}
-            title={footerExpanded ? "Hide actions" : "Show Quit and Save changes"}
-            onClick={() => setFooterExpanded((expanded) => !expanded)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={footerExpanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
-            </svg>
-          </button>
+          {!isMaximized && (
+            <button
+              className="settings-footer-toggle"
+              type="button"
+              aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
+              aria-expanded={footerExpanded}
+              title={footerExpanded ? "Hide actions" : "Show Quit and Save changes"}
+              onClick={() => setFooterExpanded((expanded) => !expanded)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={footerExpanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
+              </svg>
+            </button>
+          )}
         </footer>
       </div>
       </main>
