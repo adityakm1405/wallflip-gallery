@@ -255,10 +255,32 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
   const [footerExpanded, setFooterExpanded] = useState(false);
+  const footerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isMaximized) setFooterExpanded(false);
   }, [isMaximized]);
+
+  useEffect(() => {
+    if (!footerExpanded || isMaximized) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && footerRef.current && !footerRef.current.contains(target)) {
+        setFooterExpanded(false);
+      }
+    };
+    const handleOutsideKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFooterExpanded(false);
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("keydown", handleOutsideKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+      document.removeEventListener("keydown", handleOutsideKeyDown);
+    };
+  }, [footerExpanded, isMaximized]);
 
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
@@ -721,7 +743,7 @@ export function Settings() {
           </div>
         </div>
 
-        <footer className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
+        <footer ref={footerRef} className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
           <div className="settings-footer-capsule" aria-hidden={!footerExpanded && !isMaximized}>
             <button className="btn ghost danger" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
               Quit WallFlip
