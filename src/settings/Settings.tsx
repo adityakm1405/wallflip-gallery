@@ -255,6 +255,11 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
   const [footerExpanded, setFooterExpanded] = useState(false);
+
+  useEffect(() => {
+    if (isMaximized) setFooterExpanded(false);
+  }, [isMaximized]);
+
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");

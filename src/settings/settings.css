@@ -3119,11 +3119,11 @@ body,
   flex-direction:column;
   align-items:stretch;
   gap:8px;
-  padding:10px;
-  border:1px solid var(--accent-border);
-  border-radius:13px;
-  background:var(--surface);
-  box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04);
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
   opacity:1;
   visibility:visible;
   transform:none;
@@ -3135,9 +3135,7 @@ body,
   justify-content:center;
 }
 .settings-main.is-maximized > .settings-footer .settings-footer-capsule .status {
-  max-width:100%;
-  text-align:center;
-  white-space:normal;
+  display:none;
 }
 .settings-main.is-maximized > .settings-footer .settings-footer-toggle {
   display:none !important;
