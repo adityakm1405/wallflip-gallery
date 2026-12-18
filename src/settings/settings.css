@@ -3136,48 +3136,46 @@ body,
 }
 
 
-/* Compact the expanded Preferences sidebar only in restored (non-maximized)
-   windows. Keep the icon sizes and navigation labels intact while reducing
-   the vertical gaps around the logo and between each preference row. */
+/* Restored-window sidebar spacing: compact, but with enough vertical breathing
+   room for the Preferences rail to feel balanced in both collapsed and expanded states. */
 .settings-main:not(.is-maximized) > .settings-sidebar:hover,
 .settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
-  padding:10px 12px 12px !important;
+  padding:12px 12px 14px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-brand,
 .settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-brand {
-  padding:0 4px 10px !important;
+  padding:0 4px 14px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-label,
 .settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-label {
-  margin:12px 8px 6px !important;
+  margin:16px 8px 8px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-nav,
 .settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-nav {
-  gap:3px !important;
+  gap:5px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-link,
 .settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-link {
-  height:42px !important;
-  min-height:42px !important;
-  padding:2px 8px !important;
+  height:46px !important;
+  min-height:46px !important;
+  padding:3px 8px !important;
   gap:9px !important;
 }
 
-
-/* Match the collapsed icon rail to the compact vertical rhythm of its
-   expanded Preferences panel, without changing icon dimensions. */
+/* Keep the collapsed rail compact, but give its icons the same comfortable
+   vertical rhythm as the expanded Preferences options. */
 .settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
-  padding:10px 7px !important;
+  padding:12px 7px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-brand {
-  padding:0 0 10px !important;
+  padding:0 0 14px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-nav {
-  gap:3px !important;
+  gap:5px !important;
 }
 .settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link {
   box-sizing:border-box !important;
-  height:42px !important;
-  min-height:42px !important;
+  height:46px !important;
+  min-height:46px !important;
   padding:2px 3px !important;
 }
