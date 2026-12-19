@@ -3501,3 +3501,24 @@ body,
   white-space:nowrap !important;
   transform:none !important;
 }
+
+/* Clear, Quit and Delete logs use the same filled charcoal button treatment
+   as the rest of Settings; action meaning stays in the nearby section icon. */
+.btn.action-neutral {
+  border:1px solid #454c56;
+  background:#2a3038;
+  color:#ffffff;
+}
+.btn.action-neutral:hover:not(:disabled) {
+  border-color:#65758c;
+  background:#343c47;
+  color:#ffffff;
+}
+.btn.action-neutral:active:not(:disabled) {
+  background:#252b33;
+  color:#ffffff;
+}
+.btn.action-neutral:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
