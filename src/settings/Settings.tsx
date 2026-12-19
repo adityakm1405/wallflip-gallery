@@ -446,7 +446,7 @@ export function Settings() {
   };
 
   return (
-    <div className="settings-shell" data-theme={cfg.settings_theme}>
+    <div className="settings-shell" data-theme={cfg.settings_theme} onContextMenuCapture={(event) => event.preventDefault()}>
       <WindowChrome />
       <main className="settings-page">
 
@@ -751,7 +751,6 @@ export function Settings() {
               type="button"
               aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
               aria-expanded={footerExpanded}
-              title={footerExpanded ? "Hide actions" : "Show Quit and Save changes"}
               onClick={() => setFooterExpanded((expanded) => !expanded)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
