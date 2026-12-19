@@ -17,7 +17,6 @@ import { logFrontend } from "../lib/diagnostics";
 import { DeveloperConsole } from "./DeveloperConsole";
 import { Tooltip } from "./Tooltip";
 import { recordHotkey } from "./hotkey";
-import { WallFlipIcon } from "../components/WallFlipIcon";
 
 type ReleaseNotes = { version: string; notes: string; releaseUrl: string };
 
@@ -138,7 +137,12 @@ function WindowChrome() {
         onDoubleClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
       >
         <div className="window-titlebar-brand" data-tauri-drag-region>
-          <WallFlipIcon className="window-titlebar-mark" dragRegion />
+          <span className="window-titlebar-mark" data-tauri-drag-region aria-hidden="true">
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+            <i data-tauri-drag-region />
+          </span>
           <span className="window-title" data-tauri-drag-region>WallFlip</span>
           <span className="window-title-separator" data-tauri-drag-region>·</span>
           <span className="window-title-context" data-tauri-drag-region>Settings</span>
@@ -454,7 +458,7 @@ export function Settings() {
       <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
         <aside className="settings-sidebar">
         <div className="sidebar-brand">
-          <WallFlipIcon className="brand-icon" />
+          <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
         </div>
         <div className="sidebar-label">PREFERENCES</div>
@@ -669,7 +673,7 @@ export function Settings() {
 
             <div className="about-overview">
               <div className="about-identity">
-                <WallFlipIcon className="brand-icon" />
+                <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
                 <div>
                   <strong>WallFlip</strong>
                   <small>Desktop wallpaper gallery</small>
