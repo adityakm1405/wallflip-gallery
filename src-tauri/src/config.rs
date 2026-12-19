@@ -270,7 +270,7 @@ mod tests {
     #[test]
     fn json_shape_matches_the_typescript_side() {
         let v = serde_json::to_value(Config::default()).unwrap();
-        assert_eq!(v["settings_theme"], "light-blue");
+        assert_eq!(v["settings_theme"], "indigo");
         assert_eq!(v["style"], "carousel");
         assert_eq!(v["mode"], "norepeat");
         assert_eq!(v["fit"], "fill");
