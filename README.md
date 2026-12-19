@@ -3,7 +3,6 @@
 <div align="center">
   <img src="src-tauri/icons/icon.png" width="76" alt="WallFlip app icon" />
   <h1>WallFlip Gallery</h1>
-  <p><strong>Your wallpaper collection, in motion.</strong></p>
   <p>A lightweight Windows 11 wallpaper switcher with a full-screen animated gallery, expressive layouts and seamless desktop transitions.</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/github/v/release/adityakm1405/wallflip-gallery?style=for-the-badge&label=LATEST%20RELEASE" alt="Latest release" /></a>
