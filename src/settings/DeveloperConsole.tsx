@@ -248,7 +248,7 @@ export function DeveloperConsole() {
             <button className="btn ghost" type="button" disabled={busy} onClick={() => void refreshSnapshot()}>Refresh</button>
           </Tooltip>
           <Tooltip content="Clear the visible console only. Stored log files are kept.">
-            <button className="btn action-neutral" type="button" disabled={busy} onClick={() => void clearLogs()}>Clear</button>
+            <button className="btn ghost action-danger" type="button" disabled={busy} onClick={() => void clearLogs()}>Clear</button>
           </Tooltip>
         </div>
       </div>
@@ -325,7 +325,7 @@ export function DeveloperConsole() {
             <button className="btn ghost" type="button" onClick={() => void openLogFolder()}>Open folder</button>
           </Tooltip>
           <Tooltip content="Permanently delete the stored log file and its rotated archives.">
-            <button className="btn action-neutral" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)}>Delete logs</button>
+            <button className="btn ghost action-danger" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(true)}>Delete logs</button>
           </Tooltip>
         </div>
       </div>
@@ -342,7 +342,7 @@ export function DeveloperConsole() {
             </div>
             <div className="settings-confirm-actions">
               <button className="btn ghost" type="button" disabled={busy} onClick={() => setDeleteConfirmOpen(false)}>Cancel</button>
-              <button className="btn action-neutral" type="button" disabled={busy} onClick={() => void deleteStoredLogs()}>{busy ? "Deleting…" : "Delete logs"}</button>
+              <button className="btn ghost action-danger" type="button" disabled={busy} onClick={() => void deleteStoredLogs()}>{busy ? "Deleting…" : "Delete logs"}</button>
             </div>
           </section>
         </div>

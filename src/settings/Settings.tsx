@@ -735,7 +735,7 @@ export function Settings() {
 
         <footer ref={footerRef} className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
           <div className="settings-footer-capsule" aria-hidden={!footerExpanded && !isMaximized}>
-            <button className="btn action-neutral" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
+            <button className="btn ghost action-danger" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
               Quit WallFlip
             </button>
             <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">

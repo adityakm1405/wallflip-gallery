@@ -3502,23 +3502,24 @@ body,
   transform:none !important;
 }
 
-/* Clear, Quit and Delete logs use the same filled charcoal button treatment
-   as the rest of Settings; action meaning stays in the nearby section icon. */
-.btn.action-neutral {
-  border:1px solid #454c56;
-  background:#2a3038;
-  color:#ffffff;
+/* Destructive/exit actions look like the existing Copy and Export controls:
+   transparent dark-surface fill, neutral border and restrained red text. */
+.btn.action-danger {
+  border-color:#454c56;
+  background:transparent;
+  color:#e2a0aa;
 }
-.btn.action-neutral:hover:not(:disabled) {
+.btn.action-danger:hover:not(:disabled) {
   border-color:#65758c;
   background:#343c47;
-  color:#ffffff;
+  color:#f0b4bd;
 }
-.btn.action-neutral:active:not(:disabled) {
+.btn.action-danger:active:not(:disabled) {
+  border-color:#65758c;
   background:#252b33;
-  color:#ffffff;
+  color:#f0b4bd;
 }
-.btn.action-neutral:focus-visible {
+.btn.action-danger:focus-visible {
   outline:2px solid var(--accent);
   outline-offset:2px;
 }
