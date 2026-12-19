@@ -256,20 +256,10 @@ body {
 .brand-icon span:nth-child(2) { opacity:.78; }
 .brand-icon span:nth-child(3) { opacity:.58; }
 
-/* Image Gallery symbol for the Preferences sidebar. */
-.brand-icon.sidebar-gallery-icon {
-  display:grid;
-  place-items:center;
-}
-.brand-icon.sidebar-gallery-icon svg {
-  display:block;
-  width:24px;
-  height:24px;
-  fill:none;
-  stroke:var(--accent);
-  stroke-width:1.75;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+/* Brand gallery icon inherits the exact same tile sizing, border and background
+   as the regular Preferences navigation icons. */
+.settings-main > .settings-sidebar .sidebar-brand-gallery-icon {
+  color:var(--accent-icon);
 }
 
 /* Static PNG brand artwork: preserve its original uploaded colors. */
