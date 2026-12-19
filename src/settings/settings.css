@@ -3179,3 +3179,59 @@ body,
   min-height:46px !important;
   padding:2px 3px !important;
 }
+
+
+/* Unified 10px radius for Settings containers and rectangular controls. */
+.settings-shell .window-titlebar-mark,
+.settings-shell .settings-sidebar,
+.settings-shell .brand-icon,
+.settings-shell .sidebar-link,
+.settings-shell .sidebar-icon,
+.settings-shell .panel,
+.settings-shell .advanced-setting-option,
+.settings-shell .path,
+.settings-shell .btn,
+.settings-shell .style-card,
+.settings-shell .style-preview,
+.settings-shell .chip,
+.settings-shell .desktop-layer-note,
+.settings-shell .keybox,
+.settings-shell kbd,
+.settings-shell select,
+.settings-shell .console-stats > div,
+.settings-shell .console-search,
+.settings-shell .console-toolbar select,
+.settings-shell .console-log-list,
+.settings-shell .console-detail,
+.settings-shell .about-overview,
+.settings-shell .about-update-status,
+.settings-shell .settings-confirm-dialog,
+.settings-shell .settings-confirm-icon,
+.settings-shell .wallflip-tooltip,
+.settings-shell .release-notes-dialog,
+.settings-shell .release-notes-close,
+.settings-shell .release-notes-footer,
+.settings-shell .theme-option,
+.settings-shell .theme-option-colors,
+.settings-shell .settings-footer-capsule,
+.settings-shell .settings-footer-toggle {
+  border-radius:10px !important;
+}
+
+/* Remove the old full-width footer's large scroll reservation. The collapsed
+   handle needs 34px in restored mode; maximized content only needs a small end inset. */
+.settings-main .settings-stack {
+  padding-bottom:0 !important;
+}
+.settings-main:not(.is-maximized) > .settings-scroll {
+  padding-bottom:34px !important;
+}
+.settings-main.is-maximized > .settings-scroll {
+  padding-bottom:12px !important;
+}
+
+/* When the floating action capsule is explicitly expanded, reserve room for it
+   so the final settings card can still be scrolled above the buttons. */
+.settings-main:not(.is-maximized):has(> .settings-footer.is-expanded) > .settings-scroll {
+  padding-bottom:104px !important;
+}
