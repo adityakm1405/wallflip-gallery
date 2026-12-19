@@ -454,7 +454,14 @@ export function Settings() {
       <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
         <aside className="settings-sidebar">
         <div className="sidebar-brand">
-          <div className="brand-icon sidebar-hamburger" aria-hidden="true"><span /><span /><span /></div>
+          <div className="brand-icon sidebar-gallery-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M8 3.5h10.25A2.25 2.25 0 0 1 20.5 5.75V18" />
+              <rect x="3.5" y="6.5" width="14" height="14" rx="2.1" />
+              <circle cx="12.8" cy="10.5" r="1.35" />
+              <path d="m5.7 17.6 3.45-3.75a1.15 1.15 0 0 1 1.67-.02l2.03 2.11 1.15-1.2a1.05 1.05 0 0 1 1.55.03l1.24 1.33" />
+            </svg>
+          </div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
         </div>
         <div className="sidebar-label">PREFERENCES</div>

@@ -256,35 +256,45 @@ body {
 .brand-icon span:nth-child(2) { opacity:.78; }
 .brand-icon span:nth-child(3) { opacity:.58; }
 
-/* Compact three-line menu mark for the Preferences sidebar. */
-.brand-icon.sidebar-hamburger {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:5px;
+/* Image Gallery symbol for the Preferences sidebar. */
+.brand-icon.sidebar-gallery-icon {
+  display:grid;
+  place-items:center;
 }
-.brand-icon.sidebar-hamburger span {
-  width:22px;
-  height:3px;
-  flex:0 0 3px;
-  border-radius:999px;
-  background:var(--accent);
-  opacity:1;
+.brand-icon.sidebar-gallery-icon svg {
+  display:block;
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
 }
-.brand-icon.sidebar-hamburger span:nth-child(2) { width:17px; opacity:.82; }
-.brand-icon.sidebar-hamburger span:nth-child(3) { width:12px; opacity:.66; }
 
-/* The toolbar/About PNG is intentionally static and independent of theme colors. */
+/* Static PNG brand artwork: preserve its original uploaded colors. */
+.window-titlebar-mark,
 .about-brand-icon {
   display:block;
+  object-fit:contain;
+  border:0;
+  background:transparent;
+  opacity:1;
+  visibility:visible;
+  filter:none !important;
+  mix-blend-mode:normal;
+}
+.window-titlebar-mark {
+  width:24px;
+  height:24px;
+  flex:0 0 24px;
+  border-radius:0 !important;
+}
+.about-brand-icon {
   width:42px;
   height:42px;
   flex:0 0 42px;
-  object-fit:contain;
-  border-radius:0;
-  filter:none !important;
-  mix-blend-mode:normal;
+  border-radius:0 !important;
 }
 
 .sidebar-brand-copy {
@@ -3178,7 +3188,6 @@ body,
 
 
 /* Unified 10px radius for Settings containers and rectangular controls. */
-.settings-shell .window-titlebar-mark,
 .settings-shell .settings-sidebar,
 .settings-shell .brand-icon,
 .settings-shell .sidebar-link,
