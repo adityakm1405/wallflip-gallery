@@ -250,6 +250,33 @@ export function Settings() {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [footerExpanded, setFooterExpanded] = useState(false);
+  const footerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isMaximized) setFooterExpanded(false);
+  }, [isMaximized]);
+
+  useEffect(() => {
+    if (!footerExpanded || isMaximized) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && footerRef.current && !footerRef.current.contains(target)) {
+        setFooterExpanded(false);
+      }
+    };
+    const handleOutsideKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFooterExpanded(false);
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("keydown", handleOutsideKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+      document.removeEventListener("keydown", handleOutsideKeyDown);
+    };
+  }, [footerExpanded, isMaximized]);
 
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
@@ -449,38 +476,6 @@ export function Settings() {
           <a className="sidebar-link" href="#developer-console"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg></span><span>Developer Console</span></a>
           <a className="sidebar-link" href="#about"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 7.5h.01" /></svg></span><span>About WallFlip</span></a>
         </nav>
-        <div className="sidebar-actions">
-          {status && (
-            <span className={"sidebar-action-status " + (status.ok ? "ok" : "error")} role="status">
-              {status.text}
-            </span>
-          )}
-          <button
-            className="sidebar-action-button sidebar-action-save"
-            type="button"
-            aria-label={busy ? "Saving changes" : "Save changes"}
-            title={busy ? "Saving changes" : "Save changes"}
-            disabled={!dirty || busy}
-            onClick={() => void save()}
-          >
-            <span className="sidebar-action-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M5 4.5h12l2.5 2.5v12.5H4.5v-15Z" /><path d="M8 4.5v6h8v-6M8 19.5v-6h8v6" /></svg>
-            </span>
-            <span className="sidebar-action-label">{busy ? "Saving…" : "Save changes"}</span>
-          </button>
-          <button
-            className="sidebar-action-button sidebar-action-quit"
-            type="button"
-            aria-label="Quit WallFlip"
-            title="Quit WallFlip"
-            onClick={() => void quitApp()}
-          >
-            <span className="sidebar-action-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3v8" /><path d="M7.1 5.9a8 8 0 1 0 9.8 0" /></svg>
-            </span>
-            <span className="sidebar-action-label">Quit WallFlip</span>
-          </button>
-        </div>
       </aside>
         <div className="settings-scroll">
       
@@ -738,6 +733,33 @@ export function Settings() {
           </div>
         </div>
 
+        <footer ref={footerRef} className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
+          <div className="settings-footer-capsule" aria-hidden={!footerExpanded && !isMaximized}>
+            <button className="btn ghost danger" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
+              Quit WallFlip
+            </button>
+            <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">
+              {status?.text}
+            </span>
+            <button className="btn primary" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} disabled={!dirty || busy} onClick={() => void save()}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+          {!isMaximized && (
+            <button
+              className="settings-footer-toggle"
+              type="button"
+              aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
+              aria-expanded={footerExpanded}
+              title={footerExpanded ? "Hide actions" : "Show Quit and Save changes"}
+              onClick={() => setFooterExpanded((expanded) => !expanded)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={footerExpanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
+              </svg>
+            </button>
+          )}
+        </footer>
       </div>
       </main>
 

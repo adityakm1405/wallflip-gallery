@@ -1040,7 +1040,18 @@ input:focus-visible {
   line-height: 1.4;
 }
 
-
+.settings-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  padding: 16px 2px 12px;
+  border-top: 1px solid var(--outline-soft);
+  background: var(--footer-bg);
+}
 
 .status {
   flex: 1;
@@ -1200,7 +1211,10 @@ input:focus-visible {
     gap: 9px;
   }
 
-
+  .settings-footer {
+    gap: 8px;
+    padding-top: 12px;
+  }
 
   .btn {
     padding-right: 12px;
@@ -1261,7 +1275,9 @@ input:focus-visible {
     padding-bottom: 24px;
   }
 
-
+  .settings-footer {
+    flex-wrap: wrap;
+  }
 
   .status {
     flex-basis: 100%;
@@ -1340,7 +1356,7 @@ input:focus-visible {
   .settings-page { min-height:0; flex:1 1 auto; overflow:hidden; }
   .settings-main { min-height:0; flex:1 1 auto; overflow:hidden; }
   .settings-scroll { min-height:0; flex:1 1 auto; }
-
+  .settings-footer { position:relative; flex:0 0 auto; background:#15171b; }
 }
 @media (max-width:560px) {
   .console-log-location { align-items:flex-start; flex-direction:column; }
@@ -1389,7 +1405,23 @@ body,
   scroll-padding-top: 18px;
 }
 
-
+.settings-footer {
+  position: absolute;
+  z-index: 12;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 72px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 2px 12px;
+  border-top: 1px solid var(--outline-soft);
+  background: var(--footer-bg);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .22);
+}
 
 .settings-stack > section[id],
 .settings-stack > .settings-columns > section[id] {
@@ -1437,7 +1469,13 @@ body,
     padding-bottom: 112px;
   }
 
-
+  .settings-footer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex: 0 0 auto;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1445,9 +1483,17 @@ body,
     padding-bottom: 142px;
   }
 
+  .settings-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 2px;
+  }
 
-
-
+  .settings-footer .status {
+    flex-basis: 100%;
+    order: 3;
+    text-align: left;
+  }
 }
 
 
@@ -1506,7 +1552,22 @@ body,
   width: 100%;
 }
 
-
+.settings-footer {
+  position: absolute;
+  z-index: 12;
+  right: 0;
+  bottom: 0;
+  left: 268px;
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 2px 12px;
+  border-top: 1px solid var(--outline-soft);
+  background: rgba(21, 23, 27, .98);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .22);
+}
 
 @media (max-width: 980px) {
   .settings-page {
@@ -1555,7 +1616,11 @@ body,
     flex: 0 0 auto;
   }
 
-
+  .settings-footer {
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1768,7 +1833,9 @@ body,
   transition: opacity .14s ease;
 }
 
-
+.settings-main .settings-footer {
+  left: calc(var(--settings-rail-width, 56px) + var(--settings-rail-gap, 14px));
+}
 
 @media (max-width: 980px) {
   .settings-main .settings-scroll {
@@ -1788,7 +1855,9 @@ body,
     width: min(228px, calc(100vw - 56px));
   }
 
-
+  .settings-main .settings-footer {
+    left: 62px;
+  }
 
   .settings-main.is-maximized .settings-scroll {
     display: grid !important;
@@ -1809,7 +1878,9 @@ body,
     padding: 10px 3px;
   }
 
-
+  .settings-main .settings-footer {
+    left: 54px;
+  }
 }
 
 /* The delete-logs confirmation is a themed Settings modal, not a Windows dialog. */
@@ -2064,7 +2135,13 @@ body,
   opacity: 1;
 }
 
-
+.settings-main > .settings-footer {
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  bottom: 0;
+  left: calc(var(--settings-rail-width) + var(--settings-rail-gap));
+}
 
 @media (max-width: 980px) {
   .settings-page {
@@ -2091,7 +2168,9 @@ body,
     width: min(228px, calc(100vw - 44px));
   }
 
-
+  .settings-main > .settings-footer {
+    left: 62px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -2117,7 +2196,9 @@ body,
     width: min(220px, calc(100vw - 32px));
   }
 
-
+  .settings-main > .settings-footer {
+    left: 54px;
+  }
 }
 
 /* Keep the Preferences navigation as one vertical rail at every window size.
@@ -2815,10 +2896,211 @@ body,
 }
 
 
+/* Compact floating action capsule. The handle stays attached to the Settings
+   window's bottom edge; the buttons slide upward only when the handle is opened. */
+.settings-main > .settings-footer {
+  position:absolute !important;
+  z-index:120 !important;
+  top:auto !important;
+  right:0 !important;
+  bottom:0 !important;
+  left:calc(var(--settings-rail-width, 56px) + var(--settings-rail-gap, 14px)) !important;
+  display:flex !important;
+  min-width:0;
+  min-height:0 !important;
+  flex:0 0 auto !important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  pointer-events:none;
+}
+.settings-footer-capsule {
+  display:flex;
+  width:max-content;
+  max-width:calc(100% - 24px);
+  min-width:0;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid var(--accent-border);
+  border-radius:16px;
+  background:color-mix(in srgb, var(--surface) 92%, #0b0e13);
+  box-shadow:
+    0 12px 34px rgba(0,0,0,.34),
+    0 3px 10px rgba(0,0,0,.2),
+    inset 0 1px rgba(255,255,255,.055);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px) scale(.96);
+  transform-origin:bottom center;
+  transition:
+    opacity .18s ease,
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    visibility .18s ease;
+  pointer-events:none;
+}
+.settings-footer.is-expanded .settings-footer-capsule {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.settings-footer-capsule .btn {
+  min-height:38px;
+  padding:8px 14px;
+  border-radius:10px;
+  white-space:nowrap;
+}
+.settings-footer-capsule .status {
+  flex:0 1 auto;
+  max-width:180px;
+  text-align:center;
+}
+.settings-footer-toggle {
+  display:grid;
+  width:54px;
+  height:25px;
+  flex:0 0 25px;
+  place-items:center;
+  padding:0;
+  border:1px solid var(--accent-border);
+  border-bottom:0;
+  border-radius:11px 11px 0 0;
+  background:color-mix(in srgb, var(--surface) 94%, #0b0e13);
+  color:var(--accent);
+  box-shadow:0 -5px 18px rgba(0,0,0,.2);
+  cursor:pointer;
+  pointer-events:auto;
+  transition:
+    height .16s ease,
+    background .16s ease,
+    color .16s ease,
+    box-shadow .16s ease;
+}
+.settings-footer-toggle:hover {
+  height:29px;
+  background:var(--accent-soft-strong);
+  color:var(--accent-hover);
+  box-shadow:0 -7px 22px rgba(0,0,0,.25);
+}
+.settings-footer-toggle:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-3px;
+}
+.settings-footer-toggle svg {
+  display:block;
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform .18s ease;
+}
+.settings-footer.is-expanded .settings-footer-toggle svg {
+  transform:rotate(0deg);
+}
+.settings-footer:not(.is-expanded) .settings-footer-toggle svg {
+  transform:translateY(-1px);
+}
+@media (max-width:980px) {
+  .settings-main > .settings-footer {
+    left:62px !important;
+  }
+  .settings-footer-capsule {
+    max-width:calc(100% - 14px);
+    gap:7px;
+    padding:8px;
+  }
+  .settings-footer-capsule .btn {
+    padding:8px 11px;
+    font-size:12px;
+  }
+}
+@media (max-width:560px) {
+  .settings-footer-capsule {
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .settings-footer-capsule .status {
+    display:none;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-footer-capsule,
+  .settings-footer-toggle,
+  .settings-footer-toggle svg {
+    transition:none !important;
+  }
+}
+
+
+/* Maximized mode uses a fixed action stack beneath the expanded Preferences
+   sidebar instead of the floating capsule used by restored windows. */
+.settings-main.is-maximized > .settings-footer {
+  position:absolute !important;
+  z-index:115 !important;
+  top:auto !important;
+  right:auto !important;
+  bottom:14px !important;
+  left:0 !important;
+  display:flex !important;
+  width:var(--settings-rail-width, 224px) !important;
+  min-width:0;
+  min-height:0 !important;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-end;
+  gap:0;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  pointer-events:none;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule {
+  display:flex;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  opacity:1;
+  visibility:visible;
+  transform:none;
+  pointer-events:auto;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule .btn {
+  width:100%;
+  min-height:38px;
+  justify-content:center;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule .status {
+  display:none;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-toggle {
+  display:none !important;
+}
+
 /* A subtle accent line marks where the Settings content meets the bottom edge. */
 .settings-main.is-maximized::after {
   position:absolute;
-  z-index:1;
+  z-index:110;
   right:0;
   bottom:0;
   left:calc(var(--settings-rail-width, 224px) + var(--settings-rail-gap, 18px));
@@ -2836,8 +3118,16 @@ body,
   pointer-events:none;
 }
 @media (max-width:980px) {
+  .settings-main.is-maximized > .settings-footer {
+    width:var(--settings-rail-width, 184px) !important;
+  }
   .settings-main.is-maximized::after {
     left:calc(var(--settings-rail-width, 184px) + var(--settings-rail-gap, 16px));
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-main.is-maximized > .settings-footer .settings-footer-capsule {
+    transition:none !important;
   }
 }
 
@@ -2918,21 +3208,36 @@ body,
 .settings-shell .release-notes-footer,
 .settings-shell .theme-option,
 .settings-shell .theme-option-colors,
+.settings-shell .settings-footer-capsule,
+.settings-shell .settings-footer-toggle {
+  border-radius:10px !important;
+}
 
-
-/* Sidebar actions no longer overlay the Settings scroller. Keep only a small
-   end inset so the final panel finishes close to the bottom of the window. */
+/* Remove the old full-width footer's large scroll reservation. The collapsed
+   handle needs 34px in restored mode; maximized content only needs a small end inset. */
 .settings-main .settings-stack {
   padding-bottom:0 !important;
 }
-.settings-main > .settings-scroll {
+.settings-main:not(.is-maximized) > .settings-scroll {
+  padding-bottom:34px !important;
+}
+.settings-main.is-maximized > .settings-scroll {
   padding-bottom:12px !important;
+}
+
+/* When the floating action capsule is explicitly expanded, reserve room for it
+   so the final settings card can still be scrolled above the buttons. */
+.settings-main:not(.is-maximized):has(> .settings-footer.is-expanded) > .settings-scroll {
+  padding-bottom:104px !important;
 }
 
 
 /* The bottom-edge action handle is intentionally square along its attached
    bottom edge; the global 10px Settings radius must not round that edge. */
-
+.settings-shell .settings-footer-toggle {
+  border-radius:10px 10px 0 0 !important;
+  border-bottom:0 !important;
+}
 
 /* In restored windows the expanded Preferences panel should wrap its actual
    contents rather than stretching all the way to the bottom of the window.
@@ -3195,171 +3500,4 @@ body,
   overflow:visible !important;
   white-space:nowrap !important;
   transform:none !important;
-}
-
-
-/* Sidebar-anchored actions replace the old floating capsule and bottom handle. */
-.settings-main > .settings-sidebar {
-  display:flex !important;
-  flex-direction:column !important;
-  min-height:0 !important;
-}
-.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
-  height:100% !important;
-  max-height:100% !important;
-  align-self:stretch !important;
-}
-.settings-main:not(.is-maximized) > .settings-sidebar:hover,
-.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
-  top:0 !important;
-  right:auto !important;
-  bottom:0 !important;
-  left:0 !important;
-  height:auto !important;
-  max-height:100% !important;
-  align-self:stretch !important;
-}
-.settings-main.is-maximized > .settings-sidebar,
-.settings-main.is-maximized > .settings-sidebar:hover,
-.settings-main.is-maximized > .settings-sidebar:focus-within {
-  position:relative !important;
-  top:auto !important;
-  right:auto !important;
-  bottom:auto !important;
-  left:auto !important;
-  height:100% !important;
-  min-height:0 !important;
-  max-height:100% !important;
-  align-self:stretch !important;
-  overflow-x:hidden !important;
-  overflow-y:auto !important;
-}
-
-/* The action group is pushed to the bottom by the sidebar's column flex layout. */
-.sidebar-actions {
-  display:flex;
-  width:100%;
-  flex:0 0 auto;
-  flex-direction:column;
-  align-items:center;
-  gap:8px;
-  margin-top:auto;
-  padding:12px 0 2px;
-  border-top:1px solid var(--outline-soft);
-}
-.sidebar-action-status {
-  display:none;
-  width:100%;
-  box-sizing:border-box;
-  padding:6px 7px;
-  border-radius:8px;
-  color:var(--muted);
-  font-size:11px;
-  line-height:1.35;
-  white-space:normal;
-  overflow-wrap:anywhere;
-}
-.sidebar-action-status.ok {
-  color:#9bd6ac;
-}
-.sidebar-action-status.error {
-  color:#f0a3ad;
-}
-.sidebar-action-button {
-  display:flex;
-  width:40px;
-  min-width:40px;
-  height:42px;
-  min-height:42px;
-  flex:0 0 42px;
-  box-sizing:border-box;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  padding:0;
-  border:1px solid var(--accent-border);
-  border-radius:10px;
-  background:var(--accent-soft-strong);
-  color:var(--accent-icon);
-  cursor:pointer;
-  transition:background .16s ease,border-color .16s ease,color .16s ease;
-}
-.sidebar-action-button:hover:not(:disabled) {
-  border-color:var(--accent);
-  background:var(--accent-soft);
-}
-.sidebar-action-button:focus-visible {
-  outline:2px solid var(--accent);
-  outline-offset:2px;
-}
-.sidebar-action-button:disabled {
-  opacity:.38;
-  cursor:default;
-}
-.sidebar-action-icon {
-  display:grid;
-  width:20px;
-  height:20px;
-  flex:0 0 20px;
-  place-items:center;
-}
-.sidebar-action-icon svg {
-  display:block;
-  width:20px;
-  height:20px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-.sidebar-action-label {
-  display:none;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  font-size:13px;
-  font-weight:650;
-}
-.sidebar-action-quit {
-  border-color:color-mix(in srgb,#dc8796 30%,var(--outline));
-  background:color-mix(in srgb,#dc8796 8%,var(--surface-control));
-  color:#e2a0aa;
-}
-.sidebar-action-quit:hover:not(:disabled) {
-  border-color:color-mix(in srgb,#dc8796 58%,var(--outline));
-  background:color-mix(in srgb,#dc8796 14%,var(--surface-control));
-  color:#f0b4bd;
-}
-.settings-main > .settings-sidebar:hover .sidebar-actions,
-.settings-main > .settings-sidebar:focus-within .sidebar-actions,
-.settings-main.is-maximized > .settings-sidebar .sidebar-actions {
-  align-items:stretch;
-}
-.settings-main > .settings-sidebar:hover .sidebar-action-button,
-.settings-main > .settings-sidebar:focus-within .sidebar-action-button,
-.settings-main.is-maximized > .settings-sidebar .sidebar-action-button {
-  width:100%;
-  min-width:0;
-  justify-content:flex-start;
-  padding:0 10px;
-}
-.settings-main > .settings-sidebar:hover .sidebar-action-label,
-.settings-main > .settings-sidebar:focus-within .sidebar-action-label,
-.settings-main.is-maximized > .settings-sidebar .sidebar-action-label {
-  display:inline;
-}
-.settings-main > .settings-sidebar:hover .sidebar-action-status,
-.settings-main > .settings-sidebar:focus-within .sidebar-action-status,
-.settings-main.is-maximized > .settings-sidebar .sidebar-action-status {
-  display:block;
-}
-
-/* Both sidebar states occupy the full available height so actions remain pinned
-   to the bottom, while short windows can scroll the rail naturally. */
-.settings-main > .settings-sidebar {
-  height:100% !important;
-  max-height:100% !important;
-  align-self:stretch !important;
 }
