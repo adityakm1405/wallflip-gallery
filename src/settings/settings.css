@@ -275,15 +275,15 @@ body {
   mix-blend-mode:normal;
 }
 .window-titlebar-mark {
-  width:24px;
-  height:24px;
-  flex:0 0 24px;
+  width:20px;
+  height:20px;
+  flex:0 0 20px;
   border-radius:0 !important;
 }
 .about-brand-icon {
-  width:42px;
-  height:42px;
-  flex:0 0 42px;
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
   border-radius:0 !important;
 }
 
@@ -3380,4 +3380,124 @@ body,
 }
 .settings-shell .release-notes-footer .btn.release-notes-done:hover:not(:disabled) {
   background:var(--accent-hover) !important;
+}
+
+
+/* Keep the maximized Preferences sidebar geometrically identical when the
+   pointer enters it. The sidebar stays expanded in maximized mode; hover must
+   not alter its width, height, spacing, children or scrollbar layout. */
+.settings-main.is-maximized > .settings-sidebar,
+.settings-main.is-maximized > .settings-sidebar:hover,
+.settings-main.is-maximized > .settings-sidebar:focus-within {
+  box-sizing:border-box !important;
+  width:var(--settings-rail-width) !important;
+  min-width:var(--settings-rail-width) !important;
+  max-width:var(--settings-rail-width) !important;
+  height:fit-content !important;
+  min-height:0 !important;
+  max-height:calc(100% - 8px) !important;
+  align-self:start !important;
+  justify-self:stretch !important;
+  margin:0 !important;
+  padding:14px 12px !important;
+  border-width:1px !important;
+  transform:none !important;
+  box-shadow:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  scrollbar-gutter:stable;
+  transition:none !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-brand,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-brand {
+  display:flex !important;
+  flex:0 0 auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:2px 4px 18px !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand-gallery-icon,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-brand-gallery-icon,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-brand-gallery-icon {
+  box-sizing:border-box !important;
+  display:grid !important;
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  flex:0 0 36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  align-self:center !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-label,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-label,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-label {
+  display:block !important;
+  flex:0 0 auto !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:20px 10px 10px !important;
+  padding:0 !important;
+  line-height:1.2 !important;
+  opacity:1 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-nav,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-nav,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-nav {
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:6px !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link {
+  box-sizing:border-box !important;
+  display:flex !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  flex:0 0 48px !important;
+  margin:0 !important;
+  padding:8px 10px !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+  transform:none !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-icon,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-icon,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-icon {
+  box-sizing:border-box !important;
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  flex:0 0 36px !important;
+  margin:0 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-link span:last-child,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link span:last-child,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link span:last-child {
+  display:inline-block !important;
+  max-width:180px !important;
+  opacity:1 !important;
+  overflow:visible !important;
+  white-space:nowrap !important;
+  transform:none !important;
 }
