@@ -3235,3 +3235,24 @@ body,
 .settings-main:not(.is-maximized):has(> .settings-footer.is-expanded) > .settings-scroll {
   padding-bottom:104px !important;
 }
+
+
+/* The bottom-edge action handle is intentionally square along its attached
+   bottom edge; the global 10px Settings radius must not round that edge. */
+.settings-shell .settings-footer-toggle {
+  border-radius:10px 10px 0 0 !important;
+  border-bottom:0 !important;
+}
+
+/* In restored windows the expanded Preferences panel should wrap its actual
+   contents rather than stretching all the way to the bottom of the window.
+   Keep a viewport cap so it can scroll only when the menu genuinely needs it. */
+.settings-main:not(.is-maximized) > .settings-sidebar:hover,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
+  top:0 !important;
+  bottom:auto !important;
+  height:fit-content !important;
+  max-height:calc(100% - 8px) !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
