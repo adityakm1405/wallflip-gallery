@@ -105,7 +105,8 @@ const SETTINGS_THEMES: {
   hover: string;
   hint: string;
 }[] = [
-  { id: "light-blue", label: "Light Blue", accent: "#a8c7fa", hover: "#c3d8ff", hint: "Current WallFlip palette" },
+  { id: "indigo", label: "Indigo", accent: "#9fa8f8", hover: "#bcc3ff", hint: "Default WallFlip palette" },
+  { id: "light-blue", label: "Light Blue", accent: "#a8c7fa", hover: "#c3d8ff", hint: "Cool sky-blue accents" },
   { id: "purple", label: "Purple", accent: "#c6a0f6", hover: "#d9bcff", hint: "Soft violet highlights" },
   { id: "orange", label: "Orange", accent: "#f0ad70", hover: "#ffc58f", hint: "Warm, energetic accents" },
   { id: "red", label: "Red", accent: "#f28b82", hover: "#ffaaa3", hint: "Bold red highlights" },
@@ -113,7 +114,6 @@ const SETTINGS_THEMES: {
   { id: "pink", label: "Pink", accent: "#f2a7c6", hover: "#ffc1d9", hint: "Soft rose-pink accents" },
   { id: "teal", label: "Teal", accent: "#80cbc4", hover: "#a4e5dd", hint: "Cool teal highlights" },
   { id: "amber", label: "Amber", accent: "#e9c46a", hover: "#ffdf8a", hint: "Golden warm accents" },
-  { id: "indigo", label: "Indigo", accent: "#9fa8f8", hover: "#bcc3ff", hint: "Deep periwinkle accents" },
   { id: "cyan", label: "Cyan", accent: "#80deea", hover: "#a8f0f7", hint: "Bright cyan highlights" },
   { id: "rose", label: "Rose", accent: "#e9a0a8", hover: "#ffc1c7", hint: "Muted rose accents" },
   { id: "emerald", label: "Emerald", accent: "#69c6a5", hover: "#93e0c1", hint: "Rich emerald accents" },

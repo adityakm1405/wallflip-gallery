@@ -3523,3 +3523,24 @@ body,
   outline:2px solid var(--accent);
   outline-offset:2px;
 }
+
+/* Keep the bottom action handle opaque on hover and above the bottom glow line.
+   The parent footer also sits above the line so its stacking context cannot
+   allow the line to flash over the handle during the height animation. */
+.settings-main > .settings-footer {
+  z-index:130 !important;
+  isolation:isolate;
+}
+.settings-shell .settings-footer-toggle {
+  position:relative !important;
+  z-index:140 !important;
+}
+.settings-shell .settings-footer-toggle:hover:not(:disabled),
+.settings-shell .settings-footer-toggle:focus-visible {
+  background:color-mix(in srgb, var(--accent) 20%, #252a32) !important;
+  color:var(--accent-hover) !important;
+}
+.settings-shell .settings-footer-toggle:active:not(:disabled) {
+  background:color-mix(in srgb, var(--accent) 26%, #1d222b) !important;
+  color:var(--accent-hover) !important;
+}

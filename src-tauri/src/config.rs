@@ -109,7 +109,7 @@ pub enum SettingsTheme {
 
 impl Default for SettingsTheme {
     fn default() -> Self {
-        Self::LightBlue
+        Self::Indigo
     }
 }
 
@@ -180,7 +180,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            settings_theme: SettingsTheme::LightBlue,
+            settings_theme: SettingsTheme::Indigo,
             folder: None,
             recursive: false,
             style: StyleSetting::Carousel,
@@ -311,7 +311,7 @@ mod tests {
     #[test]
     fn settings_appearance_defaults_for_existing_config_files() {
         let config: Config = serde_json::from_str(r#"{"folder":"D:\\Pics","style":"fan"}"#).unwrap();
-        assert_eq!(config.settings_theme, SettingsTheme::LightBlue);
+        assert_eq!(config.settings_theme, SettingsTheme::Indigo);
 
         let custom: Config = serde_json::from_str(
             r#"{"settings_theme":"purple"}"#,
