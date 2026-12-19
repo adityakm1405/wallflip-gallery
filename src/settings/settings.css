@@ -3256,3 +3256,24 @@ body,
   overflow-x:hidden !important;
   overflow-y:auto !important;
 }
+
+
+/* The collapsed Preferences rail must shrink-wrap its icons instead of
+   inheriting the available grid-row height and leaving an empty tail below About. */
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
+  position:relative !important;
+  inset:auto !important;
+  grid-column:1 !important;
+  grid-row:1 !important;
+  align-self:start !important;
+  justify-self:start !important;
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-direction:column !important;
+  height:max-content !important;
+  min-height:0 !important;
+  max-height:calc(100% - 8px) !important;
+  margin:0 !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
