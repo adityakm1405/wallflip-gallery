@@ -3098,7 +3098,7 @@ body,
 }
 
 /* A subtle accent line marks where the Settings content meets the bottom edge. */
-.settings-main.is-maximized::after {
+.settings-main::after {
   position:absolute;
   z-index:110;
   right:0;
@@ -3121,7 +3121,7 @@ body,
   .settings-main.is-maximized > .settings-footer {
     width:var(--settings-rail-width, 184px) !important;
   }
-  .settings-main.is-maximized::after {
+  .settings-main::after {
     left:calc(var(--settings-rail-width, 184px) + var(--settings-rail-gap, 16px));
   }
 }
