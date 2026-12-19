@@ -9,14 +9,6 @@
     <a href="https://github.com/adityakm1405/wallflip-gallery/actions/workflows/build-windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/adityakm1405/wallflip-gallery/build-windows.yml?branch=main&style=for-the-badge&label=WINDOWS%20BUILD" alt="Windows build status" /></a>
     <a href="https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE"><img src="https://img.shields.io/github/license/adityakm1405/wallflip-gallery?style=for-the-badge" alt="License" /></a>
   </p>
-  <p>
-    <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest">Download</a> ·
-    <a href="#preview">Preview</a> ·
-    <a href="#features">Features</a> ·
-    <a href="#controls">Controls</a> ·
-    <a href="#settings">Settings</a> ·
-    <a href="#build-from-source">Build from source</a>
-  </p>
 </div>
 
 ---
