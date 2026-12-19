@@ -688,10 +688,10 @@ export function Settings() {
             </div>
 
             <div className="about-links">
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
             </div>
 
             <div className="about-updates">
@@ -714,10 +714,10 @@ export function Settings() {
               </div>
 
               <div className="about-update-actions">
-                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
+                <button className="btn ghost" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
-                <button className="btn" type="button" disabled={releaseNotesLoading} onClick={() => void showInstalledVersionReleaseNotes()}>
+                <button className="btn ghost" type="button" disabled={releaseNotesLoading} onClick={() => void showInstalledVersionReleaseNotes()}>
                   {releaseNotesLoading ? "Loading notes…" : "Release notes"}
                 </button>
                 {updateState === "available" && latestRelease && (
