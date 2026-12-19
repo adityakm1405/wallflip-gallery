@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="presentation" focusable="false">
+  <defs>
+    <linearGradient id="wallflip-sky-__WALLFLIP_ICON_ID__" x1="8" y1="5" x2="57" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--accent, #a8c7fa)"/>
+      <stop offset="1" stop-color="var(--accent-hover, #c3d8ff)"/>
+    </linearGradient>
+    <linearGradient id="wallflip-back-__WALLFLIP_ICON_ID__" x1="14" y1="24" x2="34" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="color-mix(in srgb, var(--accent) 23%, #42445d)"/>
+      <stop offset="1" stop-color="color-mix(in srgb, var(--accent) 12%, #28283a)"/>
+    </linearGradient>
+    <linearGradient id="wallflip-front-__WALLFLIP_ICON_ID__" x1="33" y1="29" x2="44" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="color-mix(in srgb, var(--accent) 12%, #252538)"/>
+      <stop offset="1" stop-color="#171622"/>
+    </linearGradient>
+    <filter id="wallflip-sun-glow-__WALLFLIP_ICON_ID__" x="33" y="5" width="28" height="28" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.1"/>
+    </filter>
+  </defs>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="13"
+        fill="url(#wallflip-sky-__WALLFLIP_ICON_ID__)"
+        stroke="var(--accent-border, rgba(168,199,250,.56))" stroke-width="1"/>
+  <circle cx="46" cy="19" r="8" fill="var(--accent-hover, #c3d8ff)" opacity=".28"
+          filter="url(#wallflip-sun-glow-__WALLFLIP_ICON_ID__)"/>
+  <circle cx="46" cy="19" r="6.1" fill="color-mix(in srgb, var(--accent-hover) 12%, #fff3d8)"/>
+  <path d="M8.5 48.2 22.8 20.5c.72-1.38 2.7-1.38 3.42 0l15.5 29.7H8.5Z"
+        fill="url(#wallflip-back-__WALLFLIP_ICON_ID__)"/>
+  <path d="m21.2 50.2 15.6-25.1c.9-1.45 3.02-1.42 3.87.06l15.1 25.04H21.2Z"
+        fill="url(#wallflip-front-__WALLFLIP_ICON_ID__)"/>
+  <path d="M8.5 48.2 22.8 20.5c.72-1.38 2.7-1.38 3.42 0l15.5 29.7"
+        fill="none" stroke="color-mix(in srgb, var(--accent-hover) 22%, transparent)" stroke-width=".8" opacity=".55"/>
+</svg>
