@@ -210,7 +210,6 @@ export function DeveloperConsole() {
     <section className="panel panel-wide developer-console-panel" id="developer-console">
       <div className="panel-heading developer-console-heading">
         <div><h2>Developer Console</h2><p>Live application events, transition diagnostics and error details.</p></div>
-        <span className="console-live"><i /> LIVE</span>
       </div>
 
       <div className="console-stats">

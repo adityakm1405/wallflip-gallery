@@ -485,7 +485,6 @@ export function Settings() {
                 <h2>Theme</h2>
                 <p>Choose an accent palette for the Settings window and wallpaper gallery.</p>
               </div>
-              <span className="theme-preview-status">Live preview</span>
             </div>
 
             <div className="theme-option-grid">

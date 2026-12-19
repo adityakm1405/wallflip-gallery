@@ -1278,8 +1278,6 @@ input:focus-visible {
 /* Developer Console */
 .developer-console-panel { display:flex; min-width:0; flex-direction:column; gap:14px; }
 .developer-console-heading { align-items:center; }
-.console-live { display:inline-flex; align-items:center; gap:7px; padding:5px 9px; border:1px solid #34483d; border-radius:999px; background:#1d2923; color:#a5d5b4; font-size:10px; font-weight:750; letter-spacing:.08em; }
-.console-live i { width:7px; height:7px; border-radius:50%; background:#79c994; box-shadow:0 0 9px rgba(121,201,148,.45); }
 .console-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
 .console-stats>div { display:flex; min-width:0; flex-direction:column; gap:3px; padding:11px 12px; border:1px solid var(--outline-soft); border-radius:10px; background:#191c21; }
 .console-stats strong { color:#edf0f3; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -2717,20 +2715,6 @@ body,
 
 /* Theme picker */
 .theme-panel { display:flex; flex-direction:column; gap:18px; }
-.theme-preview-status {
-  display:inline-flex;
-  align-items:center;
-  align-self:flex-start;
-  padding:5px 9px;
-  border:1px solid rgba(129,201,149,.52);
-  border-radius:999px;
-  background:rgba(129,201,149,.14);
-  color:#81c995;
-  box-shadow:inset 0 0 0 1px rgba(129,201,149,.12);
-  font-size:10px;
-  font-weight:700;
-  white-space:nowrap;
-}
 .theme-subheading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .theme-subheading h3 { margin:0; color:#edf0f3; font-size:14px; font-weight:650; }
 .theme-subheading p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
@@ -3282,27 +3266,22 @@ body,
 /* Release Notes dialog inherits the complete selected Settings palette.
    Large areas get a restrained hue tint; interactive and editorial details use
    the full accent while keeping body copy high-contrast and easy to read. */
-.settings-shell .release-notes-backdrop {
-  background:color-mix(in srgb, var(--accent) 7%, rgba(5,7,10,.76));
-}
 .settings-shell .release-notes-dialog {
-  --release-surface:color-mix(in srgb, var(--accent) 9%, #191c22);
-  --release-surface-raised:color-mix(in srgb, var(--accent) 14%, #222832);
-  --release-surface-deep:color-mix(in srgb, var(--accent) 6%, #171a20);
-  --release-border:color-mix(in srgb, var(--accent) 38%, #3b424d);
+  --release-surface:color-mix(in srgb, var(--accent) 3%, #191c22);
+  --release-surface-raised:color-mix(in srgb, var(--accent) 5%, #222832);
+  --release-surface-deep:color-mix(in srgb, var(--accent) 2%, #171a20);
+  --release-border:color-mix(in srgb, var(--accent) 24%, #3b424d);
   border-color:var(--release-border);
   background:var(--release-surface);
-  box-shadow:
-    0 28px 90px rgba(0,0,0,.58),
-    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow:0 28px 90px rgba(0,0,0,.58);
 }
 .settings-shell .release-notes-header {
-  border-bottom-color:color-mix(in srgb, var(--accent) 30%, #343b46);
+  border-bottom-color:color-mix(in srgb, var(--accent) 20%, #343b46);
   background:
     linear-gradient(
       125deg,
-      color-mix(in srgb, var(--accent) 19%, transparent),
-      color-mix(in srgb, var(--accent) 7%, transparent) 48%,
+      color-mix(in srgb, var(--accent) 8%, transparent),
+      color-mix(in srgb, var(--accent) 3%, transparent) 48%,
       transparent 82%
     ),
     var(--release-surface);
@@ -3311,19 +3290,19 @@ body,
   color:var(--accent);
 }
 .settings-shell .release-notes-header h2 {
-  color:color-mix(in srgb, var(--accent) 18%, #f1f3f6);
+  color:color-mix(in srgb, var(--accent) 7%, #f1f3f6);
 }
 .settings-shell .release-notes-header p {
   color:color-mix(in srgb, var(--accent-hover) 15%, #aeb6c2);
 }
 .settings-shell .release-notes-close {
-  border-color:color-mix(in srgb, var(--accent) 38%, #3a414b);
+  border-color:color-mix(in srgb, var(--accent) 22%, #3a414b);
   background:var(--release-surface-raised);
   color:var(--accent-hover);
 }
 .settings-shell .release-notes-close:hover {
-  border-color:var(--accent);
-  background:color-mix(in srgb, var(--accent) 24%, #252a32);
+  border-color:color-mix(in srgb, var(--accent) 58%, #3a414b);
+  background:color-mix(in srgb, var(--accent) 12%, #252a32);
   color:#fff;
 }
 .settings-shell .release-notes-content {
@@ -3366,17 +3345,17 @@ body,
   color:#f1f3f6;
 }
 .settings-shell .release-notes-footer {
-  border-top-color:color-mix(in srgb, var(--accent) 32%, #343b46);
-  background:color-mix(in srgb, var(--accent) 9%, #171a20);
+  border-top-color:color-mix(in srgb, var(--accent) 20%, #343b46);
+  background:color-mix(in srgb, var(--accent) 3%, #171a20);
 }
 .settings-shell .release-notes-footer .btn.ghost {
-  border-color:color-mix(in srgb, var(--accent) 36%, #414955);
-  background:color-mix(in srgb, var(--accent) 8%, #252a32);
+  border-color:color-mix(in srgb, var(--accent) 24%, #414955);
+  background:color-mix(in srgb, var(--accent) 4%, #252a32);
   color:var(--accent-hover);
 }
 .settings-shell .release-notes-footer .btn.ghost:hover:not(:disabled) {
-  border-color:var(--accent);
-  background:var(--accent-soft-strong);
+  border-color:color-mix(in srgb, var(--accent) 58%, #414955);
+  background:color-mix(in srgb, var(--accent) 12%, #252a32);
   color:#f4f6f8;
 }
 .settings-shell .release-notes-footer .btn.release-notes-done,
