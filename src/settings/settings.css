@@ -3277,3 +3277,117 @@ body,
   overflow-x:hidden !important;
   overflow-y:auto !important;
 }
+
+
+/* Release Notes dialog inherits the complete selected Settings palette.
+   Large areas get a restrained hue tint; interactive and editorial details use
+   the full accent while keeping body copy high-contrast and easy to read. */
+.settings-shell .release-notes-backdrop {
+  background:color-mix(in srgb, var(--accent) 7%, rgba(5,7,10,.76));
+}
+.settings-shell .release-notes-dialog {
+  --release-surface:color-mix(in srgb, var(--accent) 9%, #191c22);
+  --release-surface-raised:color-mix(in srgb, var(--accent) 14%, #222832);
+  --release-surface-deep:color-mix(in srgb, var(--accent) 6%, #171a20);
+  --release-border:color-mix(in srgb, var(--accent) 38%, #3b424d);
+  border-color:var(--release-border);
+  background:var(--release-surface);
+  box-shadow:
+    0 28px 90px rgba(0,0,0,.58),
+    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.settings-shell .release-notes-header {
+  border-bottom-color:color-mix(in srgb, var(--accent) 30%, #343b46);
+  background:
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--accent) 19%, transparent),
+      color-mix(in srgb, var(--accent) 7%, transparent) 48%,
+      transparent 82%
+    ),
+    var(--release-surface);
+}
+.settings-shell .release-notes-eyebrow {
+  color:var(--accent);
+}
+.settings-shell .release-notes-header h2 {
+  color:color-mix(in srgb, var(--accent) 18%, #f1f3f6);
+}
+.settings-shell .release-notes-header p {
+  color:color-mix(in srgb, var(--accent-hover) 15%, #aeb6c2);
+}
+.settings-shell .release-notes-close {
+  border-color:color-mix(in srgb, var(--accent) 38%, #3a414b);
+  background:var(--release-surface-raised);
+  color:var(--accent-hover);
+}
+.settings-shell .release-notes-close:hover {
+  border-color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 24%, #252a32);
+  color:#fff;
+}
+.settings-shell .release-notes-content {
+  background:var(--release-surface-deep);
+  color:#dce1e9;
+  scrollbar-color:var(--accent) transparent;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar {
+  width:5px;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-track {
+  background:transparent;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-thumb {
+  border-radius:999px;
+  background:color-mix(in srgb, var(--accent) 76%, transparent);
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-thumb:hover {
+  background:var(--accent-hover);
+}
+.settings-shell .release-note-heading {
+  color:color-mix(in srgb, var(--accent) 20%, #eef1f5);
+}
+.settings-shell .release-note-bullet {
+  color:#dce1e9;
+}
+.settings-shell .release-note-bullet > span:first-child {
+  color:var(--accent);
+}
+.settings-shell .release-notes-content a {
+  color:var(--accent-hover);
+  text-decoration-color:color-mix(in srgb, var(--accent) 58%, transparent);
+  text-underline-offset:3px;
+}
+.settings-shell .release-notes-content a:hover {
+  color:var(--accent);
+}
+.settings-shell .release-notes-content strong,
+.settings-shell .release-notes-content b {
+  color:#f1f3f6;
+}
+.settings-shell .release-notes-footer {
+  border-top-color:color-mix(in srgb, var(--accent) 32%, #343b46);
+  background:color-mix(in srgb, var(--accent) 9%, #171a20);
+}
+.settings-shell .release-notes-footer .btn.ghost {
+  border-color:color-mix(in srgb, var(--accent) 36%, #414955);
+  background:color-mix(in srgb, var(--accent) 8%, #252a32);
+  color:var(--accent-hover);
+}
+.settings-shell .release-notes-footer .btn.ghost:hover:not(:disabled) {
+  border-color:var(--accent);
+  background:var(--accent-soft-strong);
+  color:#f4f6f8;
+}
+.settings-shell .release-notes-footer .btn.release-notes-done,
+.settings-shell .release-notes-footer .btn.release-notes-done:visited,
+.settings-shell .release-notes-footer .btn.release-notes-done:hover:not(:disabled),
+.settings-shell .release-notes-footer .btn.release-notes-done:focus-visible,
+.settings-shell .release-notes-footer .btn.release-notes-done:active:not(:disabled) {
+  border-color:transparent !important;
+  background:var(--accent) !important;
+  color:#17202d !important;
+}
+.settings-shell .release-notes-footer .btn.release-notes-done:hover:not(:disabled) {
+  background:var(--accent-hover) !important;
+}
