@@ -13,6 +13,7 @@ import {
 } from "../lib/api";
 import type { Config, CycleMode, Fit, SettingsTheme, StyleSetting, TransitionName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
+import wallflipLandscapePng from "../assets/wallflip-landscape.png";
 
 import { DeveloperConsole } from "./DeveloperConsole";
 import { Tooltip } from "./Tooltip";
@@ -137,12 +138,7 @@ function WindowChrome() {
         onDoubleClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
       >
         <div className="window-titlebar-brand" data-tauri-drag-region>
-          <span className="window-titlebar-mark" data-tauri-drag-region aria-hidden="true">
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-          </span>
+          <img className="window-titlebar-mark" src={wallflipLandscapePng} alt="" aria-hidden="true" data-tauri-drag-region />
           <span className="window-title" data-tauri-drag-region>WallFlip</span>
           <span className="window-title-separator" data-tauri-drag-region>·</span>
           <span className="window-title-context" data-tauri-drag-region>Settings</span>
@@ -458,7 +454,7 @@ export function Settings() {
       <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
         <aside className="settings-sidebar">
         <div className="sidebar-brand">
-          <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+          <div className="brand-icon sidebar-hamburger" aria-hidden="true"><span /><span /><span /></div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
         </div>
         <div className="sidebar-label">PREFERENCES</div>
@@ -673,7 +669,7 @@ export function Settings() {
 
             <div className="about-overview">
               <div className="about-identity">
-                <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+                <img className="about-brand-icon" src={wallflipLandscapePng} alt="" aria-hidden="true" />
                 <div>
                   <strong>WallFlip</strong>
                   <small>Desktop wallpaper gallery</small>
