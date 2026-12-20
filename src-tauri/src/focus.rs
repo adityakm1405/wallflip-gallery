@@ -28,6 +28,18 @@ pub fn mask_alt_tap() {
 #[allow(dead_code)]
 pub fn mask_alt_tap() {}
 
+/// Checks whether the foreground app is maximized or borderless fullscreen on its monitor.
+/// The desktop shell is excluded so the shortcuts remain available when the desktop is visible.
+#[cfg(windows)]
+pub fn foreground_window_is_maximized_or_fullscreen() -> bool {
+    imp::foreground_window_is_maximized_or_fullscreen()
+}
+
+#[cfg(not(windows))]
+pub fn foreground_window_is_maximized_or_fullscreen() -> bool {
+    false
+}
+
 /// Removes the system menu from the gallery window so there is no menu for Alt/Up to open.
 #[cfg(windows)]
 pub fn strip_system_menu(hwnd: *mut c_void) {
@@ -41,14 +53,18 @@ pub fn strip_system_menu(_hwnd: *mut c_void) {}
 #[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
-    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, SetFocus, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
         VIRTUAL_KEY,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId, SetForegroundWindow,
+        BringWindowToTop, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongPtrW,
+        GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, IsZoomed, SetForegroundWindow,
         SetWindowLongPtrW, GWL_STYLE, WS_SYSMENU,
     };
 
@@ -68,6 +84,47 @@ mod imp {
             };
             let inputs = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
             SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+        }
+    }
+
+    /// True for a maximized foreground window or a borderless window that covers its monitor.
+    /// Restored windows are deliberately allowed, even when they are visible over the desktop.
+    pub fn foreground_window_is_maximized_or_fullscreen() -> bool {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.is_invalid() || hwnd == GetDesktopWindow() || hwnd == GetShellWindow() {
+                return false;
+            }
+            if !IsWindowVisible(hwnd).as_bool() {
+                return false;
+            }
+            if IsZoomed(hwnd).as_bool() {
+                return true;
+            }
+
+            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            if monitor.is_invalid() {
+                return false;
+            }
+            let mut monitor_info = MONITORINFO::default();
+            monitor_info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if !GetMonitorInfoW(monitor, &mut monitor_info).as_bool() {
+                return false;
+            }
+
+            let mut window_rect = RECT::default();
+            if GetWindowRect(hwnd, &mut window_rect).is_err() {
+                return false;
+            }
+
+            // Permit a two-pixel discrepancy for frame/border rounding while remaining
+            // strict enough not to classify a normal restored window as fullscreen.
+            const EDGE_TOLERANCE: i32 = 2;
+            let screen = monitor_info.rcMonitor;
+            window_rect.left <= screen.left + EDGE_TOLERANCE
+                && window_rect.top <= screen.top + EDGE_TOLERANCE
+                && window_rect.right >= screen.right - EDGE_TOLERANCE
+                && window_rect.bottom >= screen.bottom - EDGE_TOLERANCE
         }
     }
 

@@ -21,6 +21,7 @@ export interface Config {
   style: StyleSetting;
   gallery_hotkey: string;
   cycle_hotkey: string;
+  hotkeys_ignore_maximized_fullscreen: boolean;
   mode: CycleMode;
   fit: Fit;
   transition: TransitionName;

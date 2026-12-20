@@ -374,6 +374,17 @@ fn hotkeys_locked(app: &AppHandle) -> bool {
     matches!(*app.state::<AppState>().change.lock().unwrap(), Some((_, t)) if t.elapsed() < HOTKEY_LOCK_MAX)
 }
 
+/// Returns true when the optional foreground-window rule should suppress both global shortcuts.
+/// The gallery itself is exempt so Alt+W can always close it again.
+fn should_suppress_global_hotkeys(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let enabled = state.cfg.lock().unwrap().hotkeys_ignore_maximized_fullscreen;
+    if !enabled || state.overlay_open.load(Ordering::SeqCst) {
+        return false;
+    }
+    focus::foreground_window_is_maximized_or_fullscreen()
+}
+
 fn show_overlay(app: &AppHandle) {
     log_event_structured(app, "INFO", "Gallery", "GalleryOpen", "STARTED",
         "Gallery open requested", None, None);
@@ -541,7 +552,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
     }
     gs.unregister_all().map_err(|e| e.to_string())?;
     gs.on_shortcut(gallery, |app, _, ev| {
-        if ev.state() == ShortcutState::Pressed {
+        if ev.state() == ShortcutState::Pressed && !should_suppress_global_hotkeys(app) {
             log_event(app, "DEBUG", "Input", "Gallery shortcut pressed", None);
             focus::mask_alt_tap();
             if !hotkeys_locked(app) {
@@ -551,7 +562,7 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
     })
     .map_err(|_| format!("{} is already used by another program.", cfg.gallery_hotkey))?;
     gs.on_shortcut(quick, |app, _, ev| {
-        if ev.state() == ShortcutState::Pressed {
+        if ev.state() == ShortcutState::Pressed && !should_suppress_global_hotkeys(app) {
             log_event(app, "DEBUG", "Input", "Next-wallpaper shortcut pressed", None);
             focus::mask_alt_tap();
             if !hotkeys_locked(app) {

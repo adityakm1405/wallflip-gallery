@@ -603,6 +603,10 @@ export function Settings() {
                 <input type="checkbox" checked={cfg.memory_pressure_hint} onChange={(e) => set("memory_pressure_hint", e.target.checked)} />
                 <span className="advanced-setting-option-copy"><strong>Request memory cleanup on close</strong><small>Send a memory-pressure hint after the gallery closes. It may be ignored and does not guarantee GPU-memory release.</small></span>
               </label>
+              <label className="advanced-setting-option">
+                <input type="checkbox" checked={cfg.hotkeys_ignore_maximized_fullscreen} onChange={(e) => set("hotkeys_ignore_maximized_fullscreen", e.target.checked)} />
+                <span className="advanced-setting-option-copy"><strong>Ignore shortcuts in maximized or fullscreen apps</strong><small>Don't trigger Alt+W or Alt+Shift+W while the foreground app is maximized or fills the monitor. Shortcuts still work over restored, non-maximized windows.</small></span>
+              </label>
             </div>
           </section>
 

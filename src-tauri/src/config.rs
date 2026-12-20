@@ -129,6 +129,8 @@ pub struct Config {
     pub gallery_hotkey: String,
     /// Instantly applies the next wallpaper (uses `mode`).
     pub cycle_hotkey: String,
+    /// Ignore both global shortcuts while the foreground app is maximized or fullscreen.
+    pub hotkeys_ignore_maximized_fullscreen: bool,
     pub mode: Mode,
     pub fit: Fit,
     /// Animation for changes you trigger (gallery, quick-cycle). Auto-change always uses `Native`.
@@ -186,6 +188,7 @@ impl Default for Config {
             style: StyleSetting::Carousel,
             gallery_hotkey: "Alt+W".into(),
             cycle_hotkey: "Alt+Shift+W".into(),
+            hotkeys_ignore_maximized_fullscreen: false,
             mode: Mode::NoRepeat,
             fit: Fit::Fill,
             transition: Transition::Circle,
@@ -295,6 +298,7 @@ mod tests {
         assert_eq!(Transition::Flip.key(), "flip");
         assert_eq!(v["gallery_hotkey"], "Alt+W");
         assert_eq!(v["cycle_hotkey"], "Alt+Shift+W");
+        assert!(!v["hotkeys_ignore_maximized_fullscreen"].as_bool().unwrap());
         assert!(v["folder"].is_null());
     }
 
@@ -304,6 +308,7 @@ mod tests {
         assert_eq!(c.folder.as_deref(), Some("D:\\Pics"));
         assert_eq!(c.style, StyleSetting::Fan);
         assert_eq!(c.mode, Mode::NoRepeat);
+        assert!(!c.hotkeys_ignore_maximized_fullscreen);
         let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
     }
