@@ -1,6 +1,6 @@
 name: Build Windows
 
-# Keep only the newest build for each branch or pull request.
+# Keep only the newest build for each branch or pull request; release commits rebuild and publish the versioned release.
 concurrency:
   group: wallflip-${{ github.workflow }}-${{ github.ref }}-ci-v2
   cancel-in-progress: true
