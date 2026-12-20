@@ -66,7 +66,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Wallpaper rotation** | Choose No repeats, Shuffle or In order, and configure timed wallpaper changes. |
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
-| **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
+| **Built-in diagnostics** | Severity-specific counters for FATAL, ERROR, WARN, INFO, DEBUG and TRACE, plus searchable structured events, outcomes and metadata. |
 | **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, 12 accent palettes that also color the selected wallpaper card border in the gallery, signed self-updates, and in-app release notes. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
@@ -74,7 +74,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.8.1</h3>
+  <h3>WallFlip Gallery 2.9.0</h3>
   <p>For 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
@@ -242,7 +242,7 @@ The thumbnail cache is pruned after 60 days.
 ## Release history
 
 <details>
-  <summary><strong>WallFlip Gallery 2.8.1</strong> — Installed-version release notes fix</summary>
+  <summary><strong>WallFlip Gallery 2.9.0</strong> — Installed-version release notes fix</summary>
 
   - The **Release notes** button now shows the GitHub release description for the version currently installed, not the newest available update.
   - Restored the original formatted release-description content in the in-app popup; the repository README is not displayed there.
