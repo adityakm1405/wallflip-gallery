@@ -21,7 +21,6 @@ on:
       - "transition.html"
       - "vite.config.ts"
       - "tsconfig.json"
-      - "README.md"
   pull_request:
     branches: [main]
     paths:
@@ -35,7 +34,6 @@ on:
       - "transition.html"
       - "vite.config.ts"
       - "tsconfig.json"
-      - "README.md"
   workflow_dispatch:
     inputs:
       publish_release:
