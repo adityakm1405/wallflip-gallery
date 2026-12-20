@@ -269,12 +269,12 @@ export function Overlay() {
     async (index: number) => {
       const item = items[index];
       if (!item) return;
-      logFrontend("INFO", "Gallery", `Wallpaper selected: ${item.name}`);
+      logFrontend("INFO", "Gallery", `Wallpaper selected: ${item.name}`, undefined, "WallpaperSelection", "STARTED", { wallpaper: item.name });
       try {
         await applyWallpaper(item.id); // Rust hides the overlay on success
-        logFrontend("INFO", "Gallery", `Wallpaper selection completed: ${item.name}`);
+        logFrontend("INFO", "Gallery", `Wallpaper selection completed: ${item.name}`, undefined, "WallpaperSelection", "SUCCESS", { wallpaper: item.name });
       } catch (e) {
-        logFrontend("ERROR", "Gallery", `Wallpaper selection failed: ${item.name}`, String(e));
+        logFrontend("ERROR", "Gallery", `Wallpaper selection failed: ${item.name}`, String(e), "WallpaperSelection", "FAILED", { wallpaper: item.name });
         say(String(e));
       }
     },

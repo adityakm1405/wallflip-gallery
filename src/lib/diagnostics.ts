@@ -1,14 +1,25 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { DiagnosticLevel } from "./api";
+import type { DiagnosticLevel, DiagnosticOutcome } from "./api";
 
-/** Send an important frontend event to the shared Rust diagnostics pipeline. */
+/** Send a frontend event to the shared Rust diagnostics pipeline. */
 export function logFrontend(
   level: DiagnosticLevel,
   category: string,
   message: string,
   details?: string,
+  event?: string,
+  outcome?: DiagnosticOutcome,
+  metadata?: Record<string, unknown>,
 ): void {
-  void invoke("frontend_log", { level, category, message, details: details ?? null }).catch(() => {
+  void invoke("frontend_log", {
+    level,
+    category,
+    message,
+    details: details ?? null,
+    event: event ?? null,
+    outcome: outcome ?? null,
+    metadata: metadata ?? null,
+  }).catch(() => {
     // Diagnostics must never interfere with the application if the Rust side is unavailable.
   });
 }

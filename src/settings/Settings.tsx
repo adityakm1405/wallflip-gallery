@@ -431,7 +431,7 @@ export function Settings() {
   };
 
   const save = async () => {
-    logFrontend("INFO", "Settings", "Save changes requested");
+    logFrontend("INFO", "Settings", "Save changes requested", undefined, "SettingsSave", "STARTED");
     setBusy(true);
     setStatus(null);
     try {
@@ -440,9 +440,9 @@ export function Settings() {
       setCfg(nextConfig);
       setSaved(nextConfig);
       setStatus({ ok: true, text: "All changes saved" });
-      logFrontend("INFO", "Settings", "Settings saved successfully");
+      logFrontend("INFO", "Settings", "Settings saved successfully", undefined, "SettingsSave", "SUCCESS");
     } catch (e) {
-      logFrontend("ERROR", "Settings", "Settings save failed", String(e));
+      logFrontend("ERROR", "Settings", "Settings save failed", String(e), "SettingsSave", "FAILED");
       setStatus({ ok: false, text: String(e) });
     } finally {
       setBusy(false);

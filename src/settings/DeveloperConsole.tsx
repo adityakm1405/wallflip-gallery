@@ -13,7 +13,7 @@ import type { DiagnosticLevel, DiagnosticLogEntry, DiagnosticsSnapshot } from ".
 
 const ROW_HEIGHT = 58;
 const OVERSCAN = 7;
-const LEVELS: Array<"ALL" | DiagnosticLevel> = ["ALL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE"];
+const LEVELS: Array<"ALL" | DiagnosticLevel> = ["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE"];
 
 function mergeEntries(current: DiagnosticLogEntry[], incoming: DiagnosticLogEntry[]): DiagnosticLogEntry[] {
   const byId = new Map<number, DiagnosticLogEntry>();
@@ -80,18 +80,26 @@ export function DeveloperConsole() {
       if (level !== "ALL" && entry.level !== level) return false;
       if (category !== "ALL" && entry.category !== category) return false;
       if (!needle) return true;
-      return [entry.message, entry.category, entry.details ?? ""].join(" ").toLowerCase().includes(needle);
+      return [
+        entry.message,
+        entry.category,
+        entry.event ?? "",
+        entry.outcome ?? "",
+        entry.details ?? "",
+        entry.metadata ? JSON.stringify(entry.metadata) : "",
+      ].join(" ").toLowerCase().includes(needle);
     });
   }, [entries, query, level, category]);
 
   const selected = entries.find((entry) => entry.id === selectedId) ?? (filtered.length ? filtered[filtered.length - 1] : null);
   const levelCounts = useMemo(() => {
     const counts: Record<DiagnosticLevel, number> = {
-      TRACE: 0,
-      DEBUG: 0,
-      INFO: 0,
-      WARN: 0,
+      FATAL: 0,
       ERROR: 0,
+      WARN: 0,
+      INFO: 0,
+      DEBUG: 0,
+      TRACE: 0,
     };
     for (const entry of entries) counts[entry.level] += 1;
     return counts;
@@ -224,11 +232,12 @@ export function DeveloperConsole() {
       <div className="console-stats-group">
         <div className="console-stats-label">Log levels</div>
         <div className="console-stats">
+          <div className="console-stat-fatal"><strong>{levelCounts.FATAL.toLocaleString()}</strong><small>FATAL</small></div>
+          <div className="console-stat-error"><strong>{levelCounts.ERROR.toLocaleString()}</strong><small>ERROR</small></div>
+          <div className="console-stat-warn"><strong>{levelCounts.WARN.toLocaleString()}</strong><small>WARN</small></div>
           <div className="console-stat-info"><strong>{levelCounts.INFO.toLocaleString()}</strong><small>INFO</small></div>
           <div className="console-stat-debug"><strong>{levelCounts.DEBUG.toLocaleString()}</strong><small>DEBUG</small></div>
           <div className="console-stat-trace"><strong>{levelCounts.TRACE.toLocaleString()}</strong><small>TRACE</small></div>
-          <div className="console-stat-warn"><strong>{levelCounts.WARN.toLocaleString()}</strong><small>WARN</small></div>
-          <div className="console-stat-error"><strong>{levelCounts.ERROR.toLocaleString()}</strong><small>ERROR</small></div>
         </div>
       </div>
 
@@ -300,7 +309,11 @@ export function DeveloperConsole() {
                     <time>{timeLabel(entry.timestamp_ms)}</time>
                     <span className={"console-level level-" + entry.level.toLowerCase()}>{entry.level}</span>
                     <span className="console-category">{entry.category}</span>
-                    <span className="console-message">{entry.message}</span>
+                    <span className="console-message">
+                      {entry.event && <span className="console-event">{entry.event}</span>}
+                      {entry.message}
+                      {entry.outcome && <span className={"console-outcome outcome-" + entry.outcome.toLowerCase()}>{entry.outcome}</span>}
+                    </span>
                   </button>
                 );
               })}
@@ -335,7 +348,24 @@ export function DeveloperConsole() {
           <strong>{selected ? `Entry #${selected.id} · ${selected.category}` : "Entry details"}</strong>
           {selected && <span className={"console-level level-" + selected.level.toLowerCase()}>{selected.level}</span>}
         </div>
-        {selected ? <><p>{selected.message}</p>{selected.details && <pre>{selected.details}</pre>}</> : <p>Select a log entry to inspect its details.</p>}
+        {selected ? (
+          <>
+            {(selected.event || selected.outcome) && (
+              <div className="console-detail-meta">
+                {selected.event && <div><small>Event</small><strong>{selected.event}</strong></div>}
+                {selected.outcome && <div><small>Outcome</small><span className={"console-outcome outcome-" + selected.outcome.toLowerCase()}>{selected.outcome}</span></div>}
+              </div>
+            )}
+            <p>{selected.message}</p>
+            {selected.details && <pre>{selected.details}</pre>}
+            {selected.metadata && (
+              <div className="console-structured-data">
+                <small>Structured details</small>
+                <pre>{JSON.stringify(selected.metadata, null, 2)}</pre>
+              </div>
+            )}
+          </>
+        ) : <p>Select a log entry to inspect its details.</p>}
       </div>
 
       <div className="console-footer">
