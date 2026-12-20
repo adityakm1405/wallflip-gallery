@@ -249,6 +249,21 @@ export function Settings() {
   const [autostart, setAuto] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const suppressNativeContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+
+    // Capture before React's delegated handlers so the WebView never opens
+    // Chromium's native right-click menu anywhere in the Settings window.
+    window.addEventListener("contextmenu", suppressNativeContextMenu, true);
+    return () => {
+      window.removeEventListener("contextmenu", suppressNativeContextMenu, true);
+    };
+  }, []);
+
   const [isMaximized, setIsMaximized] = useState(false);
   const [footerExpanded, setFooterExpanded] = useState(false);
   const footerRef = useRef<HTMLElement | null>(null);
@@ -446,7 +461,7 @@ export function Settings() {
   };
 
   return (
-    <div className="settings-shell" data-theme={cfg.settings_theme} onContextMenuCapture={(event) => event.preventDefault()}>
+    <div className="settings-shell" data-theme={cfg.settings_theme}>
       <WindowChrome />
       <main className="settings-page">
 
@@ -751,6 +766,7 @@ export function Settings() {
               type="button"
               aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
               aria-expanded={footerExpanded}
+              title=""
               onClick={() => setFooterExpanded((expanded) => !expanded)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
