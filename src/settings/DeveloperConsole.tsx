@@ -86,8 +86,17 @@ export function DeveloperConsole() {
   }, [entries, query, level, category]);
 
   const selected = entries.find((entry) => entry.id === selectedId) ?? (filtered.length ? filtered[filtered.length - 1] : null);
-  const errorCount = entries.filter((entry) => entry.level === "ERROR").length;
-  const warningCount = entries.filter((entry) => entry.level === "WARN").length;
+  const levelCounts = useMemo(() => {
+    const counts: Record<DiagnosticLevel, number> = {
+      TRACE: 0,
+      DEBUG: 0,
+      INFO: 0,
+      WARN: 0,
+      ERROR: 0,
+    };
+    for (const entry of entries) counts[entry.level] += 1;
+    return counts;
+  }, [entries]);
   const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const end = Math.min(filtered.length, Math.ceil((scrollTop + 360) / ROW_HEIGHT) + OVERSCAN);
   const visibleRows = filtered.slice(start, end);
@@ -203,11 +212,23 @@ export function DeveloperConsole() {
         <span className="console-live"><i /> LIVE</span>
       </div>
 
-      <div className="console-stats">
-        <div><strong>{entries.length.toLocaleString()}</strong><small>Buffered entries</small></div>
-        <div><strong className="console-error-count">{errorCount}</strong><small>Errors</small></div>
-        <div><strong className="console-warn-count">{warningCount}</strong><small>Warnings</small></div>
-        <div><strong>{snapshot?.dropped_file_entries ?? 0}</strong><small>File queue drops</small></div>
+      <div className="console-stats-group">
+        <div className="console-stats-label">Log levels</div>
+        <div className="console-stats">
+          <div className="console-stat-info"><strong>{levelCounts.INFO.toLocaleString()}</strong><small>INFO</small></div>
+          <div className="console-stat-debug"><strong>{levelCounts.DEBUG.toLocaleString()}</strong><small>DEBUG</small></div>
+          <div className="console-stat-trace"><strong>{levelCounts.TRACE.toLocaleString()}</strong><small>TRACE</small></div>
+          <div className="console-stat-warn"><strong>{levelCounts.WARN.toLocaleString()}</strong><small>WARN</small></div>
+          <div className="console-stat-error"><strong>{levelCounts.ERROR.toLocaleString()}</strong><small>ERROR</small></div>
+        </div>
+      </div>
+
+      <div className="console-stats-group">
+        <div className="console-stats-label">Runtime</div>
+        <div className="console-runtime-stats">
+          <div className="console-stat-buffered"><strong>{entries.length.toLocaleString()}</strong><small>Buffered entries</small></div>
+          <div className="console-stat-drops"><strong className={(snapshot?.dropped_file_entries ?? 0) > 0 ? "console-runtime-drop-count" : ""}>{(snapshot?.dropped_file_entries ?? 0).toLocaleString()}</strong><small>File queue drops</small></div>
+        </div>
       </div>
 
       <div className="console-toolbar">
