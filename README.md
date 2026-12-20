@@ -55,7 +55,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Wallpaper transitions** | 13 animated transition effects, plus the native Windows fade. Transition duration is configurable from 0.2 to 3 seconds. |
 | **Desktop integration** | Borderless animation windows run on the Windows desktop layer, behind desktop icons and normal application windows. |
 | **Wallpaper rotation** | Choose No repeats, Shuffle or In order, and configure timed wallpaper changes. |
-| **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
+| **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. Optionally suppress global shortcuts while another app is maximized or fullscreen. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
 | **Built-in diagnostics** | Severity-specific counters for FATAL, ERROR, WARN, INFO, DEBUG and TRACE, plus searchable structured events, outcomes and metadata. |
 | **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, 12 accent palettes that also color the selected wallpaper card border in the gallery, signed self-updates, and in-app release notes. |
@@ -65,8 +65,8 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.9.0</h3>
-  <p>For 64-bit Windows 11</p>
+  <h3>WallFlip Gallery 2.10.0</h3>
+  <p>Current main-branch version · 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Portable%20EXE-8b75b8?style=for-the-badge" alt="Download portable executable" /></a>
@@ -79,7 +79,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Windows installer** | Per-user installation; no system-wide installation is required. |
 | **Portable executable** | Run `WallFlip-portable.exe` directly without installing the app. |
 
-The installer and portable executable are built by GitHub Actions from the `main` branch. Check the [latest release](https://github.com/adityakm1405/wallflip-gallery/releases/latest) for the newest build and its release notes.
+The installer and portable executable are built by GitHub Actions from the `main` branch. The source now targets **2.10.0**; the download links open the latest published release. Check the [latest release](https://github.com/adityakm1405/wallflip-gallery/releases/latest) for the newest published build and its release notes.
 
 ## Quick start
 
@@ -231,6 +231,13 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.10.0</strong> — Fullscreen-aware global hotkeys</summary>
+
+  - Added an Advanced setting to ignore **Alt+W** and **Alt+Shift+W** while another application is maximized or fullscreen.
+  - Both shortcuts remain available when an application is in a restored, non-maximized window or when the desktop is in the foreground.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.9.0</strong> — Developer Console and structured diagnostics</summary>

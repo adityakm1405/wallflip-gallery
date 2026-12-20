@@ -182,7 +182,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery 2.9.0 — Developer Console, structured diagnostics and interface refinements"
+            notes = "WallFlip Gallery 2.10.0 — Fullscreen-aware global hotkey controls"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -208,27 +208,17 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.9.0
+            ## WallFlip Gallery 2.10.0
 
-            This feature release expands application diagnostics and improves the built-in Developer Console.
+            ### Fullscreen-aware global hotkeys
+            - Adds an Advanced setting to suppress **Alt+W** and **Alt+Shift+W** while another application is maximized or fullscreen.
+            - Keeps both shortcuts available over restored, non-maximized windows and when the desktop is in the foreground.
+            - Keeps **Alt+W** available to close WallFlip's own gallery.
 
-            ### Developer Console
-            - Adds a dedicated **FATAL** severity alongside ERROR, WARN, INFO, DEBUG and TRACE, with a counter and filter for each level.
-            - Separates retained log-entry counts from runtime file-queue-drop counts.
-            - Displays event and outcome tags in log rows, with structured metadata in entry details.
-            - Extends search to event names, outcomes and metadata.
-
-            ### Structured diagnostics
-            - Adds event names, outcome states and JSON metadata to diagnostic entries and JSONL exports.
-            - Instruments wallpaper selection and application, transitions, library scans, update checks and WebView2 memory-target changes.
-            - Records measured library-scan and transition durations.
-            - Records unhandled application panics as FATAL while preserving normal panic output.
-
-            ### Interface refinements
-            - Sets Indigo as the default accent theme.
-            - Prevents the native browser context menu from appearing in Settings.
-            - Removes the tooltip from the bottom gallery close arrow.
-            - Removes the Live Preview and Live Text controls.
+            ### Existing features
+            - Retains the animated wallpaper gallery with Carousel, Depth, Fan, Grid and Random layouts.
+            - Includes 13 animated wallpaper transitions plus the native Windows fade.
+            - Includes the custom Settings experience, signed self-updates and built-in Developer Console.
 
             ### Build contents
             - **Windows installer:** signed per-user NSIS installer for 64-bit Windows, with updater metadata.
