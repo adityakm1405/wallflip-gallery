@@ -15,30 +15,30 @@
 
 ## Preview
 
-WallFlip's gallery layouts are best experienced in motion. The four 30 FPS GIFs below show how each layout presents and navigates your wallpaper collection. All previews are stored in the repository's root-level `media/` folder.
+WallFlip's gallery layouts are best experienced in motion. The four 30 FPS GIFs below show how each layout presents and navigates your wallpaper collection. Preview assets are hosted in the separate [WallFlip media repository](https://github.com/adityakm1405/wallflip-gallary-media), keeping large GIFs and screenshots out of this source repository so clones and ZIP downloads stay lightweight.
 
 <table>
   <tr>
     <td align="center" width="50%">
       <strong>Carousel</strong><br />
-      <img src="media/Carousel.gif" width="100%" alt="Animated preview of the WallFlip Carousel layout" />
+      <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Carousel.gif" width="100%" alt="Animated preview of the WallFlip Carousel layout" />
       <sub>One focused wallpaper with neighbouring cards arranged on either side.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Depth</strong><br />
-      <img src="media/Depth.gif" width="100%" alt="Animated preview of the WallFlip Depth layout" />
+      <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Depth.gif" width="100%" alt="Animated preview of the WallFlip Depth layout" />
       <sub>Layered wallpaper cards recede into the background.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <strong>Fan</strong><br />
-      <img src="media/Fan.gif" width="100%" alt="Animated preview of the WallFlip Fan layout" />
+      <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Fan.gif" width="100%" alt="Animated preview of the WallFlip Fan layout" />
       <sub>Cards follow a curved arc around the focused wallpaper.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Grid</strong><br />
-      <img src="media/Grid.gif" width="100%" alt="Animated preview of the WallFlip Grid layout" />
+      <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Grid.gif" width="100%" alt="Animated preview of the WallFlip Grid layout" />
       <sub>Browse the collection in a scrolling grid.</sub>
     </td>
   </tr>
@@ -117,7 +117,7 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 ## Settings
 
 <p align="center">
-  <img src="media/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+  <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive Preferences sidebar. The sidebar stays expanded in a maximized window and collapses to an icon rail in a restored window, expanding on hover. Contextual tooltips use WallFlip's custom floating style rather than native Windows/browser popups.
