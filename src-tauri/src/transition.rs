@@ -511,6 +511,20 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
                                 Some(serde_json::json!({ "wallpaper": wallpaper_name.clone() })),
                             ),
                         }
+                        crate::log_event_structured(
+                            app,
+                            "DEBUG",
+                            "Performance",
+                            "TransitionTiming",
+                            if result.is_ok() { "SUCCESS" } else { "FAILED" },
+                            "Wallpaper transition timing recorded",
+                            None,
+                            Some(serde_json::json!({
+                                "wallpaper": wallpaper_name.clone(),
+                                "elapsed_ms": started_at.elapsed().as_millis(),
+                                "effect": kind.key()
+                            })),
+                        );
                         return result;
                     }
                     Err(error) => {

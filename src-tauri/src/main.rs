@@ -163,6 +163,12 @@ fn rescan(app: &AppHandle, how: Rescan) {
             "elapsed_ms": scan_started.elapsed().as_millis(),
             "mode": scan_mode
         })));
+    log_event_structured(app, "DEBUG", "Performance", "LibraryScanTiming", "SUCCESS",
+        "Wallpaper library scan timing recorded", None,
+        Some(serde_json::json!({
+            "image_count": count,
+            "elapsed_ms": scan_started.elapsed().as_millis()
+        })));
 }
 
 /// Tells the playlist which wallpaper Windows is showing right now (it may have
