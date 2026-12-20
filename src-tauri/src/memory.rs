@@ -20,7 +20,13 @@ pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
     };
 
+    let target_name = if low { "low" } else { "normal" };
+    crate::log_event_structured(app, "DEBUG", "Memory", "WebViewMemoryTarget", "STARTED",
+        "Updating the gallery WebView2 memory target", None,
+        Some(serde_json::json!({ "target": target_name })));
+
     // Tauri dispatches this closure to the WebView's UI thread.
+    let app_for_callback = app.clone();
     let result = window.with_webview(move |webview| {
         let result = unsafe {
             webview.controller().CoreWebView2()
@@ -29,11 +35,22 @@ pub fn set_gallery_memory_level(app: &AppHandle, low: bool) {
                     .map_err(|error| format!("WebView2 memory targeting is unavailable: {error}")))
                 .and_then(|core| core.SetMemoryUsageTargetLevel(target).map_err(|error| error.to_string()))
         };
-        if let Err(error) = result {
-            eprintln!("wallflip: could not set the gallery WebView2 memory target: {error}");
+        match result {
+            Ok(()) => crate::log_event_structured(&app_for_callback, "DEBUG", "Memory",
+                "WebViewMemoryTarget", "SUCCESS", "Gallery WebView2 memory target updated", None,
+                Some(serde_json::json!({ "target": target_name }))),
+            Err(error) => {
+                crate::log_event_structured(&app_for_callback, "WARN", "Memory",
+                    "WebViewMemoryTarget", "FAILED", "Could not set the gallery WebView2 memory target",
+                    Some(error.to_string()), Some(serde_json::json!({ "target": target_name })));
+                eprintln!("wallflip: could not set the gallery WebView2 memory target: {error}");
+            }
         }
     });
     if let Err(error) = result {
+        crate::log_event_structured(app, "WARN", "Memory", "WebViewMemoryTarget", "FAILED",
+            "Could not access the gallery WebView2", Some(error.to_string()),
+            Some(serde_json::json!({ "target": target_name })));
         eprintln!("wallflip: could not access the gallery WebView2: {error}");
     }
 }

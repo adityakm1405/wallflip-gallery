@@ -465,7 +465,17 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     let mut kind = resolve(kind);
     let mut ms = ms;
     let wallpaper_name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    crate::log_event(app, "INFO", "Transition", &format!("Transition started for {wallpaper_name}"), Some(format!("effect={}, duration={}ms, fit={:?}, layer={:?}, persistent={persistent}", kind.key(), ms, fit, layer)));
+    crate::log_event_structured(app, "INFO", "Transition", "WallpaperTransition", "STARTED",
+        &format!("Transition started for {wallpaper_name}"),
+        Some(format!("effect={}, duration={}ms, fit={:?}, layer={:?}, persistent={persistent}", kind.key(), ms, fit, layer)),
+        Some(serde_json::json!({
+            "wallpaper": wallpaper_name.clone(),
+            "effect": kind.key(),
+            "duration_ms": ms,
+            "fit": format!("{fit:?}"),
+            "layer": format!("{layer:?}"),
+            "persistent": persistent
+        })));
     let mut fallback_reason: Option<String> = None;
     if persistent && kind == Transition::Native {
         // the permanent layer must show every change, including the timed ones: a short fade
@@ -485,13 +495,31 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
                 match play(app, &old, path, fit, kind, ms, hold, layer, &guard, close_gallery, persistent, false) {
                     Ok(result) => {
                         match &result {
-                            Ok(()) => crate::log_event(app, "INFO", "Transition", "Animated transition completed", Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis()))),
-                            Err(error) => crate::log_event(app, "ERROR", "Transition", "Wallpaper setter failed after animation", Some(error.clone())),
+                            Ok(()) => crate::log_event_structured(
+                                app, "INFO", "Transition", "WallpaperTransition", "SUCCESS",
+                                "Animated transition completed",
+                                Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis())),
+                                Some(serde_json::json!({
+                                    "wallpaper": wallpaper_name.clone(),
+                                    "elapsed_ms": started_at.elapsed().as_millis(),
+                                    "effect": kind.key()
+                                })),
+                            ),
+                            Err(error) => crate::log_event_structured(
+                                app, "ERROR", "Transition", "WallpaperTransition", "FAILED",
+                                "Wallpaper setter failed after animation", Some(error.clone()),
+                                Some(serde_json::json!({ "wallpaper": wallpaper_name.clone() })),
+                            ),
                         }
                         return result;
                     }
                     Err(error) => {
-                        crate::log_event(app, "WARN", "Transition", "Animated transition unavailable; using normal wallpaper change", Some(error.clone()));
+                        crate::log_event_structured(app, "WARN", "Transition", "WallpaperTransition", "SKIPPED",
+                            "Animated transition unavailable; using normal wallpaper change", Some(error.clone()),
+                            Some(serde_json::json!({
+                                "wallpaper": wallpaper_name.clone(),
+                                "fallback": "windows-wallpaper-api"
+                            })));
                         if close_gallery {
                             crate::hide_overlay_now(app);
                         }
@@ -513,8 +541,21 @@ pub fn apply(app: &AppHandle, path: &Path, fit: Fit, kind: Transition, ms: u32, 
     crate::log_event(app, "DEBUG", "Wallpaper", "Applying wallpaper through the Windows wallpaper API", Some(wallpaper_name.clone()));
     let result = wallpaper::set(path, fit);
     match &result {
-        Ok(()) => crate::log_event(app, "INFO", "Wallpaper", "Windows wallpaper API completed successfully", Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis()))),
-        Err(error) => crate::log_event(app, "ERROR", "Wallpaper", "Windows wallpaper API failed", Some(error.clone())),
+        Ok(()) => crate::log_event_structured(
+            app, "INFO", "Wallpaper", "WallpaperApiApply", "SUCCESS",
+            "Windows wallpaper API completed successfully",
+            Some(format!("wallpaper={}, elapsed={}ms", wallpaper_name, started_at.elapsed().as_millis())),
+            Some(serde_json::json!({
+                "wallpaper": wallpaper_name.clone(),
+                "elapsed_ms": started_at.elapsed().as_millis(),
+                "fit": format!("{fit:?}")
+            })),
+        ),
+        Err(error) => crate::log_event_structured(
+            app, "ERROR", "Wallpaper", "WallpaperApiApply", "FAILED",
+            "Windows wallpaper API failed", Some(error.clone()),
+            Some(serde_json::json!({ "wallpaper": wallpaper_name.clone() })),
+        ),
     }
     if result.is_ok() && fallback_reason.is_some() {
         let warning = "Animated transition unavailable; wallpaper changed normally.".to_string();
