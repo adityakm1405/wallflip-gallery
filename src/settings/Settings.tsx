@@ -11,8 +11,9 @@ import {
   saveConfig,
   setAutostart,
 } from "../lib/api";
-import type { Config, CycleMode, Fit, StyleSetting, TransitionName } from "../lib/api";
+import type { Config, CycleMode, Fit, SettingsTheme, StyleSetting, TransitionName } from "../lib/api";
 import { logFrontend } from "../lib/diagnostics";
+import wallflipLandscapePng from "../assets/wallflip-landscape.png";
 
 import { DeveloperConsole } from "./DeveloperConsole";
 import { Tooltip } from "./Tooltip";
@@ -97,6 +98,27 @@ const FITS: { id: Fit; label: string }[] = [
   { id: "span", label: "Span (all monitors)" },
 ];
 
+const SETTINGS_THEMES: {
+  id: SettingsTheme;
+  label: string;
+  accent: string;
+  hover: string;
+  hint: string;
+}[] = [
+  { id: "indigo", label: "Indigo", accent: "#9fa8f8", hover: "#bcc3ff", hint: "Default WallFlip palette" },
+  { id: "light-blue", label: "Light Blue", accent: "#a8c7fa", hover: "#c3d8ff", hint: "Cool sky-blue accents" },
+  { id: "purple", label: "Purple", accent: "#c6a0f6", hover: "#d9bcff", hint: "Soft violet highlights" },
+  { id: "orange", label: "Orange", accent: "#f0ad70", hover: "#ffc58f", hint: "Warm, energetic accents" },
+  { id: "red", label: "Red", accent: "#f28b82", hover: "#ffaaa3", hint: "Bold red highlights" },
+  { id: "green", label: "Green", accent: "#81c995", hover: "#a4dfb0", hint: "Calm green accents" },
+  { id: "pink", label: "Pink", accent: "#f2a7c6", hover: "#ffc1d9", hint: "Soft rose-pink accents" },
+  { id: "teal", label: "Teal", accent: "#80cbc4", hover: "#a4e5dd", hint: "Cool teal highlights" },
+  { id: "amber", label: "Amber", accent: "#e9c46a", hover: "#ffdf8a", hint: "Golden warm accents" },
+  { id: "cyan", label: "Cyan", accent: "#80deea", hover: "#a8f0f7", hint: "Bright cyan highlights" },
+  { id: "rose", label: "Rose", accent: "#e9a0a8", hover: "#ffc1c7", hint: "Muted rose accents" },
+  { id: "emerald", label: "Emerald", accent: "#69c6a5", hover: "#93e0c1", hint: "Rich emerald accents" },
+];
+
 const INTERVALS = [0, 1, 5, 15, 30, 60, 180, 720];
 const intervalLabel = (m: number) =>
   m === 0 ? "Off" : m < 60 ? `Every ${m} min` : `Every ${m / 60} h`;
@@ -116,12 +138,7 @@ function WindowChrome() {
         onDoubleClick={() => void settingsWindow.toggleMaximize().catch(console.error)}
       >
         <div className="window-titlebar-brand" data-tauri-drag-region>
-          <span className="window-titlebar-mark" data-tauri-drag-region aria-hidden="true">
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-            <i data-tauri-drag-region />
-          </span>
+          <img className="window-titlebar-mark" src={wallflipLandscapePng} alt="" aria-hidden="true" data-tauri-drag-region />
           <span className="window-title" data-tauri-drag-region>WallFlip</span>
           <span className="window-title-separator" data-tauri-drag-region>·</span>
           <span className="window-title-context" data-tauri-drag-region>Settings</span>
@@ -232,7 +249,50 @@ export function Settings() {
   const [autostart, setAuto] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const suppressNativeContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+
+    // Capture before React's delegated handlers so the WebView never opens
+    // Chromium's native right-click menu anywhere in the Settings window.
+    window.addEventListener("contextmenu", suppressNativeContextMenu, true);
+    return () => {
+      window.removeEventListener("contextmenu", suppressNativeContextMenu, true);
+    };
+  }, []);
+
   const [isMaximized, setIsMaximized] = useState(false);
+  const [footerExpanded, setFooterExpanded] = useState(false);
+  const footerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (isMaximized) setFooterExpanded(false);
+  }, [isMaximized]);
+
+  useEffect(() => {
+    if (!footerExpanded || isMaximized) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && footerRef.current && !footerRef.current.contains(target)) {
+        setFooterExpanded(false);
+      }
+    };
+    const handleOutsideKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFooterExpanded(false);
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("keydown", handleOutsideKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+      document.removeEventListener("keydown", handleOutsideKeyDown);
+    };
+  }, [footerExpanded, isMaximized]);
+
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<"idle" | "checking" | "current" | "available" | "error">("idle");
   const [updateMessage, setUpdateMessage] = useState("");
@@ -298,6 +358,7 @@ export function Settings() {
     void getAutostart().then(setAuto).catch(() => undefined);
 
   }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -370,7 +431,7 @@ export function Settings() {
   };
 
   const save = async () => {
-    logFrontend("INFO", "Settings", "Save changes requested");
+    logFrontend("INFO", "Settings", "Save changes requested", undefined, "SettingsSave", "STARTED");
     setBusy(true);
     setStatus(null);
     try {
@@ -379,9 +440,9 @@ export function Settings() {
       setCfg(nextConfig);
       setSaved(nextConfig);
       setStatus({ ok: true, text: "All changes saved" });
-      logFrontend("INFO", "Settings", "Settings saved successfully");
+      logFrontend("INFO", "Settings", "Settings saved successfully", undefined, "SettingsSave", "SUCCESS");
     } catch (e) {
-      logFrontend("ERROR", "Settings", "Settings save failed", String(e));
+      logFrontend("ERROR", "Settings", "Settings save failed", String(e), "SettingsSave", "FAILED");
       setStatus({ ok: false, text: String(e) });
     } finally {
       setBusy(false);
@@ -400,7 +461,7 @@ export function Settings() {
   };
 
   return (
-    <div className="settings-shell">
+    <div className="settings-shell" data-theme={cfg.settings_theme}>
       <WindowChrome />
       <main className="settings-page">
 
@@ -408,11 +469,18 @@ export function Settings() {
       <div className={"settings-main" + (isMaximized ? " is-maximized" : "")}>
         <aside className="settings-sidebar">
         <div className="sidebar-brand">
-          <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+          <div className="sidebar-icon sidebar-brand-gallery-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <rect x="3.5" y="4" width="17" height="16" rx="2.2" />
+              <path d="M6.5 16.5 10 12.8a1.2 1.2 0 0 1 1.75 0l2 2.1 1.4-1.5a1.1 1.1 0 0 1 1.65 0l1.2 1.3" />
+              <circle cx="15.9" cy="8.8" r="1.35" />
+            </svg>
+          </div>
           <div className="sidebar-brand-copy"><strong>WallFlip</strong></div>
         </div>
         <div className="sidebar-label">PREFERENCES</div>
         <nav className="sidebar-nav" aria-label="Settings sections">
+          <a className="sidebar-link" href="#theme"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.1a2.2 2.2 0 0 0 1.4-3.9 1.7 1.7 0 0 1 1.1-3h1.1A4.3 4.3 0 0 0 21 9.8C21 6 17 3 12 3Z" /><circle cx="7.8" cy="10" r="1" /><circle cx="11" cy="7.2" r="1" /><circle cx="15.4" cy="7.8" r="1" /><circle cx="17.2" cy="11.5" r="1" /></svg></span><span>Theme</span></a>
           <a className="sidebar-link" href="#library"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="14" height="14" rx="2" /><path d="M8 9h6M8 12h6M8 15h4" /><path d="M18 8h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9" /></svg></span><span>Wallpaper library</span></a>
           <a className="sidebar-link" href="#appearance"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg></span><span>Gallery layout</span></a>
           <a className="sidebar-link" href="#advanced-settings"><span className="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg></span><span>Advanced</span></a>
@@ -427,14 +495,41 @@ export function Settings() {
         <div className="settings-scroll">
       
           <div className="settings-content">
-        <header className="settings-header">
-          <div className="settings-title-copy">
-            <h1>Settings</h1>
-            <p>Manage your wallpaper folder, gallery layout and rotation.</p>
-          </div>
-        </header>
-
         <div className="settings-stack">
+          <section className="panel panel-wide theme-panel" id="theme">
+            <div className="panel-heading">
+              <div>
+                <h2>Theme</h2>
+                <p>Choose an accent palette for the Settings window and wallpaper gallery.</p>
+              </div>
+            </div>
+
+            <div className="theme-option-grid">
+              {SETTINGS_THEMES.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  className={"theme-option" + (cfg.settings_theme === theme.id ? " on" : "")}
+                  data-theme-option={theme.id}
+                  aria-pressed={cfg.settings_theme === theme.id}
+                  onClick={() => set("settings_theme", theme.id)}
+                >
+                  <span className="theme-option-colors" aria-hidden="true">
+                    <i style={{ backgroundColor: theme.accent }} />
+                    <i style={{ backgroundColor: theme.hover }} />
+                    <i style={{ backgroundColor: theme.accent, opacity: .48 }} />
+                  </span>
+                  <span className="theme-option-copy">
+                    <strong>{theme.label}</strong>
+                    <small>{theme.hint}</small>
+                  </span>
+                  {cfg.settings_theme === theme.id && <span className="theme-option-check" aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+
+          </section>
+
           <section className="panel" id="library">
             <div className="panel-heading">
               <div><h2>Wallpaper library</h2><p>Choose the folder that contains your wallpapers.</p></div>
@@ -595,7 +690,7 @@ export function Settings() {
 
             <div className="about-overview">
               <div className="about-identity">
-                <div className="brand-icon" aria-hidden="true"><span /><span /><span /></div>
+                <img className="about-brand-icon" src={wallflipLandscapePng} alt="" aria-hidden="true" />
                 <div>
                   <strong>WallFlip</strong>
                   <small>Desktop wallpaper gallery</small>
@@ -608,10 +703,10 @@ export function Settings() {
             </div>
 
             <div className="about-links">
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
-              <button className="btn" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
+              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
             </div>
 
             <div className="about-updates">
@@ -634,14 +729,14 @@ export function Settings() {
               </div>
 
               <div className="about-update-actions">
-                <button className="btn" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
+                <button className="btn ghost" type="button" disabled={updateState === "checking"} onClick={() => void checkForUpdates()}>
                   {updateState === "checking" ? "Checking…" : "Check for updates"}
                 </button>
-                <button className="btn" type="button" disabled={releaseNotesLoading} onClick={() => void showInstalledVersionReleaseNotes()}>
+                <button className="btn ghost" type="button" disabled={releaseNotesLoading} onClick={() => void showInstalledVersionReleaseNotes()}>
                   {releaseNotesLoading ? "Loading notes…" : "Release notes"}
                 </button>
                 {updateState === "available" && latestRelease && (
-                  <button className="btn primary" type="button" onClick={() => { setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => setUpdateMessage(String(error))); }}>
+                  <button className="btn primary" type="button" onClick={() => { setUpdateState("checking"); setUpdateMessage("Downloading and installing the signed update…"); void invoke("install_update").catch((error) => { setUpdateState("error"); setUpdateMessage(error instanceof Error ? error.message : String(error)); }); }}>
                     {"Install v" + latestRelease.latestVersion}
                   </button>
                 )}
@@ -653,12 +748,32 @@ export function Settings() {
           </div>
         </div>
 
-        <footer className="settings-footer">
-          <button className="btn ghost danger" type="button" onClick={() => void quitApp()}>Quit WallFlip</button>
-          <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">{status?.text}</span>
-          <button className="btn primary" type="button" disabled={!dirty || busy} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save changes"}
-          </button>
+        <footer ref={footerRef} className={"settings-footer" + (footerExpanded ? " is-expanded" : "")}>
+          <div className="settings-footer-capsule" aria-hidden={!footerExpanded && !isMaximized}>
+            <button className="btn ghost action-danger" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} onClick={() => void quitApp()}>
+              Quit WallFlip
+            </button>
+            <span className={"status" + (status ? (status.ok ? " ok" : " err") : "")} role="status">
+              {status?.text}
+            </span>
+            <button className="btn primary" type="button" tabIndex={footerExpanded || isMaximized ? 0 : -1} disabled={!dirty || busy} onClick={() => void save()}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+          {!isMaximized && (
+            <button
+              className="settings-footer-toggle"
+              type="button"
+              aria-label={footerExpanded ? "Collapse action capsule" : "Expand action capsule"}
+              aria-expanded={footerExpanded}
+              title=""
+              onClick={() => setFooterExpanded((expanded) => !expanded)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={footerExpanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
+              </svg>
+            </button>
+          )}
         </footer>
       </div>
       </main>

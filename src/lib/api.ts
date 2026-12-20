@@ -10,8 +10,12 @@ export type TransitionName =
   | "zoom" | "zoomout" | "blur" | "blinds" | "tiles" | "flip" | "random";
 
 export type TransitionLayer = "desktop" | "top";
+export type SettingsTheme =
+  | "light-blue" | "purple" | "orange" | "red" | "green" | "pink"
+  | "teal" | "amber" | "indigo" | "cyan" | "rose" | "emerald";
 
 export interface Config {
+  settings_theme: SettingsTheme;
   folder: string | null;
   recursive: boolean;
   style: StyleSetting;
@@ -75,7 +79,8 @@ export const openExternalUrl = (url: string) => invoke<void>("open_external_url"
 export const thumbUrl = (item: Item) => convertFileSrc(item.id, "thumb");
 
 
-export type DiagnosticLevel = "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+export type DiagnosticLevel = "FATAL" | "ERROR" | "WARN" | "INFO" | "DEBUG" | "TRACE";
+export type DiagnosticOutcome = "STARTED" | "COMPLETED" | "SUCCESS" | "FAILED" | "SKIPPED";
 
 export interface DiagnosticLogEntry {
   session_id: string;
@@ -83,8 +88,11 @@ export interface DiagnosticLogEntry {
   timestamp_ms: number;
   level: DiagnosticLevel;
   category: string;
+  event?: string | null;
+  outcome?: DiagnosticOutcome | string | null;
   message: string;
   details: string | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface DiagnosticsSnapshot {

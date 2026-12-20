@@ -27,8 +27,14 @@ pub struct LogEntry {
     pub timestamp_ms: u64,
     pub level: String,
     pub category: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<String>,
     pub message: String,
     pub details: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -89,7 +95,28 @@ impl Diagnostics {
     }
 
     pub fn log(&self, level: &str, category: &str, message: &str, details: Option<String>) {
-        let level = level.to_ascii_uppercase();
+        self.log_structured(level, category, None, None, message, details, None);
+    }
+
+    pub fn log_structured(
+        &self,
+        level: &str,
+        category: &str,
+        event: Option<&str>,
+        outcome: Option<&str>,
+        message: &str,
+        details: Option<String>,
+        metadata: Option<serde_json::Value>,
+    ) {
+        let level = match level.to_ascii_uppercase().as_str() {
+            "FATAL" => "FATAL",
+            "ERROR" => "ERROR",
+            "WARN" | "WARNING" => "WARN",
+            "INFO" => "INFO",
+            "DEBUG" => "DEBUG",
+            "TRACE" => "TRACE",
+            _ => "INFO",
+        };
         if level == "TRACE" && !self.inner.deep_enabled.load(Ordering::Relaxed) {
             return;
         }
@@ -98,10 +125,13 @@ impl Diagnostics {
             session_id: self.inner.session_id.clone(),
             id: self.inner.sequence.fetch_add(1, Ordering::Relaxed) + 1,
             timestamp_ms: now_ms(),
-            level,
+            level: level.to_string(),
             category: category.chars().take(48).collect(),
+            event: event.map(|value| value.chars().take(64).collect()),
+            outcome: outcome.map(|value| value.to_ascii_uppercase().chars().take(16).collect()),
             message: message.chars().take(2_000).collect(),
             details: details.map(|value| value.chars().take(2_048).collect()),
+            metadata,
         };
 
         {

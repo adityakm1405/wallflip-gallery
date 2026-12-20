@@ -57,15 +57,15 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Wallpaper rotation** | Choose No repeats, Shuffle or In order, and configure timed wallpaper changes. |
 | **Keyboard-first workflow** | Browse, apply, change styles, reload the wallpaper folder and open Settings without reaching for the mouse. |
 | **Multi-monitor awareness** | Transition windows and desktop-layer handling are managed per monitor. |
-| **Built-in diagnostics** | The Developer Console captures frontend and backend events, errors and transition diagnostics, with separate console clearing and stored-log deletion. |
-| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, signed self-updates, and in-app release notes shown automatically after an update. |
+| **Built-in diagnostics** | Severity-specific counters for FATAL, ERROR, WARN, INFO, DEBUG and TRACE, plus searchable structured events, outcomes and metadata. |
+| **Custom Settings experience** | A responsive Preferences sidebar, contextual custom tooltips, 12 accent palettes that also color the selected wallpaper card border in the gallery, signed self-updates, and in-app release notes. |
 | **Customizable library** | Select a wallpaper folder and optionally scan its subfolders. |
 | **Portable build** | Run the standalone executable without installing the app. |
 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.8.1</h3>
+  <h3>WallFlip Gallery 2.9.0</h3>
   <p>For 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
@@ -121,6 +121,11 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive Preferences sidebar. The sidebar stays expanded in a maximized window and collapses to an icon rail in a restored window, expanding on hover. Contextual tooltips use WallFlip's custom floating style rather than native Windows/browser popups.
+
+The **Theme** section lets you choose a color palette for both Settings and the wallpaper gallery:
+
+- **Color palette:** **Indigo** is the default accent. Choose from 12 palettes: Light Blue, Purple, Orange, Red, Green, Pink, Teal, Amber, Indigo, Cyan, Rose and Emerald. Light Blue preserves WallFlip's original Settings appearance; the selected accent flows through primary buttons, selection states, controls and highlights.
+- Palette changes preview immediately and are stored with the rest of Settings when **Save changes** is selected.
 
 Its main sections cover:
 
@@ -226,6 +231,17 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.9.0</strong> — Developer Console and structured diagnostics</summary>
+
+  - Added a dedicated **FATAL** severity and separate counters for FATAL, ERROR, WARN, INFO, DEBUG and TRACE.
+  - Added structured event names, outcome states and JSON metadata to diagnostic entries and JSONL exports.
+  - Added searchable event/outcome/metadata fields and structured details in the Developer Console.
+  - Instrumented wallpaper selection and application, transitions, library scans, update checks and WebView2 memory-target changes.
+  - Added library-scan and transition timing diagnostics.
+  - Set Indigo as the default accent theme; refined Settings context-menu handling and removed the bottom close-arrow tooltip, Live Preview and Live Text controls.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.8.1</strong> — Installed-version release notes fix</summary>

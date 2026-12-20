@@ -89,6 +89,30 @@ pub enum Layer {
     Top,
 }
 
+/// Accent palette used by the Settings window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SettingsTheme {
+    LightBlue,
+    Purple,
+    Orange,
+    Red,
+    Green,
+    Pink,
+    Teal,
+    Amber,
+    Indigo,
+    Cyan,
+    Rose,
+    Emerald,
+}
+
+impl Default for SettingsTheme {
+    fn default() -> Self {
+        Self::Indigo
+    }
+}
+
 pub const MAX_HOLD_MS: u32 = 6000;
 pub const MIN_TRANSITION_MS: u32 = 200;
 pub const MAX_TRANSITION_MS: u32 = 3000;
@@ -96,6 +120,8 @@ pub const MAX_TRANSITION_MS: u32 = 3000;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// Color palette for the Settings window.
+    pub settings_theme: SettingsTheme,
     pub folder: Option<String>,
     pub recursive: bool,
     pub style: StyleSetting,
@@ -154,6 +180,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            settings_theme: SettingsTheme::Indigo,
             folder: None,
             recursive: false,
             style: StyleSetting::Carousel,
@@ -243,6 +270,7 @@ mod tests {
     #[test]
     fn json_shape_matches_the_typescript_side() {
         let v = serde_json::to_value(Config::default()).unwrap();
+        assert_eq!(v["settings_theme"], "indigo");
         assert_eq!(v["style"], "carousel");
         assert_eq!(v["mode"], "norepeat");
         assert_eq!(v["fit"], "fill");
@@ -278,6 +306,17 @@ mod tests {
         assert_eq!(c.mode, Mode::NoRepeat);
         let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
+    }
+
+    #[test]
+    fn settings_appearance_defaults_for_existing_config_files() {
+        let config: Config = serde_json::from_str(r#"{"folder":"D:\\Pics","style":"fan"}"#).unwrap();
+        assert_eq!(config.settings_theme, SettingsTheme::Indigo);
+
+        let custom: Config = serde_json::from_str(
+            r#"{"settings_theme":"purple"}"#,
+        ).unwrap();
+        assert_eq!(custom.settings_theme, SettingsTheme::Purple);
     }
 
     #[test]

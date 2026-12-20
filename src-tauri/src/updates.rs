@@ -274,17 +274,17 @@ pub fn check_on_startup(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         match check(&app).await {
             Ok(Some(info)) => {
-                log_update(&app, "INFO", "A signed update is available", Some(info.version));
+                log_update(&app, "INFO", "UpdateCheck", "SUCCESS", "A signed update is available", Some(info.version));
                 show_notification(&app);
             }
-            Ok(None) => log_update(&app, "DEBUG", "Application is up to date", None),
-            Err(error) => log_update(&app, "WARN", "Automatic update check failed", Some(error)),
+            Ok(None) => log_update(&app, "DEBUG", "UpdateCheck", "COMPLETED", "Application is up to date", None),
+            Err(error) => log_update(&app, "WARN", "UpdateCheck", "FAILED", "Automatic update check failed", Some(error)),
         }
     });
 }
 
-fn log_update(app: &AppHandle, level: &str, message: &str, details: Option<String>) {
-    crate::log_event(app, level, "Updates", message, details);
+fn log_update(app: &AppHandle, level: &str, event: &str, outcome: &str, message: &str, details: Option<String>) {
+    crate::log_event_structured(app, level, "Updates", event, outcome, message, details, None);
 }
 
 fn show_notification(app: &AppHandle) {
@@ -313,7 +313,7 @@ fn show_notification(app: &AppHandle) {
         .visible(true)
         .build()
     {
-        log_update(app, "ERROR", "Could not show update notification", Some(error.to_string()));
+        log_update(app, "ERROR", "UpdateNotification", "FAILED", "Could not show update notification", Some(error.to_string()));
     }
 }
 
@@ -375,7 +375,7 @@ async fn install_portable_update(app: &AppHandle) -> Result<(), String> {
         discard_pending_release_notes(app);
         return Err(format!("Could not launch the portable updater helper: {error}"));
     }
-    log_update(app, "INFO", "Portable update helper launched", Some(latest.to_string()));
+    log_update(app, "INFO", "UpdateInstall", "STARTED", "Portable update helper launched", Some(latest.to_string()));
     app.exit(0);
     Ok(())
 }
@@ -388,7 +388,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let updater = app.updater_builder().build().map_err(|e| e.to_string())?;
     let update = updater.check().await.map_err(|e| e.to_string())?
         .ok_or_else(|| "No update is currently available.".to_string())?;
-    log_update(&app, "INFO", "Starting signed installer update", Some(update.version.clone()));
+    log_update(&app, "INFO", "UpdateInstall", "STARTED", "Starting signed installer update", Some(update.version.clone()));
     let release = latest_release().await?;
     let release_version = release_manifest_version(&release).await?;
     let installed_update_version = semver::Version::parse(update.version.trim_start_matches('v'))

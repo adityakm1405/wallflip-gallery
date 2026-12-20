@@ -83,8 +83,33 @@ struct AppState {
     pool: rayon::ThreadPool,
 }
 
+fn canonical_log_category(category: &str) -> &str {
+    match category {
+        "Configuration" => "Settings",
+        "Desktop" => "Windows",
+        "Input" => "Hotkeys",
+        "Thumbnails" => "Cache",
+        other => other,
+    }
+}
+
 pub(crate) fn log_event(app: &AppHandle, level: &str, category: &str, message: &str, details: Option<String>) {
-    app.state::<AppState>().diagnostics.log(level, category, message, details);
+    app.state::<AppState>().diagnostics.log(level, canonical_log_category(category), message, details);
+}
+
+pub(crate) fn log_event_structured(
+    app: &AppHandle,
+    level: &str,
+    category: &str,
+    event: &str,
+    outcome: &str,
+    message: &str,
+    details: Option<String>,
+    metadata: Option<serde_json::Value>,
+) {
+    app.state::<AppState>().diagnostics.log_structured(
+        level, canonical_log_category(category), Some(event), Some(outcome), message, details, metadata,
+    );
 }
 
 fn seed() -> u64 {
@@ -107,7 +132,11 @@ enum Rescan {
 }
 
 fn rescan(app: &AppHandle, how: Rescan) {
-    log_event(app, "TRACE", "Library", "rescan entered", None);
+    let scan_started = Instant::now();
+    let scan_mode = match &how { Rescan::Reset => "reset", Rescan::Refresh => "refresh" };
+    log_event_structured(app, "DEBUG", "Library", "LibraryScan", "STARTED",
+        "Wallpaper library scan started", None,
+        Some(serde_json::json!({ "mode": scan_mode })));
     let st = app.state::<AppState>();
     let (folder, recursive, exts) = {
         let c = st.cfg.lock().unwrap();
@@ -127,7 +156,19 @@ fn rescan(app: &AppHandle, how: Rescan) {
     };
     let count = index.len();
     *st.index.lock().unwrap() = index;
-    log_event(app, "INFO", "Library", &format!("Library scan completed: {count} images indexed"), None);
+    log_event_structured(app, "INFO", "Library", "LibraryScan", "SUCCESS",
+        &format!("Library scan completed: {count} images indexed"), None,
+        Some(serde_json::json!({
+            "image_count": count,
+            "elapsed_ms": scan_started.elapsed().as_millis(),
+            "mode": scan_mode
+        })));
+    log_event_structured(app, "DEBUG", "Performance", "LibraryScanTiming", "SUCCESS",
+        "Wallpaper library scan timing recorded", None,
+        Some(serde_json::json!({
+            "image_count": count,
+            "elapsed_ms": scan_started.elapsed().as_millis()
+        })));
 }
 
 /// Tells the playlist which wallpaper Windows is showing right now (it may have
@@ -334,9 +375,11 @@ fn hotkeys_locked(app: &AppHandle) -> bool {
 }
 
 fn show_overlay(app: &AppHandle) {
-    log_event(app, "INFO", "Gallery", "Gallery open requested", None);
+    log_event_structured(app, "INFO", "Gallery", "GalleryOpen", "STARTED",
+        "Gallery open requested", None, None);
     let Some(win) = app.get_webview_window("main") else {
-        log_event(app, "ERROR", "Gallery", "Main gallery window is unavailable", None);
+        log_event_structured(app, "ERROR", "Gallery", "GalleryOpen", "FAILED",
+            "Main gallery window is unavailable", None, None);
         return;
     };
     // cover the monitor the mouse is on
@@ -356,9 +399,11 @@ fn show_overlay(app: &AppHandle) {
     transition::release_now(app);
     st.hide_seq.fetch_add(1, Ordering::SeqCst); // cancels the pending hide of a closing animation
     if let Err(error) = win.show() {
-        log_event(app, "ERROR", "Gallery", "Could not show gallery window", Some(error.to_string()));
+        log_event_structured(app, "ERROR", "Gallery", "GalleryOpen", "FAILED",
+            "Could not show gallery window", Some(error.to_string()), None);
     } else {
-        log_event(app, "INFO", "Gallery", "Gallery opened", None);
+        log_event_structured(app, "INFO", "Gallery", "GalleryOpen", "SUCCESS",
+            "Gallery opened", None, None);
     }
     let _ = win.set_ignore_cursor_events(false); // after show(): the GTK backend has no native window before that
     focus_window(app, win.clone());
@@ -565,7 +610,15 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
     };
     let path = path.ok_or_else(|| "That image is gone — press R to reload.".to_string())?;
     let wallpaper_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    log_event(&app, "INFO", "Wallpaper", &format!("Wallpaper change requested: {wallpaper_name}"), Some(format!("transition={}, duration={}ms, fit={:?}", kind.key(), ms, fit)));
+    log_event_structured(&app, "INFO", "Wallpaper", "WallpaperApply", "STARTED",
+        &format!("Wallpaper change requested: {wallpaper_name}"),
+        Some(format!("transition={}, duration={}ms, fit={:?}", kind.key(), ms, fit)),
+        Some(serde_json::json!({
+            "wallpaper": wallpaper_name.clone(),
+            "transition": kind.key(),
+            "duration_ms": ms,
+            "fit": format!("{fit:?}")
+        })));
     // The gallery is closed by the animation code once the animation window is in place and painted:
     // putting that window on the desktop makes the desktop blink for a frame or two, which must happen
     // while the gallery still covers the screen, not on the bare desktop.
@@ -576,7 +629,9 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     match res {
         Ok(()) => {
-            log_event(&app, "INFO", "Wallpaper", &format!("Wallpaper command completed: {wallpaper_name}"), None);
+            log_event_structured(&app, "INFO", "Wallpaper", "WallpaperApply", "SUCCESS",
+                &format!("Wallpaper command completed: {wallpaper_name}"), None,
+                Some(serde_json::json!({ "wallpaper": wallpaper_name.clone() })));
             let warning = take_transition_warning(&app);
             let tip = tooltip(&app, warning.as_deref());
             if let Some(tray) = app.tray_by_id("tray") {
@@ -586,7 +641,9 @@ async fn apply_wallpaper(app: AppHandle, id: String) -> Result<(), String> {
             Ok(())
         }
         Err(e) => {
-            log_event(&app, "ERROR", "Wallpaper", &format!("Wallpaper command failed: {wallpaper_name}"), Some(e.clone()));
+            log_event_structured(&app, "ERROR", "Wallpaper", "WallpaperApply", "FAILED",
+                &format!("Wallpaper command failed: {wallpaper_name}"), Some(e.clone()),
+                Some(serde_json::json!({ "wallpaper": wallpaper_name.clone() })));
             show_overlay(&app);
             Err(format!("Could not set wallpaper: {e}"))
         }
@@ -790,15 +847,32 @@ fn open_external_url(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn frontend_log(app: AppHandle, level: String, category: String, message: String, details: Option<String>) {
+fn frontend_log(
+    app: AppHandle,
+    level: String,
+    category: String,
+    message: String,
+    details: Option<String>,
+    event: Option<String>,
+    outcome: Option<String>,
+    metadata: Option<serde_json::Value>,
+) {
     let level = match level.to_ascii_uppercase().as_str() {
+        "FATAL" => "FATAL",
         "TRACE" => "TRACE",
         "DEBUG" => "DEBUG",
         "WARN" | "WARNING" => "WARN",
         "ERROR" => "ERROR",
         _ => "INFO",
     };
-    log_event(&app, level, &category, &message, details);
+    if let (Some(event), Some(outcome)) = (event.as_deref(), outcome.as_deref()) {
+        app.state::<AppState>().diagnostics.log_structured(
+            level, canonical_log_category(&category), Some(event), Some(outcome),
+            &message, details, metadata,
+        );
+    } else {
+        app.state::<AppState>().diagnostics.log(level, canonical_log_category(&category), &message, details);
+    }
 }
 
 #[tauri::command]
@@ -1040,6 +1114,27 @@ fn main() {
                 anim: Mutex::new(None),
                 pool,
             });
+
+            // Preserve the default panic output while recording fatal application failures.
+            let panic_app = handle.clone();
+            let previous_panic_hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |panic_info| {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    log_event_structured(
+                        &panic_app,
+                        "FATAL",
+                        "Application",
+                        "UnhandledPanic",
+                        "FAILED",
+                        "WallFlip encountered an unrecoverable panic",
+                        Some(panic_info.to_string()),
+                        Some(serde_json::json!({
+                            "thread": std::thread::current().name().unwrap_or("unnamed")
+                        })),
+                    );
+                }));
+                previous_panic_hook(panic_info);
+            }));
 
             let post_update_notes_pending = updates::has_pending_release_notes(&handle);
 

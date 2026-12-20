@@ -17,6 +17,11 @@ import { Wall } from "./Wall";
 import { cardLook, REACH, sizeFor } from "./layouts";
 
 const STYLES: StyleName[] = ["carousel", "depth", "fan", "wall"];
+const GALLERY_THEME_ACCENTS: Record<Config["settings_theme"], string> = {
+  "light-blue": "#a8c7fa", purple: "#c6a0f6", orange: "#f0ad70", red: "#f28b82",
+  green: "#81c995", pink: "#f2a7c6", teal: "#80cbc4", amber: "#e9c46a",
+  indigo: "#9fa8f8", cyan: "#80deea", rose: "#e9a0a8", emerald: "#69c6a5",
+};
 const STYLE_LABEL: Record<StyleName, string> = {
   carousel: "Carousel",
   depth: "Depth",
@@ -38,6 +43,7 @@ export function Overlay() {
   const [active, setActive] = useState(0);
   const [style, setStyle] = useState<StyleName>("carousel");
   const [shown, setShown] = useState(false);
+  const [settingsTheme, setSettingsTheme] = useState<Config["settings_theme"]>("light-blue");
   const [toast, setToast] = useState<string | null>(null);
   const [memoryOptions, setMemoryOptions] = useState<Pick<Config, "memory_lighter_cards" | "memory_fewer_cards" | "memory_fewer_cards_exclude_fan" | "memory_flat_cards" | "random_exclude_grid" | "random_no_repeat">>({
     memory_lighter_cards: false,
@@ -80,6 +86,7 @@ export function Overlay() {
         randomLayoutBag.current = [];
         randomLayoutSettings.current = randomSettings;
       }
+      setSettingsTheme(config.settings_theme ?? "light-blue");
       setMemoryOptions({
         memory_lighter_cards: config.memory_lighter_cards,
         memory_fewer_cards: config.memory_fewer_cards,
@@ -262,12 +269,12 @@ export function Overlay() {
     async (index: number) => {
       const item = items[index];
       if (!item) return;
-      logFrontend("INFO", "Gallery", `Wallpaper selected: ${item.name}`);
+      logFrontend("INFO", "Gallery", `Wallpaper selected: ${item.name}`, undefined, "WallpaperSelection", "STARTED", { wallpaper: item.name });
       try {
         await applyWallpaper(item.id); // Rust hides the overlay on success
-        logFrontend("INFO", "Gallery", `Wallpaper selection completed: ${item.name}`);
+        logFrontend("INFO", "Gallery", `Wallpaper selection completed: ${item.name}`, undefined, "WallpaperSelection", "SUCCESS", { wallpaper: item.name });
       } catch (e) {
-        logFrontend("ERROR", "Gallery", `Wallpaper selection failed: ${item.name}`, String(e));
+        logFrontend("ERROR", "Gallery", `Wallpaper selection failed: ${item.name}`, String(e), "WallpaperSelection", "FAILED", { wallpaper: item.name });
         say(String(e));
       }
     },
@@ -398,14 +405,14 @@ export function Overlay() {
   return (
     <div
       className={"stage" + (shown ? " shown" : "") + (memoryOptions.memory_lighter_cards ? " advanced-settings-light-cards" : "") + (memoryOptions.memory_flat_cards && style !== "wall" ? " advanced-settings-flat-cards" : "")}
+      data-theme={settingsTheme}
+      onContextMenuCapture={(event) => event.preventDefault()}
       onWheel={onWheel}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) void hideOverlay();
       }}
       style={
-        metrics
-          ? ({ "--cw": `${metrics.cw}px`, "--ch": `${metrics.ch}px` } as React.CSSProperties)
-          : undefined
+        { "--gallery-accent": GALLERY_THEME_ACCENTS[settingsTheme], ...(metrics ? { "--cw": `${metrics.cw}px`, "--ch": `${metrics.ch}px` } : {}) } as React.CSSProperties
       }
     >
       {n === 0 ? (

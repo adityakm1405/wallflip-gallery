@@ -5,17 +5,31 @@
 /* Frameless themed settings window and scrollbars hidden without disabling scrolling. */
 html,
 body {
-  background: #15171b;
+  background: transparent;
 }
 
 .settings-body #root {
   display: flex;
   overflow: hidden;
-  background: #15171b;
+  background: transparent;
   color: #e6e8eb;
 }
 
-.settings-shell {
+ .settings-shell {
+  --accent: #a8c7fa;
+  --accent-hover: #c3d8ff;
+  --accent-rgb: 168, 199, 250;
+  --accent-soft: rgba(var(--accent-rgb), .14);
+  --accent-soft-strong: rgba(var(--accent-rgb), .22);
+  --accent-border: rgba(var(--accent-rgb), .56);
+  --accent-icon: var(--accent-hover);
+  --outline: #343941;
+  --outline-soft: #2c3037;
+  --shell-bg: #15171b;
+  --titlebar-bg: #191c21;
+  --titlebar-border: #2c3037;
+  --sidebar-bg: #1b1e23;
+  --footer-bg: #15171b;
   position: relative;
   display: flex;
   width: 100%;
@@ -23,7 +37,7 @@ body {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: #15171b;
+  background: var(--shell-bg);
 }
 
 .window-titlebar {
@@ -36,8 +50,8 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 0 8px 0 16px;
-  border-bottom: 1px solid #2c3037;
-  background: #191c21;
+  border-bottom: 1px solid var(--titlebar-border);
+  background: var(--titlebar-bg);
   color: var(--text);
   user-select: none;
   -webkit-user-select: none;
@@ -51,29 +65,17 @@ body {
 }
 
 .window-titlebar-mark {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  grid-template-columns: repeat(2, 5px);
-  grid-template-rows: repeat(2, 5px);
-  align-content: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid #45536b;
-  border-radius: 7px;
-  background: #293343;
+  display:block;
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+  object-fit:contain;
+  border:0;
+  border-radius:0 !important;
+  background:transparent;
+  filter:none !important;
+  mix-blend-mode:normal;
 }
-
-.window-titlebar-mark i {
-  display: block;
-  border-radius: 1.5px;
-  background: var(--accent);
-}
-
-.window-titlebar-mark i:nth-child(2) { opacity: .82; }
-.window-titlebar-mark i:nth-child(3) { opacity: .66; }
-.window-titlebar-mark i:nth-child(4) { opacity: .5; }
 
 .window-title {
   color: #eef1f4;
@@ -189,8 +191,6 @@ body {
   --surface-control: #181b20;
   --outline: #343941;
   --outline-soft: #2c3037;
-  --accent: #a8c7fa;
-  --accent-hover: #c3d8ff;
   --text: #e6e8eb;
   --muted: #a8afb9;
   --subtle: #858d99;
@@ -223,7 +223,7 @@ body {
   overflow: hidden;
   border: 1px solid var(--outline-soft);
   border-radius: 18px;
-  background: #1b1e23;
+  background: var(--sidebar-bg);
 }
 
 .sidebar-brand {
@@ -235,32 +235,56 @@ body {
 }
 
 .brand-icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  grid-template-columns: repeat(2, 8px);
-  grid-template-rows: repeat(2, 8px);
-  gap: 4px;
-  align-content: center;
-  justify-content: center;
-  border: 1px solid #45536b;
-  border-radius: 13px;
-  background: #293343;
+  display:grid;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  grid-template-columns:repeat(2, 8px);
+  grid-template-rows:repeat(2, 8px);
+  gap:4px;
+  align-content:center;
+  justify-content:center;
+  border:1px solid var(--accent-border);
+  border-radius:10px;
+  background:var(--accent-soft-strong);
 }
-
 .brand-icon span {
-  display: block;
-  border-radius: 3px;
-  background: var(--accent);
+  display:block;
+  border-radius:3px;
+  background:var(--accent);
+}
+.brand-icon span:nth-child(2) { opacity:.78; }
+.brand-icon span:nth-child(3) { opacity:.58; }
+
+/* Brand gallery icon inherits the exact same tile sizing, border and background
+   as the regular Preferences navigation icons. */
+.settings-main > .settings-sidebar .sidebar-brand-gallery-icon {
+  color:var(--accent-icon);
 }
 
-.brand-icon span:nth-child(2) {
-  opacity: .78;
+/* Static PNG brand artwork: preserve its original uploaded colors. */
+.window-titlebar-mark,
+.about-brand-icon {
+  display:block;
+  object-fit:contain;
+  border:0;
+  background:transparent;
+  opacity:1;
+  visibility:visible;
+  filter:none !important;
+  mix-blend-mode:normal;
 }
-
-.brand-icon span:nth-child(3) {
-  opacity: .58;
+.window-titlebar-mark {
+  width:20px;
+  height:20px;
+  flex:0 0 20px;
+  border-radius:0 !important;
+}
+.about-brand-icon {
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
+  border-radius:0 !important;
 }
 
 .sidebar-brand-copy {
@@ -332,7 +356,7 @@ body {
   place-items: center;
   border-radius: 9px;
   background: #292e36;
-  color: #c2d6f5;
+  color: var(--accent-icon);
   font-size: 15px;
 }
 
@@ -394,39 +418,12 @@ body {
   height: 0;
 }
 
-.settings-header {
-  display: flex;
-  min-height: 126px;
-  align-items: center;
-  padding: 16px 2px 28px;
-}
-
-.settings-title-copy {
-  min-width: 0;
-}
-
 .eyebrow {
   margin-bottom: 7px;
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.1px;
-}
-
-.settings-header h1 {
-  margin: 0;
-  color: #f3f4f6;
-  font-size: 34px;
-  line-height: 1.15;
-  font-weight: 650;
-  letter-spacing: -.8px;
-}
-
-.settings-header p {
-  margin: 9px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
 }
 
 .settings-stack {
@@ -645,9 +642,9 @@ body {
 }
 
 .style-card.on {
-  border-color: #8eacd5;
-  background: #263242;
-  box-shadow: inset 0 0 0 1px rgba(168, 199, 250, .12);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .12);
 }
 
 .style-card:focus-visible {
@@ -832,9 +829,9 @@ body {
 }
 
 .chip.on {
-  border-color: #8eacd5;
-  background: #2b394a;
-  color: #e5efff;
+  border-color: var(--accent-border);
+  background: var(--accent-soft-strong);
+  color: var(--text);
 }
 
 .transition-chips {
@@ -950,7 +947,7 @@ input[type="range"]:disabled {
 .keybox.recording {
   border-color: var(--accent);
   color: #e4efff;
-  box-shadow: 0 0 0 3px rgba(168, 199, 250, .12);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .12);
 }
 
 kbd {
@@ -1053,7 +1050,7 @@ input:focus-visible {
   margin-top: 0;
   padding: 16px 2px 12px;
   border-top: 1px solid var(--outline-soft);
-  background: #15171b;
+  background: var(--footer-bg);
 }
 
 .status {
@@ -1129,9 +1126,9 @@ input:focus-visible {
   }
 
   .sidebar-brand .brand-icon {
-    width: 38px;
-    height: 38px;
-    flex-basis: 38px;
+    width:38px;
+    height:38px;
+    flex-basis:38px;
   }
 
   .sidebar-label,
@@ -1163,10 +1160,6 @@ input:focus-visible {
     font-size: 13px;
   }
 
-  .settings-header {
-    min-height: 110px;
-    padding: 8px 2px 22px;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1202,15 +1195,6 @@ input:focus-visible {
 
   .style-preview {
     height: 70px;
-  }
-
-  .settings-header {
-    min-height: auto;
-    padding: 8px 2px 18px;
-  }
-
-  .settings-header h1 {
-    font-size: 30px;
   }
 
   .folder-row {
@@ -1306,14 +1290,20 @@ input:focus-visible {
 /* Developer Console */
 .developer-console-panel { display:flex; min-width:0; flex-direction:column; gap:14px; }
 .developer-console-heading { align-items:center; }
-.console-live { display:inline-flex; align-items:center; gap:7px; padding:5px 9px; border:1px solid #34483d; border-radius:999px; background:#1d2923; color:#a5d5b4; font-size:10px; font-weight:750; letter-spacing:.08em; }
-.console-live i { width:7px; height:7px; border-radius:50%; background:#79c994; box-shadow:0 0 9px rgba(121,201,148,.45); }
-.console-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
-.console-stats>div { display:flex; min-width:0; flex-direction:column; gap:3px; padding:11px 12px; border:1px solid var(--outline-soft); border-radius:10px; background:#191c21; }
-.console-stats strong { color:#edf0f3; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
-.console-stats small { color:var(--muted); font-size:11px; }
-.console-stats .console-error-count { color:#f09ba3; }
-.console-stats .console-warn-count { color:#e7c17f; }
+.console-stats-group { display:flex; min-width:0; flex-direction:column; gap:7px; }
+.console-stats-label { color:#87919e; font-size:10px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+.console-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; }
+.console-runtime-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.console-stats>div,.console-runtime-stats>div { display:flex; min-width:0; flex-direction:column; gap:3px; padding:11px 12px; border:1px solid var(--outline-soft); border-radius:10px; background:#191c21; }
+.console-stats strong,.console-runtime-stats strong { color:#edf0f3; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
+.console-stats small,.console-runtime-stats small { color:var(--muted); font-size:11px; }
+.console-stats .console-stat-fatal strong { color:#ff747e; }
+.console-stats .console-stat-info strong { color:#a9c9ef; }
+.console-stats .console-stat-debug strong { color:#c0c8d3; }
+.console-stats .console-stat-trace strong { color:#c3b5e8; }
+.console-stats .console-stat-warn strong { color:#e7c17f; }
+.console-stats .console-stat-error strong { color:#f09ba3; }
+.console-runtime-stats .console-runtime-drop-count { color:#e7c17f; }
 .console-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) 125px 145px; gap:8px; }
 .console-search,.console-toolbar select { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid var(--outline); border-radius:8px; outline:none; background:#171a1f; color:#e2e6eb; font:inherit; font-size:12px; }
 .console-search::placeholder { color:#78818e; }
@@ -1326,22 +1316,32 @@ input:focus-visible {
 .console-action-buttons { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:6px; }
 .console-action-buttons .btn { min-height:34px; padding:6px 10px; font-size:11px; }
 .console-log-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:11px; }
-.console-follow { border:0; background:transparent; color:#9ba8b8; font:inherit; cursor:pointer; }
-.console-follow.on { color:#9bd6ac; }
 .console-log-list { height:360px; min-height:260px; overflow:auto; border:1px solid #303640; border-radius:10px; background:#111419; scrollbar-color:#434c58 #171a1f; scrollbar-width:thin; }
 .console-virtual-space { position:relative; width:100%; }
 .console-log-row { position:absolute; top:0; left:0; display:grid; width:100%; height:58px; grid-template-columns:74px 54px 78px minmax(0,1fr); align-items:center; gap:7px; padding:0 10px; overflow:hidden; border:0; border-bottom:1px solid #232932; background:transparent; color:#d7dce3; text-align:left; cursor:pointer; }
 .console-log-row:hover { background:#1d232c; }
-.console-log-row.selected { background:#243142; box-shadow:inset 2px 0 #a8c7fa; }
+.console-log-row.selected { background:var(--accent-soft); box-shadow:inset 2px 0 var(--accent); }
 .console-log-row time { color:#818c9a; font-family:"Cascadia Code",Consolas,monospace; font-size:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .console-level { display:inline-flex; width:fit-content; align-items:center; justify-content:center; padding:3px 5px; border-radius:4px; background:#29313b; color:#b5c0ce; font-family:"Cascadia Code",Consolas,monospace; font-size:9px; font-weight:750; line-height:1.2; }
+.console-level.level-fatal { background:#4a1f28; color:#ff8a94; box-shadow:inset 0 0 0 1px rgba(255,116,126,.18); }
 .console-level.level-error { background:#3b2429; color:#f2a0a8; }
 .console-level.level-warn { background:#3a3020; color:#e9c17c; }
 .console-level.level-info { background:#243344; color:#a9c9ef; }
 .console-level.level-debug { background:#2d3038; color:#c0c8d3; }
 .console-level.level-trace { background:#292638; color:#c3b5e8; }
 .console-category { overflow:hidden; color:#9aa8b8; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
-.console-message { overflow:hidden; color:#dce1e8; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.console-message { display:block; overflow:hidden; color:#dce1e8; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.console-event { margin-right:6px; color:#9eacc0; font-size:9px; font-weight:750; letter-spacing:.02em; }
+.console-outcome { display:inline-flex; width:fit-content; align-items:center; margin-left:6px; padding:2px 5px; border-radius:4px; background:#29313b; color:#b5c0ce; font-family:"Cascadia Code",Consolas,monospace; font-size:8px; font-weight:750; line-height:1.2; vertical-align:1px; }
+.console-outcome.outcome-started { background:#243344; color:#a9c9ef; }
+.console-outcome.outcome-completed,.console-outcome.outcome-success { background:#1e3429; color:#91d6a6; }
+.console-outcome.outcome-failed { background:#3b2429; color:#f2a0a8; }
+.console-outcome.outcome-skipped { background:#383025; color:#dfc18b; }
+.console-detail-meta { display:flex; flex-wrap:wrap; gap:16px; margin-top:9px; }
+.console-detail-meta>div { display:flex; align-items:center; gap:7px; }
+.console-detail-meta small,.console-structured-data>small { color:#7f8a99; font-size:9px; font-weight:750; letter-spacing:.06em; text-transform:uppercase; }
+.console-detail-meta strong { color:#cbd3de; font-size:10px; font-weight:650; }
+.console-structured-data { margin-top:9px; }
 .console-empty { display:grid; height:100%; min-height:260px; place-items:center; padding:20px; color:#87919e; font-size:12px; text-align:center; }
 .console-detail { min-height:76px; padding:11px 12px; border:1px solid var(--outline-soft); border-radius:9px; background:#191c21; }
 .console-detail-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -1350,9 +1350,8 @@ input:focus-visible {
 .console-detail pre { max-height:170px; margin:8px 0 0; overflow:auto; color:#aeb8c6; font:10px/1.5 "Cascadia Code",Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
 .console-footer { display:flex; min-width:0; justify-content:space-between; gap:12px; color:#778291; font-size:10px; }
 .console-footer span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.console-notice { padding:8px 10px; border:1px solid #35485a; border-radius:8px; background:#1d2834; color:#b9d0ec; font-size:11px; }
 @media (max-width:680px) {
-  .console-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .console-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .console-toolbar { grid-template-columns:minmax(0,1fr) minmax(110px,.7fr); }
   .console-search { grid-column:1 / -1; }
   .console-actions { align-items:flex-start; flex-direction:column; }
@@ -1364,8 +1363,8 @@ input:focus-visible {
 }
 
 
-/* Settings polish: smooth section navigation and keep the action bar in view. */
-.settings-scroll { scroll-behavior: smooth; scroll-padding-top: 18px; }
+/* Settings section navigation and action-bar layout. */
+.settings-scroll { scroll-behavior: auto; scroll-padding-top: 18px; }
 .settings-stack > section[id],
 .settings-stack > .settings-columns > section[id] { scroll-margin-top: 18px; }
 .advanced-setting-option.disabled { cursor: not-allowed; opacity: .48; }
@@ -1381,6 +1380,9 @@ input:focus-visible {
 }
 @media (max-width:560px) {
   .console-log-location { align-items:flex-start; flex-direction:column; }
+}
+@media (max-width:420px) {
+  .console-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
 
@@ -1422,7 +1424,7 @@ body,
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding-bottom: 112px;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 
@@ -1440,7 +1442,7 @@ body,
   margin: 0;
   padding: 14px 2px 12px;
   border-top: 1px solid var(--outline-soft);
-  background: rgba(21, 23, 27, .98);
+  background: var(--footer-bg);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, .22);
 }
 
@@ -1554,7 +1556,7 @@ body,
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding: 0 0 112px;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 
@@ -1699,7 +1701,7 @@ body,
 .about-identity small { color:var(--muted); font-size:12px; }
 .about-version { display:flex; flex:0 0 auto; flex-direction:column; gap:3px; text-align:right; }
 .about-version span { color:var(--muted); font-size:11px; }
-.about-version strong { color:#dce7f8; font-size:14px; font-variant-numeric:tabular-nums; }
+.about-version strong { color:var(--accent-hover); font-size:14px; font-variant-numeric:tabular-nums; }
 .about-links { display:flex; flex-wrap:wrap; gap:8px; }
 .about-updates { display:flex; flex-direction:column; gap:14px; padding-top:18px; border-top:1px solid var(--outline-soft); }
 .about-update-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
@@ -2051,7 +2053,7 @@ body,
   padding: 0 0 112px;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 18px;
 }
 
@@ -2416,7 +2418,7 @@ body,
   border: 1px solid #3a424e;
   border-radius: 11px;
   background: linear-gradient(145deg, #2b323c, #242a33);
-  color: #c8dcff;
+  color: var(--accent-icon);
   font-size: 0;
   box-shadow: inset 0 1px rgba(255,255,255,.045);
 }
@@ -2713,22 +2715,855 @@ body,
 }
 
 
-/* The Done action keeps its white-on-purple treatment in every pointer state. */
+/* The Done action follows the selected Settings accent palette in every pointer state. */
 .release-notes-footer .btn.release-notes-done,
 .release-notes-footer .btn.release-notes-done:visited,
 .release-notes-footer .btn.release-notes-done:hover:not(:disabled),
 .release-notes-footer .btn.release-notes-done:focus-visible,
 .release-notes-footer .btn.release-notes-done:active:not(:disabled) {
-  border-color: #a855f7 !important;
-  background: #a855f7 !important;
-  color: #ffffff !important;
+  border-color: transparent !important;
+  background: var(--accent) !important;
+  color: #17202d !important;
 }
 .release-notes-footer .btn.release-notes-done:hover:not(:disabled) {
-  border-color: #9333ea !important;
-  background: #9333ea !important;
-  color: #ffffff !important;
+  border-color: transparent !important;
+  background: var(--accent-hover) !important;
+  color: #17202d !important;
 }
 .release-notes-footer .btn.release-notes-done:focus-visible {
-  outline: 2px solid #d8b4fe;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Settings color palettes. Light Blue remains the original appearance. */
+.settings-shell[data-theme="purple"] { --accent:#c6a0f6; --accent-hover:#d9bcff; --accent-rgb:198,160,246; }
+.settings-shell[data-theme="orange"] { --accent:#f0ad70; --accent-hover:#ffc58f; --accent-rgb:240,173,112; }
+.settings-shell[data-theme="red"] { --accent:#f28b82; --accent-hover:#ffaaa3; --accent-rgb:242,139,130; }
+.settings-shell[data-theme="green"] { --accent:#81c995; --accent-hover:#a4dfb0; --accent-rgb:129,201,149; }
+.settings-shell[data-theme="pink"] { --accent:#f2a7c6; --accent-hover:#ffc1d9; --accent-rgb:242,167,198; }
+.settings-shell[data-theme="teal"] { --accent:#80cbc4; --accent-hover:#a4e5dd; --accent-rgb:128,203,196; }
+.settings-shell[data-theme="amber"] { --accent:#e9c46a; --accent-hover:#ffdf8a; --accent-rgb:233,196,106; }
+.settings-shell[data-theme="indigo"] { --accent:#9fa8f8; --accent-hover:#bcc3ff; --accent-rgb:159,168,248; }
+.settings-shell[data-theme="cyan"] { --accent:#80deea; --accent-hover:#a8f0f7; --accent-rgb:128,222,234; }
+.settings-shell[data-theme="rose"] { --accent:#e9a0a8; --accent-hover:#ffc1c7; --accent-rgb:233,160,168; }
+.settings-shell[data-theme="emerald"] { --accent:#69c6a5; --accent-hover:#93e0c1; --accent-rgb:105,198,165; }
+
+/* Theme picker */
+.theme-panel { display:flex; flex-direction:column; gap:18px; }
+.theme-subheading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.theme-subheading h3 { margin:0; color:#edf0f3; font-size:14px; font-weight:650; }
+.theme-subheading p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+.theme-option-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.theme-option {
+  position:relative; display:flex; min-width:0; min-height:76px; align-items:center; gap:11px;
+  padding:12px; border:1px solid var(--outline); border-radius:11px;
+  background:var(--surface-control); color:var(--text); text-align:left;
+  transition:background .16s ease,border-color .16s ease,transform .12s ease;
+}
+.theme-option:hover { border-color:#59616e; background:var(--surface-raised); }
+.theme-option:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.theme-option.on { border-color:var(--accent-border); background:var(--accent-soft); box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.1); }
+.theme-option-colors {
+  display:flex; width:42px; height:42px; flex:0 0 42px; align-items:center; justify-content:center; gap:3px;
+  border:1px solid rgba(255,255,255,.1); border-radius:10px; background:rgba(5,7,10,.25);
+}
+.theme-option-colors i { display:block; width:8px; height:22px; border-radius:4px; }
+.theme-option-colors i:nth-child(2) { height:30px; }
+.theme-option-colors i:nth-child(3) { height:16px; }
+.theme-option-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:3px; }
+.theme-option-copy strong { color:#edf0f4; font-size:12px; font-weight:650; }
+.theme-option-copy small { color:var(--muted); font-size:10px; line-height:1.35; }
+.theme-option-check {
+  position:absolute; top:8px; right:8px; display:grid; width:17px; height:17px; place-items:center;
+  border-radius:50%; background:var(--accent); color:#17202d; font-size:10px; font-weight:800;
+}
+/* Release Notes follows the same selected palette as the Settings primary action. */
+.release-notes-footer .btn.release-notes-done,
+.release-notes-footer .btn.release-notes-done:visited,
+.release-notes-footer .btn.release-notes-done:hover:not(:disabled),
+.release-notes-footer .btn.release-notes-done:focus-visible,
+.release-notes-footer .btn.release-notes-done:active:not(:disabled) { border-color:transparent !important; background:var(--accent) !important; color:#17202d !important; }
+.release-notes-footer .btn.release-notes-done:hover:not(:disabled) { background:var(--accent-hover) !important; }
+.release-notes-footer .btn.release-notes-done:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+@media (max-width:1120px) {
+  .theme-option-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:680px) {
+  .theme-option-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .theme-subheading { align-items:flex-start; flex-direction:column; }
+}
+
+
+/* Theme the Settings gallery-layout chooser with the active accent palette. */
+.settings-shell .style-card {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--outline));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-control));
+}
+.settings-shell .style-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 58%, #59616e);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-raised));
+}
+.settings-shell .style-card.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.settings-shell .style-preview {
+  border-color: color-mix(in srgb, var(--accent) 34%, #373e48);
+  background: color-mix(in srgb, var(--accent) 9%, #202630);
+}
+.settings-shell .style-preview i {
+  border-color: color-mix(in srgb, var(--accent) 58%, #667b9b);
+  background: color-mix(in srgb, var(--accent) 42%, #506783);
+}
+.settings-shell .preview-carousel i:nth-child(2),
+.settings-shell .preview-depth i:last-child,
+.settings-shell .preview-fan i:nth-child(2) {
+  border-color: color-mix(in srgb, var(--accent) 82%, #9cb8e2);
+  background: color-mix(in srgb, var(--accent) 68%, #718fb8);
+}
+/* Random keeps its original three distinct preview colors. */
+.settings-shell .preview-random i:first-child {
+  background: #5e9b9d;
+  border-color: #667b9b;
+}
+.settings-shell .preview-random i:nth-child(2) {
+  background: #7887b6;
+  border-color: #667b9b;
+}
+.settings-shell .preview-random i:last-child {
+  background: #b28b70;
+  border-color: #667b9b;
+}
+
+/* The status message under the Developer Console controls follows the palette. */
+.settings-shell .console-notice {
+  border-color: color-mix(in srgb, var(--accent) 42%, #35485a);
+  background: color-mix(in srgb, var(--accent) 13%, #1d2834);
+  color: color-mix(in srgb, var(--accent-hover) 42%, #d7e4f5);
+}
+
+/* Hide the native WebView2 scrollbar (and its arrow buttons), then draw a true
+   2px palette-colored indicator that tracks scrolling and supports pointer drag. */
+.console-log-frame {
+  position: relative;
+  min-width: 0;
+}
+.settings-shell .console-log-list {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.settings-shell .console-log-list::-webkit-scrollbar,
+.settings-shell .console-log-list::-webkit-scrollbar-button,
+.settings-shell .console-log-list::-webkit-scrollbar-corner {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.console-scrollbar {
+  position: absolute;
+  z-index: 3;
+  top: 9px;
+  right: 0;
+  bottom: 9px;
+  width: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.console-scrollbar::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: rgba(var(--accent-rgb), .15);
+  content: "";
+}
+.console-scrollbar-thumb {
+  position: absolute;
+  left: 5px;
+  width: 2px;
+  min-height: 18px;
+  background: var(--accent);
+  box-shadow: 0 0 5px rgba(var(--accent-rgb), .22);
+  pointer-events: none;
+}
+.console-scrollbar:hover .console-scrollbar-thumb {
+  background: var(--accent-hover);
+}
+
+/* Update status colors: green when current, active palette when available, red on error. */
+.settings-shell .about-update-status {
+  border-color:var(--outline-soft);
+  background:#191c21;
+  color:var(--muted);
+}
+.settings-shell .about-update-status.available {
+  border-color:var(--accent-border);
+  background:var(--accent-soft);
+  color:var(--accent-hover);
+}
+.settings-shell .about-update-status.current {
+  border-color:#354a42;
+  background:#202b27;
+  color:#c2d8cb;
+}
+.settings-shell .about-update-status.error {
+  border-color:#6b3d46;
+  background:#3a242a;
+  color:#ffc0c8;
+}
+
+
+/* Compact floating action capsule. The handle stays attached to the Settings
+   window's bottom edge; the buttons slide upward only when the handle is opened. */
+.settings-main > .settings-footer {
+  position:absolute !important;
+  z-index:120 !important;
+  top:auto !important;
+  right:0 !important;
+  bottom:0 !important;
+  left:calc(var(--settings-rail-width, 56px) + var(--settings-rail-gap, 14px)) !important;
+  display:flex !important;
+  min-width:0;
+  min-height:0 !important;
+  flex:0 0 auto !important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  pointer-events:none;
+}
+.settings-footer-capsule {
+  display:flex;
+  width:max-content;
+  max-width:calc(100% - 24px);
+  min-width:0;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid var(--accent-border);
+  border-radius:16px;
+  background:color-mix(in srgb, var(--surface) 92%, #0b0e13);
+  box-shadow:
+    0 12px 34px rgba(0,0,0,.34),
+    0 3px 10px rgba(0,0,0,.2),
+    inset 0 1px rgba(255,255,255,.055);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px) scale(.96);
+  transform-origin:bottom center;
+  transition:
+    opacity .18s ease,
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    visibility .18s ease;
+  pointer-events:none;
+}
+.settings-footer.is-expanded .settings-footer-capsule {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.settings-footer-capsule .btn {
+  min-height:38px;
+  padding:8px 14px;
+  border-radius:10px;
+  white-space:nowrap;
+}
+.settings-footer-capsule .status {
+  flex:0 1 auto;
+  max-width:180px;
+  text-align:center;
+}
+.settings-footer-toggle {
+  display:grid;
+  width:54px;
+  height:25px;
+  flex:0 0 25px;
+  place-items:center;
+  padding:0;
+  border:1px solid var(--accent-border);
+  border-bottom:0;
+  border-radius:11px 11px 0 0;
+  background:color-mix(in srgb, var(--surface) 94%, #0b0e13);
+  color:var(--accent);
+  box-shadow:0 -5px 18px rgba(0,0,0,.2);
+  cursor:pointer;
+  pointer-events:auto;
+  transition:
+    height .16s ease,
+    background .16s ease,
+    color .16s ease,
+    box-shadow .16s ease;
+}
+.settings-footer-toggle:hover {
+  height:29px;
+  background:var(--accent-soft-strong);
+  color:var(--accent-hover);
+  box-shadow:0 -7px 22px rgba(0,0,0,.25);
+}
+.settings-footer-toggle:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-3px;
+}
+.settings-footer-toggle svg {
+  display:block;
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform .18s ease;
+}
+.settings-footer.is-expanded .settings-footer-toggle svg {
+  transform:rotate(0deg);
+}
+.settings-footer:not(.is-expanded) .settings-footer-toggle svg {
+  transform:translateY(-1px);
+}
+@media (max-width:980px) {
+  .settings-main > .settings-footer {
+    left:62px !important;
+  }
+  .settings-footer-capsule {
+    max-width:calc(100% - 14px);
+    gap:7px;
+    padding:8px;
+  }
+  .settings-footer-capsule .btn {
+    padding:8px 11px;
+    font-size:12px;
+  }
+}
+@media (max-width:560px) {
+  .settings-footer-capsule {
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .settings-footer-capsule .status {
+    display:none;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-footer-capsule,
+  .settings-footer-toggle,
+  .settings-footer-toggle svg {
+    transition:none !important;
+  }
+}
+
+
+/* Maximized mode uses a fixed action stack beneath the expanded Preferences
+   sidebar instead of the floating capsule used by restored windows. */
+.settings-main.is-maximized > .settings-footer {
+  position:absolute !important;
+  z-index:115 !important;
+  top:auto !important;
+  right:auto !important;
+  bottom:14px !important;
+  left:0 !important;
+  display:flex !important;
+  width:var(--settings-rail-width, 224px) !important;
+  min-width:0;
+  min-height:0 !important;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-end;
+  gap:0;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  pointer-events:none;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule {
+  display:flex;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  opacity:1;
+  visibility:visible;
+  transform:none;
+  pointer-events:auto;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule .btn {
+  width:100%;
+  min-height:38px;
+  justify-content:center;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-capsule .status {
+  display:none;
+}
+.settings-main.is-maximized > .settings-footer .settings-footer-toggle {
+  display:none !important;
+}
+
+/* A subtle accent line marks where the Settings content meets the bottom edge. */
+.settings-main::after {
+  position:absolute;
+  z-index:110;
+  right:0;
+  bottom:0;
+  left:calc(var(--settings-rail-width, 224px) + var(--settings-rail-gap, 18px));
+  height:2px;
+  background:linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 52%, transparent) 10%,
+    var(--accent) 50%,
+    color-mix(in srgb, var(--accent) 52%, transparent) 90%,
+    transparent 100%
+  );
+  box-shadow:0 0 9px rgba(var(--accent-rgb),.28);
+  content:"";
+  pointer-events:none;
+}
+@media (max-width:980px) {
+  .settings-main.is-maximized > .settings-footer {
+    width:var(--settings-rail-width, 184px) !important;
+  }
+  .settings-main::after {
+    left:calc(var(--settings-rail-width, 184px) + var(--settings-rail-gap, 16px));
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-main.is-maximized > .settings-footer .settings-footer-capsule {
+    transition:none !important;
+  }
+}
+
+
+/* Restored-window sidebar spacing: compact, but with enough vertical breathing
+   room for the Preferences rail to feel balanced in both collapsed and expanded states. */
+.settings-main:not(.is-maximized) > .settings-sidebar:hover,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
+  padding:12px 12px 14px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-brand,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-brand {
+  padding:0 4px 14px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-label,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-label {
+  margin:16px 8px 8px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-nav,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-nav {
+  gap:5px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:hover .sidebar-link,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within .sidebar-link {
+  height:46px !important;
+  min-height:46px !important;
+  padding:3px 8px !important;
+  gap:9px !important;
+}
+
+/* Keep the collapsed rail compact, but give its icons the same comfortable
+   vertical rhythm as the expanded Preferences options. */
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
+  padding:12px 7px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-brand {
+  padding:0 0 14px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-nav {
+  gap:5px !important;
+}
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) .sidebar-link {
+  box-sizing:border-box !important;
+  height:46px !important;
+  min-height:46px !important;
+  padding:2px 3px !important;
+}
+
+
+/* Unified 10px radius for Settings containers and rectangular controls. */
+.settings-shell .settings-sidebar,
+.settings-shell .brand-icon,
+.settings-shell .sidebar-link,
+.settings-shell .sidebar-icon,
+.settings-shell .panel,
+.settings-shell .advanced-setting-option,
+.settings-shell .path,
+.settings-shell .btn,
+.settings-shell .style-card,
+.settings-shell .style-preview,
+.settings-shell .chip,
+.settings-shell .desktop-layer-note,
+.settings-shell .keybox,
+.settings-shell kbd,
+.settings-shell select,
+.settings-shell .console-stats > div,
+.settings-shell .console-search,
+.settings-shell .console-toolbar select,
+.settings-shell .console-log-list,
+.settings-shell .console-detail,
+.settings-shell .about-overview,
+.settings-shell .about-update-status,
+.settings-shell .settings-confirm-dialog,
+.settings-shell .settings-confirm-icon,
+.settings-shell .wallflip-tooltip,
+.settings-shell .release-notes-dialog,
+.settings-shell .release-notes-close,
+.settings-shell .release-notes-footer,
+.settings-shell .theme-option,
+.settings-shell .theme-option-colors,
+.settings-shell .settings-footer-capsule,
+.settings-shell .settings-footer-toggle {
+  border-radius:10px !important;
+}
+
+/* Remove the old full-width footer's large scroll reservation. The collapsed
+   handle needs 34px in restored mode; maximized content only needs a small end inset. */
+.settings-main .settings-stack {
+  padding-bottom:0 !important;
+}
+.settings-main:not(.is-maximized) > .settings-scroll {
+  padding-bottom:34px !important;
+}
+.settings-main.is-maximized > .settings-scroll {
+  padding-bottom:12px !important;
+}
+
+/* When the floating action capsule is explicitly expanded, reserve room for it
+   so the final settings card can still be scrolled above the buttons. */
+.settings-main:not(.is-maximized):has(> .settings-footer.is-expanded) > .settings-scroll {
+  padding-bottom:104px !important;
+}
+
+
+/* The bottom-edge action handle is intentionally square along its attached
+   bottom edge; the global 10px Settings radius must not round that edge. */
+.settings-shell .settings-footer-toggle {
+  border-radius:10px 10px 0 0 !important;
+  border-bottom:0 !important;
+}
+
+/* In restored windows the expanded Preferences panel should wrap its actual
+   contents rather than stretching all the way to the bottom of the window.
+   Keep a viewport cap so it can scroll only when the menu genuinely needs it. */
+.settings-main:not(.is-maximized) > .settings-sidebar:hover,
+.settings-main:not(.is-maximized) > .settings-sidebar:focus-within {
+  top:0 !important;
+  bottom:auto !important;
+  height:fit-content !important;
+  max-height:calc(100% - 8px) !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
+
+
+/* The collapsed Preferences rail must shrink-wrap its icons instead of
+   inheriting the available grid-row height and leaving an empty tail below About. */
+.settings-main:not(.is-maximized) > .settings-sidebar:not(:hover):not(:focus-within) {
+  position:relative !important;
+  inset:auto !important;
+  grid-column:1 !important;
+  grid-row:1 !important;
+  align-self:start !important;
+  justify-self:start !important;
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-direction:column !important;
+  height:max-content !important;
+  min-height:0 !important;
+  max-height:calc(100% - 8px) !important;
+  margin:0 !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
+
+
+/* Release Notes dialog inherits the complete selected Settings palette.
+   Large areas get a restrained hue tint; interactive and editorial details use
+   the full accent while keeping body copy high-contrast and easy to read. */
+.settings-shell .release-notes-dialog {
+  --release-surface:color-mix(in srgb, var(--accent) 3%, #191c22);
+  --release-surface-raised:color-mix(in srgb, var(--accent) 5%, #222832);
+  --release-surface-deep:color-mix(in srgb, var(--accent) 2%, #171a20);
+  --release-border:color-mix(in srgb, var(--accent) 24%, #3b424d);
+  border-color:var(--release-border);
+  background:var(--release-surface);
+  box-shadow:0 28px 90px rgba(0,0,0,.58);
+}
+.settings-shell .release-notes-header {
+  border-bottom-color:color-mix(in srgb, var(--accent) 20%, #343b46);
+  background:
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--accent) 8%, transparent),
+      color-mix(in srgb, var(--accent) 3%, transparent) 48%,
+      transparent 82%
+    ),
+    var(--release-surface);
+}
+.settings-shell .release-notes-eyebrow {
+  color:var(--accent);
+}
+.settings-shell .release-notes-header h2 {
+  color:color-mix(in srgb, var(--accent) 7%, #f1f3f6);
+}
+.settings-shell .release-notes-header p {
+  color:color-mix(in srgb, var(--accent-hover) 15%, #aeb6c2);
+}
+.settings-shell .release-notes-close {
+  border-color:color-mix(in srgb, var(--accent) 22%, #3a414b);
+  background:var(--release-surface-raised);
+  color:var(--accent-hover);
+}
+.settings-shell .release-notes-close:hover {
+  border-color:color-mix(in srgb, var(--accent) 58%, #3a414b);
+  background:color-mix(in srgb, var(--accent) 12%, #252a32);
+  color:#fff;
+}
+.settings-shell .release-notes-content {
+  background:var(--release-surface-deep);
+  color:#dce1e9;
+  scrollbar-color:var(--accent) transparent;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar {
+  width:5px;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-track {
+  background:transparent;
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-thumb {
+  border-radius:999px;
+  background:color-mix(in srgb, var(--accent) 76%, transparent);
+}
+.settings-shell .release-notes-content::-webkit-scrollbar-thumb:hover {
+  background:var(--accent-hover);
+}
+.settings-shell .release-note-heading {
+  color:color-mix(in srgb, var(--accent) 20%, #eef1f5);
+}
+.settings-shell .release-note-bullet {
+  color:#dce1e9;
+}
+.settings-shell .release-note-bullet > span:first-child {
+  color:var(--accent);
+}
+.settings-shell .release-notes-content a {
+  color:var(--accent-hover);
+  text-decoration-color:color-mix(in srgb, var(--accent) 58%, transparent);
+  text-underline-offset:3px;
+}
+.settings-shell .release-notes-content a:hover {
+  color:var(--accent);
+}
+.settings-shell .release-notes-content strong,
+.settings-shell .release-notes-content b {
+  color:#f1f3f6;
+}
+.settings-shell .release-notes-footer {
+  border-top-color:color-mix(in srgb, var(--accent) 20%, #343b46);
+  background:color-mix(in srgb, var(--accent) 3%, #171a20);
+}
+.settings-shell .release-notes-footer .btn.ghost {
+  border-color:color-mix(in srgb, var(--accent) 24%, #414955);
+  background:color-mix(in srgb, var(--accent) 4%, #252a32);
+  color:var(--accent-hover);
+}
+.settings-shell .release-notes-footer .btn.ghost:hover:not(:disabled) {
+  border-color:color-mix(in srgb, var(--accent) 58%, #414955);
+  background:color-mix(in srgb, var(--accent) 12%, #252a32);
+  color:#f4f6f8;
+}
+.settings-shell .release-notes-footer .btn.release-notes-done,
+.settings-shell .release-notes-footer .btn.release-notes-done:visited,
+.settings-shell .release-notes-footer .btn.release-notes-done:hover:not(:disabled),
+.settings-shell .release-notes-footer .btn.release-notes-done:focus-visible,
+.settings-shell .release-notes-footer .btn.release-notes-done:active:not(:disabled) {
+  border-color:transparent !important;
+  background:var(--accent) !important;
+  color:#17202d !important;
+}
+.settings-shell .release-notes-footer .btn.release-notes-done:hover:not(:disabled) {
+  background:var(--accent-hover) !important;
+}
+
+
+/* Keep the maximized Preferences sidebar geometrically identical when the
+   pointer enters it. The sidebar stays expanded in maximized mode; hover must
+   not alter its width, height, spacing, children or scrollbar layout. */
+.settings-main.is-maximized > .settings-sidebar,
+.settings-main.is-maximized > .settings-sidebar:hover,
+.settings-main.is-maximized > .settings-sidebar:focus-within {
+  box-sizing:border-box !important;
+  width:var(--settings-rail-width) !important;
+  min-width:var(--settings-rail-width) !important;
+  max-width:var(--settings-rail-width) !important;
+  height:fit-content !important;
+  min-height:0 !important;
+  max-height:calc(100% - 8px) !important;
+  align-self:start !important;
+  justify-self:stretch !important;
+  margin:0 !important;
+  padding:14px 12px !important;
+  border-width:1px !important;
+  transform:none !important;
+  box-shadow:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  scrollbar-gutter:stable;
+  transition:none !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-brand,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-brand {
+  display:flex !important;
+  flex:0 0 auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:2px 4px 18px !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-brand-gallery-icon,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-brand-gallery-icon,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-brand-gallery-icon {
+  box-sizing:border-box !important;
+  display:grid !important;
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  flex:0 0 36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  align-self:center !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-label,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-label,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-label {
+  display:block !important;
+  flex:0 0 auto !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:20px 10px 10px !important;
+  padding:0 !important;
+  line-height:1.2 !important;
+  opacity:1 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-nav,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-nav,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-nav {
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:6px !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link {
+  box-sizing:border-box !important;
+  display:flex !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  flex:0 0 48px !important;
+  margin:0 !important;
+  padding:8px 10px !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+  transform:none !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-icon,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-icon,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-icon {
+  box-sizing:border-box !important;
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  flex:0 0 36px !important;
+  margin:0 !important;
+}
+.settings-main.is-maximized > .settings-sidebar .sidebar-link span:last-child,
+.settings-main.is-maximized > .settings-sidebar:hover .sidebar-link span:last-child,
+.settings-main.is-maximized > .settings-sidebar:focus-within .sidebar-link span:last-child {
+  display:inline-block !important;
+  max-width:180px !important;
+  opacity:1 !important;
+  overflow:visible !important;
+  white-space:nowrap !important;
+  transform:none !important;
+}
+
+/* Destructive/exit actions look like the existing Copy and Export controls:
+   transparent dark-surface fill, neutral border and restrained red text. */
+.btn.action-danger {
+  border-color:#454c56;
+  background:transparent;
+  color:#e2a0aa;
+}
+.btn.action-danger:hover:not(:disabled) {
+  border-color:#65758c;
+  background:#343c47;
+  color:#f0b4bd;
+}
+.btn.action-danger:active:not(:disabled) {
+  border-color:#65758c;
+  background:#252b33;
+  color:#f0b4bd;
+}
+.btn.action-danger:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+/* Keep the bottom action handle opaque on hover and above the bottom glow line.
+   The parent footer also sits above the line so its stacking context cannot
+   allow the line to flash over the handle during the height animation. */
+.settings-main > .settings-footer {
+  z-index:130 !important;
+  isolation:isolate;
+}
+.settings-shell .settings-footer-toggle {
+  position:relative !important;
+  z-index:140 !important;
+}
+.settings-shell .settings-footer-toggle:hover:not(:disabled),
+.settings-shell .settings-footer-toggle:focus-visible {
+  background:color-mix(in srgb, var(--accent) 20%, #252a32) !important;
+  color:var(--accent-hover) !important;
+}
+.settings-shell .settings-footer-toggle:active:not(:disabled) {
+  background:color-mix(in srgb, var(--accent) 26%, #1d222b) !important;
+  color:var(--accent-hover) !important;
 }
