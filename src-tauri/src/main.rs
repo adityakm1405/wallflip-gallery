@@ -1109,6 +1109,27 @@ fn main() {
                 pool,
             });
 
+            // Preserve the default panic output while recording fatal application failures.
+            let panic_app = handle.clone();
+            let previous_panic_hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |panic_info| {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    log_event_structured(
+                        &panic_app,
+                        "FATAL",
+                        "Application",
+                        "UnhandledPanic",
+                        "FAILED",
+                        "WallFlip encountered an unrecoverable panic",
+                        Some(panic_info.to_string()),
+                        Some(serde_json::json!({
+                            "thread": std::thread::current().name().unwrap_or("unnamed")
+                        })),
+                    );
+                }));
+                previous_panic_hook(panic_info);
+            }));
+
             let post_update_notes_pending = updates::has_pending_release_notes(&handle);
 
             log_event(&handle, "INFO", "Application", "WallFlip started", Some(format!("version={}, process_id={}", env!("CARGO_PKG_VERSION"), std::process::id())));
