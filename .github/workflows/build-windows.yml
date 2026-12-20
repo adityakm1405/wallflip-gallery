@@ -184,7 +184,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery 2.8.1 — installed-version release notes and dialog styling fixes"
+            notes = "WallFlip Gallery 2.9.0 — Developer Console, structured diagnostics and interface refinements"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -210,20 +210,27 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.8.1
+            ## WallFlip Gallery 2.9.0
 
-            This patch release corrects the in-app release-notes experience and dialog styling.
+            This feature release expands application diagnostics and improves the built-in Developer Console.
 
-            ### Release notes for the installed version
-            - The **Release notes** button now loads the GitHub release description for the version currently installed, rather than the notes for the newest available update.
-            - The popup retains the original formatted release-description presentation. It does not display the repository README.
-            - After an update completes, the automatic popup shows the release description for the newly installed version.
+            ### Developer Console
+            - Adds a dedicated **FATAL** severity alongside ERROR, WARN, INFO, DEBUG and TRACE, with a counter and filter for each level.
+            - Separates retained log-entry counts from runtime file-queue-drop counts.
+            - Displays event and outcome tags in log rows, with structured metadata in entry details.
+            - Extends search to event names, outcomes and metadata.
 
-            ### Dialog styling
-            - Fixed the **Done** button hover state so its purple background and white text remain readable.
+            ### Structured diagnostics
+            - Adds event names, outcome states and JSON metadata to diagnostic entries and JSONL exports.
+            - Instruments wallpaper selection and application, transitions, library scans, update checks and WebView2 memory-target changes.
+            - Records measured library-scan and transition durations.
+            - Records unhandled application panics as FATAL while preserving normal panic output.
 
-            ### Upgrade note
-            - WallFlip 2.6.0 does not contain the self-updater. Users on 2.6.0 must install 2.7.0 once manually; subsequent compatible releases can update automatically.
+            ### Interface refinements
+            - Sets Indigo as the default accent theme.
+            - Prevents the native browser context menu from appearing in Settings.
+            - Removes the tooltip from the bottom gallery close arrow.
+            - Removes the Live Preview and Live Text controls.
 
             ### Build contents
             - **Windows installer:** signed per-user NSIS installer for 64-bit Windows, with updater metadata.
