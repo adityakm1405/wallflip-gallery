@@ -133,7 +133,7 @@ Settings uses a dark, custom-framed window with grouped panels and a responsive 
 
 The **Theme** section lets you choose a color palette for both Settings and the wallpaper gallery:
 
-- **Color palette:** choose from 12 accents, starting with **Light Blue**, which preserves WallFlip's original Settings appearance. Purple, Orange, Red, Green, Pink, Teal, Amber, Indigo, Cyan, Rose and Emerald are also available. The selected accent flows through primary buttons, selection states, controls and highlights.
+- **Color palette:** **Indigo** is the default accent. Choose from 12 palettes: Light Blue, Purple, Orange, Red, Green, Pink, Teal, Amber, Indigo, Cyan, Rose and Emerald. Light Blue preserves WallFlip's original Settings appearance; the selected accent flows through primary buttons, selection states, controls and highlights.
 - Palette changes preview immediately and are stored with the rest of Settings when **Save changes** is selected.
 
 Its main sections cover:
@@ -242,7 +242,18 @@ The thumbnail cache is pruned after 60 days.
 ## Release history
 
 <details>
-  <summary><strong>WallFlip Gallery 2.9.0</strong> — Installed-version release notes fix</summary>
+  <summary><strong>WallFlip Gallery 2.9.0</strong> — Developer Console and structured diagnostics</summary>
+
+  - Added a dedicated **FATAL** severity and separate counters for FATAL, ERROR, WARN, INFO, DEBUG and TRACE.
+  - Added structured event names, outcome states and JSON metadata to diagnostic entries and JSONL exports.
+  - Added searchable event/outcome/metadata fields and structured details in the Developer Console.
+  - Instrumented wallpaper selection and application, transitions, library scans, update checks and WebView2 memory-target changes.
+  - Added library-scan and transition timing diagnostics.
+  - Set Indigo as the default accent theme; refined Settings context-menu handling and removed the bottom close-arrow tooltip, Live Preview and Live Text controls.
+</details>
+
+<details>
+  <summary><strong>WallFlip Gallery 2.8.1</strong> — Installed-version release notes fix</summary>
 
   - The **Release notes** button now shows the GitHub release description for the version currently installed, not the newest available update.
   - Restored the original formatted release-description content in the in-app popup; the repository README is not displayed there.
