@@ -120,10 +120,10 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
   <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p><br>
 <p align="left">
-  <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings2.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+  <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings2.png" width="50%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 <p align="right">
-  <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings3.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
+  <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings3.png" width="50%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
 Settings uses a dark, custom-framed window with grouped panels and a responsive Preferences sidebar. The sidebar stays expanded in a maximized window and collapses to an icon rail in a restored window, expanding on hover. Contextual tooltips use WallFlip's custom floating style rather than native Windows/browser popups.
