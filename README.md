@@ -119,10 +119,10 @@ The system-tray icon can also toggle the gallery. Its menu includes **Next**, **
 <p align="center">
   <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings.png" width="92%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p><br>
-<p align="center" style="display:inline">
+<p align="left" style="display:inline">
   <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings2.png" width="42%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
-<p align="center" style="display:inline">
+<p align="right" style="display:inline">
   <img src="https://raw.githubusercontent.com/adityakm1405/wallflip-gallary-media/main/Settings3.png" width="42%" alt="WallFlip Settings window showing wallpaper library, gallery layouts and preferences" />
 </p>
 
