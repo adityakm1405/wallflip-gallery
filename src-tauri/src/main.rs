@@ -61,6 +61,8 @@ struct AppState {
     index: Mutex<HashMap<String, PathBuf>>,
     /// Our own record of whether the gallery is open (asking the OS from other threads is unreliable).
     overlay_open: AtomicBool,
+    /// True while global shortcuts are unregistered so foreground apps can receive their key combinations.
+    shortcuts_suspended: AtomicBool,
     shown_at: Mutex<Instant>,
     hidden_at: Mutex<Instant>,
     interval_tx: Mutex<mpsc::Sender<u32>>,
@@ -571,8 +573,41 @@ fn register_shortcuts(app: &AppHandle, cfg: &Config) -> Result<(), String> {
         }
     })
     .map_err(|_| format!("{} is already used by another program.", cfg.cycle_hotkey))?;
+    app.state::<AppState>().shortcuts_suspended.store(false, Ordering::SeqCst);
     log_event(app, "INFO", "Input", "Global shortcuts registered", Some(format!("gallery={}, next={}", cfg.gallery_hotkey, cfg.cycle_hotkey)));
     Ok(())
+}
+
+/// Temporarily unregister global shortcuts while another maximized/fullscreen app is foregrounded.
+/// This lets that app receive the key combinations instead of merely ignoring our shortcut callback.
+fn start_shortcut_guard(app: AppHandle) {
+    let _ = std::thread::Builder::new().name("shortcut-guard".into()).spawn(move || loop {
+        let state = app.state::<AppState>();
+        let should_suspend = {
+            let cfg = state.cfg.lock().unwrap();
+            cfg.hotkeys_ignore_maximized_fullscreen
+                && !state.overlay_open.load(Ordering::SeqCst)
+                && focus::foreground_window_is_maximized_or_fullscreen()
+        };
+        let suspended = state.shortcuts_suspended.load(Ordering::SeqCst);
+        if should_suspend && !suspended {
+            match app.global_shortcut().unregister_all() {
+                Ok(()) => {
+                    state.shortcuts_suspended.store(true, Ordering::SeqCst);
+                    log_event(&app, "DEBUG", "Input", "Global shortcuts temporarily unregistered for foreground app", None);
+                }
+                Err(error) => log_event(&app, "WARN", "Input", "Could not temporarily unregister global shortcuts", Some(error.to_string())),
+            }
+        } else if !should_suspend && suspended {
+            let cfg = state.cfg.lock().unwrap().clone();
+            if let Err(error) = register_shortcuts(&app, &cfg) {
+                log_event(&app, "WARN", "Input", "Could not restore global shortcuts", Some(error));
+            } else {
+                log_event(&app, "DEBUG", "Input", "Global shortcuts restored", None);
+            }
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    });
 }
 
 // ───────────────────────────── auto-change timer ─────────────────────────────
@@ -1112,6 +1147,7 @@ fn main() {
                 playlist: Mutex::new(Playlist::new(cfg.mode, seed())),
                 index: Mutex::new(HashMap::new()),
                 overlay_open: AtomicBool::new(false),
+                shortcuts_suspended: AtomicBool::new(false),
                 shown_at: Mutex::new(Instant::now()),
                 hidden_at: Mutex::new(Instant::now() - Duration::from_secs(60)),
                 interval_tx: Mutex::new(tx),
@@ -1162,6 +1198,7 @@ fn main() {
             transition::start_persist_watch(handle.clone());
             build_tray(&handle)?;
             let shortcut_error = register_shortcuts(&handle, &cfg).err();
+            start_shortcut_guard(handle.clone());
 
             rescan(&handle, Rescan::Reset);
             if let Some(cur) = wallpaper::current() {
