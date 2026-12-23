@@ -65,7 +65,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 ## Download
 
 <div align="center">
-  <h3>WallFlip Gallery 2.10.1</h3>
+  <h3>WallFlip Gallery 2.10.2</h3>
   <p>Current main-branch version · 64-bit Windows 11</p>
   <p>
     <a href="https://github.com/adityakm1405/wallflip-gallery/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20Installer-6f83b7?style=for-the-badge&logo=windows" alt="Download Windows installer" /></a>
@@ -79,7 +79,7 @@ Switch layouts from the gallery with **Tab**. Random chooses a different layout 
 | **Windows installer** | Per-user installation; no system-wide installation is required. |
 | **Portable executable** | Run `WallFlip-portable.exe` directly without installing the app. |
 
-The installer and portable executable are built by GitHub Actions from the `main` branch. The source now targets **2.10.1**; the download links open the latest published release. Check the [latest release](https://github.com/adityakm1405/wallflip-gallery/releases/latest) for the newest published build and its release notes.
+The installer and portable executable are built by GitHub Actions from the `main` branch. The source now targets **2.10.2**; the download links open the latest published release. Check the [latest release](https://github.com/adityakm1405/wallflip-gallery/releases/latest) for the newest published build and its release notes.
 
 ## Quick start
 
@@ -236,6 +236,14 @@ Build outputs:
 The thumbnail cache is pruned after 60 days.
 
 ## Release history
+
+<details>
+  <summary><strong>WallFlip Gallery 2.10.2</strong> — Dynamic GitHub profile link</summary>
+
+  - The **GitHub profile** button now looks up the account's current public profile URL using its stable numeric GitHub user ID, so the link continues to work if the username changes.
+  - Added loading feedback while the profile is being resolved and a clear error status if the lookup fails or GitHub returns an invalid profile URL.
+  - Retains the game-friendly **Alt+W** and **Alt+Shift+W** passthrough behavior introduced in 2.10.1.
+</details>
 
 <details>
   <summary><strong>WallFlip Gallery 2.10.1</strong> — Game-friendly global hotkeys</summary>

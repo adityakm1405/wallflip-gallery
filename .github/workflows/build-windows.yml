@@ -182,7 +182,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery 2.10.1 — Game-friendly global hotkey passthrough"
+            notes = "WallFlip Gallery 2.10.2 — Dynamic GitHub profile link and game-friendly hotkeys"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -208,11 +208,14 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.10.1
+            ## WallFlip Gallery 2.10.2
+
+            ### Dynamic GitHub profile link
+            - The **GitHub profile** button resolves the current public profile URL through GitHub's API using the account's stable numeric user ID, so it remains correct after a username change.
+            - Adds loading feedback during lookup and a clear error status if the request fails or the returned URL is invalid.
 
             ### Game-friendly global hotkeys
-            - Fixes global shortcut interception so **Alt+W** and **Alt+Shift+W** reach maximized and fullscreen applications when the Advanced suppression option is enabled.
-            - WallFlip temporarily unregisters its global shortcuts while another maximized or fullscreen application is foregrounded, then restores them when focus returns to the desktop or a restored window.
+            - Retains the **Alt+W** and **Alt+Shift+W** passthrough fix from 2.10.1. When the Advanced suppression option is enabled, WallFlip temporarily unregisters its global shortcuts while another maximized or fullscreen application is foregrounded, then restores them when focus returns to the desktop or a restored window.
             - Keeps the existing Advanced option disabled by default.
 
             ### Existing features
