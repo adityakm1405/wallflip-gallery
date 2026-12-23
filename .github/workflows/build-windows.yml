@@ -182,7 +182,7 @@ jobs:
           $sigText = Get-Content $signature -Raw
           $manifest = @{
             version = [string]$env:PROJECT_VERSION
-            notes = "WallFlip Gallery 2.10.0 — Fullscreen-aware global hotkey controls"
+            notes = "WallFlip Gallery 2.10.1 — Game-friendly global hotkey passthrough"
             pub_date = [DateTime]::UtcNow.ToString("o")
             platforms = @{
               "windows-x86_64" = @{
@@ -208,12 +208,12 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: WallFlip Gallery ${{ github.event.inputs.release_tag || format('v{0}', steps.version.outputs.version) }}
           body: |
-            ## WallFlip Gallery 2.10.0
+            ## WallFlip Gallery 2.10.1
 
-            ### Fullscreen-aware global hotkeys
-            - Adds an Advanced setting to suppress **Alt+W** and **Alt+Shift+W** while another application is maximized or fullscreen.
-            - Keeps both shortcuts available over restored, non-maximized windows and when the desktop is in the foreground.
-            - Keeps **Alt+W** available to close WallFlip's own gallery.
+            ### Game-friendly global hotkeys
+            - Fixes global shortcut interception so **Alt+W** and **Alt+Shift+W** reach maximized and fullscreen applications when the Advanced suppression option is enabled.
+            - WallFlip temporarily unregisters its global shortcuts while another maximized or fullscreen application is foregrounded, then restores them when focus returns to the desktop or a restored window.
+            - Keeps the existing Advanced option disabled by default.
 
             ### Existing features
             - Retains the animated wallpaper gallery with Carousel, Depth, Fan, Grid and Random layouts.
