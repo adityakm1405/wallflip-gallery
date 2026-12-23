@@ -249,6 +249,49 @@ export function Settings() {
   const [autostart, setAuto] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [githubProfileLoading, setGithubProfileLoading] = useState(false);
+
+  const openGitHubProfile = async () => {
+    if (githubProfileLoading) return;
+
+    setGithubProfileLoading(true);
+    setStatus(null);
+    try {
+      const response = await fetch("https://api.github.com/user/185129661", {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error(`GitHub profile lookup failed (HTTP ${response.status}).`);
+      }
+
+      const profile = await response.json() as { html_url?: unknown };
+      if (typeof profile.html_url !== "string") {
+        throw new Error("GitHub did not return a profile URL.");
+      }
+
+      const profileUrl = new URL(profile.html_url);
+      const pathSegments = profileUrl.pathname.split("/").filter(Boolean);
+      if (
+        profileUrl.protocol !== "https:" ||
+        profileUrl.hostname !== "github.com" ||
+        pathSegments.length !== 1 ||
+        profileUrl.search ||
+        profileUrl.hash
+      ) {
+        throw new Error("GitHub returned an invalid profile URL.");
+      }
+
+      await openExternalUrl(profileUrl.toString());
+      logFrontend("INFO", "Settings", "Opened GitHub profile", profileUrl.toString());
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error);
+      logFrontend("ERROR", "Settings", "Could not open GitHub profile", details);
+      setStatus({ ok: false, text: "Couldn't open GitHub profile. Check your internet connection and try again." });
+    } finally {
+      setGithubProfileLoading(false);
+    }
+  };
   useEffect(() => {
     const suppressNativeContextMenu = (event: MouseEvent) => {
       event.preventDefault();
@@ -707,7 +750,7 @@ export function Settings() {
             </div>
 
             <div className="about-links">
-              <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405")}>GitHub profile</button>
+              <button className="btn ghost" type="button" onClick={() => void openGitHubProfile()} disabled={githubProfileLoading}>{githubProfileLoading ? "Opening…" : "GitHub profile"}</button>
               <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery")}>Source repository</button>
               <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/releases")}>All releases</button>
               <button className="btn ghost" type="button" onClick={() => void openExternalUrl("https://github.com/adityakm1405/wallflip-gallery/blob/main/LICENSE")}>MIT license</button>
